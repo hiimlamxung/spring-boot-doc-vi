@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Heap Dump (heapdump) - Actuator REST APIs - Spring Boot 3.5.14 (Tiếng Việt)</title>
+<meta name="description" content="Bản dịch tiếng Việt của tài liệu Spring Boot 3.5.14 - Actuator endpoint: Heap Dump">
+<link rel="stylesheet" href="../styles.css">
+<script src="../nav.js" defer></script>
+<script src="../app.js" defer></script>
+</head>
+<body data-page="rest-api/heapdump.html">
+
+<header id="site-header" class="site-header"></header>
+
+<div class="layout">
+  <aside id="sidebar" class="sidebar" aria-label="Mục lục"></aside>
+
+  <main class="main">
+    <h1>Heap Dump (heapdump)</h1>
+
+    <p>Endpoint <code>heapdump</code> cung cấp một heap dump từ JVM của ứng dụng.</p>
+
+    <h2 id="retrieving-heap-dump">Lấy Heap Dump</h2>
+
+    <p>Để lấy heap dump, hãy thực hiện một request <code>GET</code> tới <code>/actuator/heapdump</code>, như được minh họa trong ví dụ cURL sau:</p>
+
+    <pre><code>$ curl 'http://localhost:8080/actuator/heapdump' -O</code></pre>
+
+    <p>Ví dụ trên sử dụng tùy chọn <code>-O</code> để lưu response thành một file có tên là <code>heapdump</code> trong thư mục làm việc hiện tại.</p>
+
+    <p>Response là dữ liệu nhị phân (binary) và có thể có kích thước rất lớn. Định dạng của nó phụ thuộc vào JVM mà ứng dụng đang chạy. Khi sử dụng HotSpot JVM, định dạng sẽ là <a href="https://docs.oracle.com/javase/8/docs/technotes/samples/hprof.html">HPROF</a>. Khi sử dụng OpenJ9, định dạng sẽ là <a href="https://www.eclipse.org/openj9/docs/dump_heapdump/#portable-heap-dump-phd-format">PHD</a>.</p>
+
+    <p>Thông thường, bạn cần lưu response vào ổ đĩa để phân tích sau. Khi sử dụng endpoint này, tùy chọn <code>-O</code> của cURL sẽ lưu response vào một file một cách tự động, như được minh họa trong ví dụ trên.</p>
+
+    <div class="admonition note">
+      <p><strong>Lưu ý:</strong> Định dạng output (HPROF cho HotSpot JVM, PHD cho OpenJ9) phụ thuộc vào JVM được sử dụng để chạy ứng dụng.</p>
+    </div>
+
+    <nav id="page-nav" class="page-nav" aria-label="Điều hướng trang"></nav>
+  </main>
+</div>
+
+<footer id="site-footer" class="site-footer"></footer>
+
+</body>
+</html>

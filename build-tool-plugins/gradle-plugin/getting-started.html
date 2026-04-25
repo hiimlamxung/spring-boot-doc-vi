@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Getting Started - Gradle Plugin - Spring Boot 3.5.14 (Tiếng Việt)</title>
+<meta name="description" content="Bản dịch tiếng Việt của tài liệu Spring Boot 3.5.14 - Gradle Plugin: Getting Started">
+<link rel="stylesheet" href="../../styles.css">
+<script src="../../nav.js" defer></script>
+<script src="../../app.js" defer></script>
+</head>
+<body data-page="build-tool-plugins/gradle-plugin/getting-started.html">
+
+<header id="site-header" class="site-header"></header>
+
+<div class="layout">
+  <aside id="sidebar" class="sidebar" aria-label="Mục lục"></aside>
+
+  <main class="main">
+    <h1>Getting Started</h1>
+
+    <p>Để bắt đầu với Spring Boot Gradle plugin, bạn cần áp dụng (apply) nó vào project của mình.</p>
+
+    <p>Plugin được publish lên Gradle's plugin portal và có thể được áp dụng bằng cách sử dụng khối <code>plugins</code>:</p>
+
+    <h3>Groovy DSL</h3>
+    <pre><code>plugins {
+	id 'org.springframework.boot' version '3.5.14'
+}
+</code></pre>
+
+    <h3>Kotlin DSL</h3>
+    <pre><code>plugins {
+	id("org.springframework.boot") version "3.5.14"
+}
+</code></pre>
+
+    <h2>Hành vi của Plugin</h2>
+
+    <p>Khi được áp dụng một mình (in isolation), plugin tạo ra rất ít thay đổi cho project. Thay vào đó, plugin sẽ phát hiện khi nào các plugin khác được áp dụng và phản ứng tương ứng. Ví dụ, khi plugin <code>java</code> được áp dụng, một task để build executable jar sẽ được cấu hình tự động.</p>
+
+    <h2>Cấu hình điển hình của một Spring Boot Project</h2>
+
+    <p>Một Spring Boot project điển hình sẽ áp dụng tối thiểu plugin <a href="https://docs.gradle.org/current/userguide/groovy_plugin.html"><code>groovy</code></a>, <a href="https://docs.gradle.org/current/userguide/java_plugin.html"><code>java</code></a>, hoặc <a href="https://kotlinlang.org/docs/reference/using-gradle.html"><code>org.jetbrains.kotlin.jvm</code></a> và đồng thời sử dụng plugin <a href="https://github.com/spring-gradle-plugins/dependency-management-plugin"><code>io.spring.dependency-management</code></a> hoặc tính năng bom support gốc (native) của Gradle để quản lý dependency.</p>
+
+    <h3>Ví dụ cấu hình - Groovy DSL</h3>
+    <pre><code>plugins {
+	id 'java'
+	id 'org.springframework.boot' version '3.5.14'
+}
+
+apply plugin: 'io.spring.dependency-management'
+</code></pre>
+
+    <h3>Ví dụ cấu hình - Kotlin DSL</h3>
+    <pre><code>plugins {
+	java
+	id("org.springframework.boot") version "3.5.14"
+}
+
+apply(plugin = "io.spring.dependency-management")
+</code></pre>
+
+    <h2>Tài nguyên bổ sung</h2>
+
+    <p>Để tìm hiểu thêm về cách Spring Boot plugin hoạt động khi các plugin khác được áp dụng, xem phần <a href="reacting.html">reacting to other plugins</a> (phản ứng với các plugin khác).</p>
+
+    <nav id="page-nav" class="page-nav" aria-label="Điều hướng trang"></nav>
+  </main>
+</div>
+
+<footer id="site-footer" class="site-footer"></footer>
+
+</body>
+</html>

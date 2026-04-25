@@ -1,0 +1,506 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Task Execution and Scheduling - Spring Boot 3.5.14 (Tiếng Việt)</title>
+<meta name="description" content="Bản dịch tiếng Việt của tài liệu Spring Boot 3.5.14 - Task Execution and Scheduling (Thực thi tác vụ và lập lịch)">
+<link rel="stylesheet" href="../../styles.css">
+<script src="../../nav.js" defer></script>
+<script src="../../app.js" defer></script>
+</head>
+<body data-page="reference/core-features/task-execution-and-scheduling.html">
+
+<header id="site-header" class="site-header"></header>
+
+<div class="layout">
+  <aside id="sidebar" class="sidebar" aria-label="Mục lục"></aside>
+
+  <main class="main">
+    <h1>Task Execution and Scheduling (Thực thi tác vụ và lập lịch)</h1>
+
+    <p>
+      Khi không có bean <code>Executor</code> nào trong context, Spring Boot sẽ
+      tự động cấu hình (auto-configure) một <code>AsyncTaskExecutor</code>. Khi
+      virtual thread được bật (sử dụng Java 21+ và đặt
+      <code>spring.threads.virtual.enabled</code> thành <code>true</code>), đây
+      sẽ là một <code>SimpleAsyncTaskExecutor</code> sử dụng virtual thread.
+      Ngược lại, nó sẽ là một <code>ThreadPoolTaskExecutor</code> với các giá trị
+      mặc định hợp lý.
+    </p>
+
+    <h2>Cách sử dụng AsyncTaskExecutor được tự động cấu hình</h2>
+
+    <p>
+      <code>AsyncTaskExecutor</code> được tự động cấu hình sẽ được dùng cho các
+      tích hợp sau, trừ khi một bean <code>Executor</code> tùy chỉnh được định nghĩa:
+    </p>
+    <ul>
+      <li>
+        Thực thi các tác vụ bất đồng bộ (asynchronous) bằng <code>@EnableAsync</code>,
+        trừ khi đã có bean kiểu <code>AsyncConfigurer</code>.
+      </li>
+      <li>
+        Xử lý bất đồng bộ giá trị trả về kiểu <code>Callable</code> từ các phương thức
+        controller trong Spring for GraphQL.
+      </li>
+      <li>Xử lý request bất đồng bộ trong Spring MVC.</li>
+      <li>Hỗ trợ thực thi blocking trong Spring WebFlux.</li>
+      <li>Sử dụng cho các kênh message inbound và outbound trong Spring WebSocket.</li>
+      <li>
+        Bootstrap executor cho JPA, dựa trên bootstrap mode của các JPA repository.
+      </li>
+      <li>
+        Bootstrap executor cho việc khởi tạo bean ở chế độ nền (background) trong
+        <code>ApplicationContext</code>.
+      </li>
+    </ul>
+
+    <h2>Ghi đè AsyncTaskExecutor được tự động cấu hình</h2>
+
+    <p>
+      Mặc dù cách tiếp cận này hoạt động trong hầu hết các tình huống, Spring Boot
+      vẫn cho phép bạn ghi đè <code>AsyncTaskExecutor</code> được tự động cấu hình.
+      Mặc định, khi một bean <code>Executor</code> tùy chỉnh được đăng ký,
+      <code>AsyncTaskExecutor</code> tự động cấu hình sẽ "lùi lại" (back off), và
+      <code>Executor</code> tùy chỉnh sẽ được dùng cho việc thực thi tác vụ thông thường
+      (qua <code>@EnableAsync</code>).
+    </p>
+
+    <p>
+      Tuy nhiên, Spring MVC, Spring WebFlux và Spring GraphQL đều yêu cầu một bean
+      có tên <code>applicationTaskExecutor</code>. Đối với Spring MVC và Spring WebFlux,
+      bean này phải có kiểu <code>AsyncTaskExecutor</code>, trong khi Spring GraphQL
+      không bắt buộc kiểu này.
+    </p>
+
+    <p>
+      Spring WebSocket và JPA sẽ sử dụng <code>AsyncTaskExecutor</code> nếu có một
+      bean duy nhất kiểu này, hoặc nếu có một bean tên <code>applicationTaskExecutor</code>
+      được định nghĩa.
+    </p>
+
+    <p>
+      Cuối cùng, bootstrap executor của <code>ApplicationContext</code> sẽ sử dụng
+      bean tên <code>applicationTaskExecutor</code>, trừ khi có một bean tên
+      <code>bootstrapExecutor</code> được định nghĩa.
+    </p>
+
+    <h2>Tạo AsyncTaskExecutor tùy chỉnh</h2>
+
+    <p>
+      Đoạn code sau minh họa cách đăng ký một <code>AsyncTaskExecutor</code> tùy chỉnh
+      để dùng với Spring MVC, Spring WebFlux, Spring GraphQL, Spring WebSocket, JPA và
+      khởi tạo bean ở chế độ nền.
+    </p>
+
+    <h3>Ví dụ Java:</h3>
+    <pre><code>import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Configuration;
+import org.springframework.core.task.SimpleAsyncTaskExecutor;
+
+@Configuration(proxyBeanMethods = false)
+public class MyTaskExecutorConfiguration {
+
+	@Bean("applicationTaskExecutor")
+	SimpleAsyncTaskExecutor applicationTaskExecutor() {
+		return new SimpleAsyncTaskExecutor("app-");
+	}
+
+}</code></pre>
+
+    <h3>Ví dụ Kotlin:</h3>
+    <pre><code>import org.springframework.context.annotation.Bean
+import org.springframework.context.annotation.Configuration
+import org.springframework.core.task.SimpleAsyncTaskExecutor
+
+@Configuration(proxyBeanMethods = false)
+class MyTaskExecutorConfiguration {
+
+	@Bean("applicationTaskExecutor")
+	fun applicationTaskExecutor(): SimpleAsyncTaskExecutor {
+		return SimpleAsyncTaskExecutor("app-")
+	}
+
+}</code></pre>
+
+    <p>
+      Bean <code>applicationTaskExecutor</code> cũng sẽ được sử dụng cho việc thực thi
+      tác vụ thông thường nếu trong application context không có bean nào được đánh dấu
+      <code>@Primary</code> hoặc bean tên <code>taskExecutor</code> kiểu
+      <code>Executor</code> hay <code>AsyncConfigurer</code>.
+    </p>
+
+    <p>
+      Nếu cả <code>AsyncTaskExecutor</code> được tự động cấu hình lẫn bean
+      <code>applicationTaskExecutor</code> đều không được định nghĩa, ứng dụng sẽ mặc định
+      dùng bean tên <code>taskExecutor</code> cho việc thực thi tác vụ thông thường
+      (<code>@EnableAsync</code>), tuân theo hành vi của Spring Framework. Tuy nhiên, bean
+      này sẽ không được dùng cho Spring MVC, Spring WebFlux, Spring GraphQL. Nó vẫn có thể
+      được dùng cho Spring WebSocket hoặc JPA nếu kiểu của bean là
+      <code>AsyncTaskExecutor</code>.
+    </p>
+
+    <h2>Nhiều bean Executor</h2>
+
+    <p>
+      Nếu ứng dụng của bạn cần nhiều bean <code>Executor</code> cho các tích hợp khác
+      nhau — chẳng hạn một bean cho việc thực thi tác vụ thông thường với
+      <code>@EnableAsync</code> và một bean khác cho Spring MVC, Spring WebFlux,
+      Spring WebSocket và JPA — bạn có thể cấu hình như sau.
+    </p>
+
+    <h3>Ví dụ Java:</h3>
+    <pre><code>import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Configuration;
+import org.springframework.core.task.SimpleAsyncTaskExecutor;
+import org.springframework.scheduling.concurrent.ThreadPoolTaskExecutor;
+
+@Configuration(proxyBeanMethods = false)
+public class MyTaskExecutorConfiguration {
+
+	@Bean("applicationTaskExecutor")
+	SimpleAsyncTaskExecutor applicationTaskExecutor() {
+		return new SimpleAsyncTaskExecutor("app-");
+	}
+
+	@Bean("taskExecutor")
+	ThreadPoolTaskExecutor taskExecutor() {
+		ThreadPoolTaskExecutor threadPoolTaskExecutor = new ThreadPoolTaskExecutor();
+		threadPoolTaskExecutor.setThreadNamePrefix("async-");
+		return threadPoolTaskExecutor;
+	}
+
+}</code></pre>
+
+    <h3>Ví dụ Kotlin:</h3>
+    <pre><code>import org.springframework.context.annotation.Bean
+import org.springframework.context.annotation.Configuration
+import org.springframework.core.task.SimpleAsyncTaskExecutor
+import org.springframework.scheduling.concurrent.ThreadPoolTaskExecutor
+
+
+@Configuration(proxyBeanMethods = false)
+class MyTaskExecutorConfiguration {
+
+	@Bean("applicationTaskExecutor")
+	fun applicationTaskExecutor(): SimpleAsyncTaskExecutor {
+		return SimpleAsyncTaskExecutor("app-")
+	}
+
+	@Bean("taskExecutor")
+	fun taskExecutor(): ThreadPoolTaskExecutor {
+		val threadPoolTaskExecutor = ThreadPoolTaskExecutor()
+		threadPoolTaskExecutor.setThreadNamePrefix("async-")
+		return threadPoolTaskExecutor
+	}
+
+}</code></pre>
+
+    <h2>Sử dụng Task Executor Builders</h2>
+
+    <p>
+      <code>ThreadPoolTaskExecutorBuilder</code> hoặc <code>SimpleAsyncTaskExecutorBuilder</code>
+      được tự động cấu hình giúp bạn dễ dàng tạo các instance kiểu
+      <code>AsyncTaskExecutor</code> mà tái hiện hành vi mặc định của auto-configuration.
+    </p>
+
+    <h3>Ví dụ Java:</h3>
+    <pre><code>import org.springframework.boot.task.SimpleAsyncTaskExecutorBuilder;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Configuration;
+import org.springframework.core.task.SimpleAsyncTaskExecutor;
+
+@Configuration(proxyBeanMethods = false)
+public class MyTaskExecutorConfiguration {
+
+	@Bean
+	SimpleAsyncTaskExecutor taskExecutor(SimpleAsyncTaskExecutorBuilder builder) {
+		return builder.build();
+	}
+
+}</code></pre>
+
+    <h3>Ví dụ Kotlin:</h3>
+    <pre><code>import org.springframework.boot.task.SimpleAsyncTaskExecutorBuilder
+import org.springframework.context.annotation.Bean
+import org.springframework.context.annotation.Configuration
+import org.springframework.core.task.SimpleAsyncTaskExecutor
+
+@Configuration(proxyBeanMethods = false)
+class MyTaskExecutorConfiguration {
+
+	@Bean
+	fun taskExecutor(builder: SimpleAsyncTaskExecutorBuilder): SimpleAsyncTaskExecutor {
+		return builder.build()
+	}
+
+}</code></pre>
+
+    <h2>Đánh dấu bean là @Primary hoặc dùng AsyncConfigurer</h2>
+
+    <p>
+      Nếu việc đặt tên bean là <code>taskExecutor</code> không phải lựa chọn phù hợp,
+      bạn có thể đánh dấu bean của mình là <code>@Primary</code> hoặc định nghĩa một
+      bean <code>AsyncConfigurer</code> để chỉ định <code>Executor</code> chịu trách
+      nhiệm xử lý các tác vụ thông thường với <code>@EnableAsync</code>. Ví dụ sau
+      minh họa cách thực hiện điều đó.
+    </p>
+
+    <h3>Ví dụ Java:</h3>
+    <pre><code>import java.util.concurrent.Executor;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Configuration;
+import org.springframework.scheduling.annotation.AsyncConfigurer;
+
+@Configuration(proxyBeanMethods = false)
+public class MyTaskExecutorConfiguration {
+
+	@Bean
+	AsyncConfigurer asyncConfigurer(ExecutorService executorService) {
+		return new AsyncConfigurer() {
+
+			@Override
+			public Executor getAsyncExecutor() {
+				return executorService;
+			}
+
+		};
+	}
+
+	@Bean
+	ExecutorService executorService() {
+		return Executors.newCachedThreadPool();
+	}
+
+}</code></pre>
+
+    <h3>Ví dụ Kotlin:</h3>
+    <pre><code>import org.springframework.context.annotation.Bean
+import org.springframework.context.annotation.Configuration
+import org.springframework.scheduling.annotation.AsyncConfigurer
+import java.util.concurrent.Executor
+import java.util.concurrent.ExecutorService
+import java.util.concurrent.Executors
+
+@Configuration(proxyBeanMethods = false)
+class MyTaskExecutorConfiguration {
+
+	@Bean
+	fun asyncConfigurer(executorService: ExecutorService): AsyncConfigurer {
+		return object : AsyncConfigurer {
+			override fun getAsyncExecutor(): Executor {
+				return executorService
+			}
+		}
+	}
+
+	@Bean
+	fun executorService(): ExecutorService {
+		return Executors.newCachedThreadPool()
+	}
+
+}</code></pre>
+
+    <h2>Executor tùy chỉnh với defaultCandidate=false</h2>
+
+    <p>
+      Để đăng ký một <code>Executor</code> tùy chỉnh trong khi vẫn giữ
+      <code>AsyncTaskExecutor</code> được tự động cấu hình, bạn có thể tạo một bean
+      <code>Executor</code> tùy chỉnh và đặt thuộc tính <code>defaultCandidate=false</code>
+      trong annotation <code>@Bean</code>, như minh họa dưới đây:
+    </p>
+
+    <h3>Ví dụ Java:</h3>
+    <pre><code>import java.util.concurrent.Executors;
+import java.util.concurrent.ScheduledExecutorService;
+
+import org.springframework.beans.factory.annotation.Qualifier;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Configuration;
+
+@Configuration(proxyBeanMethods = false)
+public class MyTaskExecutorConfiguration {
+
+	@Bean(defaultCandidate = false)
+	@Qualifier("scheduledExecutorService")
+	ScheduledExecutorService scheduledExecutorService() {
+		return Executors.newSingleThreadScheduledExecutor();
+	}
+
+}</code></pre>
+
+    <h3>Ví dụ Kotlin:</h3>
+    <pre><code>import org.springframework.beans.factory.annotation.Qualifier
+import org.springframework.context.annotation.Bean
+import org.springframework.context.annotation.Configuration
+import java.util.concurrent.Executors
+import java.util.concurrent.ScheduledExecutorService
+
+@Configuration(proxyBeanMethods = false)
+class MyTaskExecutorConfiguration {
+
+	@Bean(defaultCandidate = false)
+	@Qualifier("scheduledExecutorService")
+	fun scheduledExecutorService(): ScheduledExecutorService {
+		return Executors.newSingleThreadScheduledExecutor()
+	}
+
+}</code></pre>
+
+    <p>
+      Trong trường hợp đó, bạn sẽ có thể autowire <code>Executor</code> tùy chỉnh
+      của mình vào các thành phần khác, đồng thời vẫn giữ được
+      <code>AsyncTaskExecutor</code> tự động cấu hình. Tuy nhiên, hãy nhớ sử dụng
+      annotation <code>@Qualifier</code> đi kèm với <code>@Autowired</code>.
+    </p>
+
+    <h2>Bắt buộc tự động cấu hình AsyncTaskExecutor</h2>
+
+    <p>
+      Nếu cách trên không phù hợp với bạn, bạn có thể yêu cầu Spring Boot tự động cấu hình
+      một <code>AsyncTaskExecutor</code> bất chấp các điều kiện, như sau:
+    </p>
+
+    <h3>Cấu hình Properties:</h3>
+    <pre><code>spring.task.execution.mode=force</code></pre>
+
+    <h3>Cấu hình YAML:</h3>
+    <pre><code>spring:
+  task:
+    execution:
+      mode: force</code></pre>
+
+    <p>
+      <code>AsyncTaskExecutor</code> tự động cấu hình sẽ được dùng tự động cho mọi
+      tích hợp, ngay cả khi đã có bean <code>Executor</code> tùy chỉnh được đăng ký,
+      kể cả những bean được đánh dấu <code>@Primary</code>. Các tích hợp này bao gồm:
+    </p>
+    <ul>
+      <li>
+        Thực thi tác vụ bất đồng bộ (<code>@EnableAsync</code>), trừ khi có bean
+        <code>AsyncConfigurer</code>.
+      </li>
+      <li>
+        Xử lý bất đồng bộ giá trị trả về kiểu <code>Callable</code> từ các phương thức
+        controller trong Spring for GraphQL.
+      </li>
+      <li>Xử lý request bất đồng bộ của Spring MVC.</li>
+      <li>Hỗ trợ thực thi blocking của Spring WebFlux.</li>
+      <li>Sử dụng cho các kênh message inbound và outbound trong Spring WebSocket.</li>
+      <li>Bootstrap executor cho JPA, dựa trên bootstrap mode của các JPA repository.</li>
+      <li>
+        Bootstrap executor cho việc khởi tạo bean ở chế độ nền trong
+        <code>ApplicationContext</code>, trừ khi có bean tên
+        <code>bootstrapExecutor</code> được định nghĩa.
+      </li>
+    </ul>
+
+    <p>
+      Tùy theo bố cục mục tiêu của bạn, bạn có thể đặt
+      <code>spring.task.execution.mode</code> thành <code>force</code> để tự động cấu hình
+      <code>applicationTaskExecutor</code>, đổi <code>Executor</code> của bạn sang
+      <code>AsyncTaskExecutor</code>, hoặc định nghĩa cả <code>AsyncTaskExecutor</code>
+      lẫn <code>AsyncConfigurer</code> đóng gói (wrap) <code>Executor</code> tùy chỉnh.
+    </p>
+
+    <div class="admonition note">
+      <p>
+        Khi chế độ <code>force</code> được bật, <code>applicationTaskExecutor</code>
+        cũng sẽ được cấu hình cho việc thực thi tác vụ thông thường với
+        <code>@EnableAsync</code>, ngay cả khi đã có bean <code>@Primary</code> hoặc
+        bean tên <code>taskExecutor</code> kiểu <code>Executor</code>. Cách duy nhất
+        để ghi đè <code>Executor</code> cho các tác vụ thông thường là đăng ký một
+        bean <code>AsyncConfigurer</code>.
+      </p>
+    </div>
+
+    <h2>Cấu hình ThreadPoolTaskExecutor</h2>
+
+    <p>
+      Khi một <code>ThreadPoolTaskExecutor</code> được tự động cấu hình, thread pool
+      sẽ dùng 8 core thread, có thể tăng và giảm theo tải. Các thiết lập mặc định đó
+      có thể được tinh chỉnh thông qua namespace <code>spring.task.execution</code>,
+      như ví dụ dưới đây:
+    </p>
+
+    <h3>Cấu hình Properties:</h3>
+    <pre><code>spring.task.execution.pool.max-size=16
+spring.task.execution.pool.queue-capacity=100
+spring.task.execution.pool.keep-alive=10s</code></pre>
+
+    <h3>Cấu hình YAML:</h3>
+    <pre><code>spring:
+  task:
+    execution:
+      pool:
+        max-size: 16
+        queue-capacity: 100
+        keep-alive: "10s"</code></pre>
+
+    <p>
+      Cấu hình này thay đổi thread pool sang dùng hàng đợi (queue) có giới hạn, để khi
+      hàng đợi đầy (100 tác vụ), thread pool sẽ tăng lên tối đa 16 thread. Việc thu nhỏ
+      pool sẽ "quyết liệt" hơn vì các thread sẽ được thu hồi khi rảnh rỗi (idle) trong
+      10 giây (thay vì 60 giây mặc định).
+    </p>
+
+    <h2>Lập lịch tác vụ (Task Scheduling)</h2>
+
+    <p>
+      Một scheduler cũng có thể được tự động cấu hình nếu nó cần được liên kết với
+      việc thực thi tác vụ theo lịch (sử dụng <code>@EnableScheduling</code> chẳng hạn).
+    </p>
+
+    <p>
+      Nếu virtual thread được bật (sử dụng Java 21+ và đặt
+      <code>spring.threads.virtual.enabled</code> thành <code>true</code>), đây sẽ là
+      một <code>SimpleAsyncTaskScheduler</code> sử dụng virtual thread.
+      <code>SimpleAsyncTaskScheduler</code> này sẽ bỏ qua mọi thuộc tính liên quan đến
+      pooling.
+    </p>
+
+    <p>
+      Nếu virtual thread không được bật, nó sẽ là một <code>ThreadPoolTaskScheduler</code>
+      với các giá trị mặc định hợp lý. <code>ThreadPoolTaskScheduler</code> mặc định dùng
+      một thread, và các thiết lập của nó có thể được tinh chỉnh thông qua namespace
+      <code>spring.task.scheduling</code>, như ví dụ dưới đây:
+    </p>
+
+    <h3>Cấu hình Properties:</h3>
+    <pre><code>spring.task.scheduling.thread-name-prefix=scheduling-
+spring.task.scheduling.pool.size=2</code></pre>
+
+    <h3>Cấu hình YAML:</h3>
+    <pre><code>spring:
+  task:
+    scheduling:
+      thread-name-prefix: "scheduling-"
+      pool:
+        size: 2</code></pre>
+
+    <h2>Task Executor và Scheduler Builders</h2>
+
+    <p>
+      Một bean <code>ThreadPoolTaskExecutorBuilder</code>, một bean
+      <code>SimpleAsyncTaskExecutorBuilder</code>, một bean
+      <code>ThreadPoolTaskSchedulerBuilder</code> và một
+      <code>SimpleAsyncTaskSchedulerBuilder</code> được cung cấp sẵn trong context
+      khi cần tạo executor hoặc scheduler tùy chỉnh. Các bean
+      <code>SimpleAsyncTaskExecutorBuilder</code> và
+      <code>SimpleAsyncTaskSchedulerBuilder</code> được tự động cấu hình để dùng
+      virtual thread nếu chúng được bật (sử dụng Java 21+ và đặt
+      <code>spring.threads.virtual.enabled</code> thành <code>true</code>).
+    </p>
+
+    <nav id="page-nav" class="page-nav" aria-label="Điều hướng trang"></nav>
+  </main>
+</div>
+
+<footer id="site-footer" class="site-footer"></footer>
+
+</body>
+</html>

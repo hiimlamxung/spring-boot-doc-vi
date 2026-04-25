@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Validation - Spring Boot 3.5.14 (Tiếng Việt)</title>
+<meta name="description" content="Bản dịch tiếng Việt của tài liệu Spring Boot 3.5.14 - Validation">
+<link rel="stylesheet" href="../../styles.css">
+<script src="../../nav.js" defer></script>
+<script src="../../app.js" defer></script>
+</head>
+<body data-page="reference/io/validation.html">
+
+<header id="site-header" class="site-header"></header>
+
+<div class="layout">
+  <aside id="sidebar" class="sidebar" aria-label="Mục lục"></aside>
+
+  <main class="main">
+    <h1>Validation</h1>
+
+    <p>Tính năng method validation được hỗ trợ bởi Bean Validation 1.1 sẽ tự động được kích hoạt miễn là một bản triển khai JSR-303 (chẳng hạn như Hibernate Validator) có mặt trên classpath. Điều này cho phép các phương thức của bean được chú thích bằng các ràng buộc <code>jakarta.validation</code> trên tham số và/hoặc trên giá trị trả về của chúng.</p>
+
+    <p>Các class đích chứa những phương thức được chú thích như vậy cần được đánh dấu bằng annotation <a href="https://docs.spring.io/spring-framework/docs/6.2.x/javadoc-api/org/springframework/validation/annotation/Validated.html"><code>@Validated</code></a> ở cấp độ type để các phương thức của chúng được quét tìm các annotation ràng buộc inline.</p>
+
+    <h2 id="vi-du-su-dung">Ví dụ sử dụng</h2>
+
+    <p>Service sau đây kích hoạt việc validation tham số đầu tiên, đảm bảo kích thước của nó nằm trong khoảng từ 8 đến 10:</p>
+
+    <p><strong>Ví dụ Java:</strong></p>
+    <pre><code class="language-java">import jakarta.validation.constraints.Size;
+
+import org.springframework.stereotype.Service;
+import org.springframework.validation.annotation.Validated;
+
+@Service
+@Validated
+public class MyBean {
+
+	public Archive findByCodeAndAuthor(@Size(min = 8, max = 10) String code, Author author) {
+		return ...
+	}
+
+}
+</code></pre>
+
+    <p><strong>Ví dụ Kotlin:</strong></p>
+    <pre><code class="language-kotlin">import jakarta.validation.constraints.Size
+import org.springframework.stereotype.Service
+import org.springframework.validation.annotation.Validated
+
+@Service
+@Validated
+class MyBean {
+
+	fun findByCodeAndAuthor(code: @Size(min = 8, max = 10) String?, author: Author?): Archive? {
+		return null
+	}
+
+}
+</code></pre>
+
+    <h2 id="tuy-bien-thong-bao">Tùy biến thông báo</h2>
+
+    <p><a href="https://docs.spring.io/spring-framework/docs/6.2.x/javadoc-api/org/springframework/context/MessageSource.html"><code>MessageSource</code></a> của ứng dụng được sử dụng khi phân giải <code>{parameters}</code> trong các thông báo ràng buộc. Điều này cho phép bạn sử dụng <a href="../features/internationalization.html">tệp <code>messages.properties</code> của ứng dụng</a> cho các thông báo Bean Validation. Sau khi các tham số đã được phân giải, việc nội suy thông báo (message interpolation) được hoàn tất bằng cách sử dụng bộ nội suy mặc định của Bean Validation.</p>
+
+    <h2 id="tuy-bien-cau-hinh">Tùy biến Configuration</h2>
+
+    <p>Để tùy biến <a href="https://jakarta.ee/specifications/bean-validation/3.0/apidocs/jakarta/validation/Configuration.html"><code>Configuration</code></a> được dùng để xây dựng <a href="https://jakarta.ee/specifications/bean-validation/3.0/apidocs/jakarta/validation/ValidatorFactory.html"><code>ValidatorFactory</code></a>, hãy định nghĩa một bean <a href="https://docs.spring.io/spring-boot/3.5.14/api/java/org/springframework/boot/autoconfigure/validation/ValidationConfigurationCustomizer.html"><code>ValidationConfigurationCustomizer</code></a>.</p>
+
+    <p>Khi có nhiều bean customizer được định nghĩa, chúng sẽ được gọi theo thứ tự dựa trên annotation <a href="https://docs.spring.io/spring-framework/docs/6.2.x/javadoc-api/org/springframework/core/annotation/Order.html"><code>@Order</code></a> hoặc cách triển khai <a href="https://docs.spring.io/spring-framework/docs/6.2.x/javadoc-api/org/springframework/core/Ordered.html"><code>Ordered</code></a>.</p>
+
+    <nav id="page-nav" class="page-nav" aria-label="Điều hướng trang"></nav>
+  </main>
+</div>
+
+<footer id="site-footer" class="site-footer"></footer>
+
+</body>
+</html>

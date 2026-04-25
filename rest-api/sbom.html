@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Software Bill of Materials (sbom) - Actuator REST APIs - Spring Boot 3.5.14 (Tiếng Việt)</title>
+<meta name="description" content="Bản dịch tiếng Việt của tài liệu Spring Boot 3.5.14 - Actuator endpoint: SBOM">
+<link rel="stylesheet" href="../styles.css">
+<script src="../nav.js" defer></script>
+<script src="../app.js" defer></script>
+</head>
+<body data-page="rest-api/sbom.html">
+
+<header id="site-header" class="site-header"></header>
+
+<div class="layout">
+  <aside id="sidebar" class="sidebar" aria-label="Mục lục"></aside>
+
+  <main class="main">
+    <h1>Software Bill of Materials (sbom)</h1>
+
+    <p>Endpoint <code>sbom</code> cung cấp thông tin về Software Bill of Materials (SBOM) của ứng dụng.</p>
+
+    <h2 id="retrieving-available-sboms">Lấy danh sách SBOMs khả dụng</h2>
+
+    <p>Để lấy danh sách các SBOM khả dụng, hãy thực hiện một request <code>GET</code> tới <code>/actuator/sbom</code>, như được minh họa trong ví dụ dùng curl bên dưới:</p>
+
+    <pre><code>$ curl 'http://localhost:8080/actuator/sbom' -i -X GET</code></pre>
+
+    <p>Response kết quả tương tự như sau:</p>
+
+    <pre><code>HTTP/1.1 200 OK
+Content-Type: application/vnd.spring-boot.actuator.v3+json
+Content-Length: 31
+
+{
+  "ids" : [ "application" ]
+}</code></pre>
+
+    <h3 id="response-structure">Cấu trúc Response</h3>
+
+    <p>Response chứa danh sách các SBOM khả dụng. Bảng dưới đây mô tả cấu trúc của response:</p>
+
+    <table>
+      <thead>
+        <tr>
+          <th>Path</th>
+          <th>Type</th>
+          <th>Mô tả</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><code>ids</code></td>
+          <td><code>Array</code></td>
+          <td>Mảng các id của SBOM khả dụng.</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <h2 id="retrieving-single-sbom">Lấy một SBOM cụ thể</h2>
+
+    <p>Để lấy một SBOM cụ thể, hãy thực hiện một request <code>GET</code> tới <code>/actuator/sbom/{id}</code>, như được minh họa trong ví dụ dùng curl bên dưới:</p>
+
+    <pre><code>$ curl 'http://localhost:8080/actuator/sbom/application' -i -X GET</code></pre>
+
+    <p>Ví dụ ở trên lấy SBOM có tên là application. Response kết quả phụ thuộc vào định dạng của SBOM. Ví dụ này sử dụng định dạng CycloneDX.</p>
+
+    <pre><code>HTTP/1.1 200 OK
+Content-Type: application/vnd.cyclonedx+json
+Accept-Ranges: bytes
+Content-Length: 160316
+
+{
+  "bomFormat" : "CycloneDX",
+  "specVersion" : "1.5",
+  "serialNumber" : "urn:uuid:13862013-3360-43e5-8055-3645aa43c548",
+  "version" : 1,
+  // ...
+}</code></pre>
+
+    <h3 id="single-sbom-response-structure">Cấu trúc Response</h3>
+
+    <p>Response phụ thuộc vào định dạng của SBOM:</p>
+
+    <ul>
+      <li><a href="https://cyclonedx.org/specification/overview/">CycloneDX</a></li>
+    </ul>
+
+    <nav id="page-nav" class="page-nav" aria-label="Điều hướng trang"></nav>
+  </main>
+</div>
+
+<footer id="site-footer" class="site-footer"></footer>
+
+</body>
+</html>

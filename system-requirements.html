@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Yêu cầu hệ thống (System Requirements) - Spring Boot 3.5.x (Tiếng Việt)</title>
+<meta name="description" content="Bản dịch tiếng Việt của tài liệu Spring Boot 3.5.x - Yêu cầu hệ thống">
+<link rel="stylesheet" href="styles.css">
+<script src="nav.js" defer></script>
+<script src="app.js" defer></script>
+</head>
+<body data-page="system-requirements.html">
+
+<header id="site-header" class="site-header"></header>
+
+<div class="layout">
+  <aside id="sidebar" class="sidebar" aria-label="Mục lục"></aside>
+
+  <main class="main">
+    <h1>Yêu cầu hệ thống (System Requirements)</h1>
+
+    <p>
+      <strong>Spring Boot 3.5.14</strong> yêu cầu tối thiểu <strong>Java 17</strong> và tương thích với các phiên bản Java lên tới và bao gồm <strong>Java 25</strong>. Đồng thời cũng cần <strong>Spring Framework 6.2.18</strong> trở lên.
+    </p>
+
+    <p>
+      Hỗ trợ build chính thức (explicit build support) được cung cấp cho các công cụ build sau:
+    </p>
+
+    <table>
+      <thead>
+        <tr>
+          <th>Build Tool</th>
+          <th>Phiên bản</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>Maven</td>
+          <td>3.6.3 trở lên</td>
+        </tr>
+        <tr>
+          <td>Gradle</td>
+          <td>Gradle 7.x (7.6.4 trở lên) hoặc 8.x (8.4 trở lên)</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <h2>Servlet Containers</h2>
+
+    <p>Spring Boot hỗ trợ các embedded servlet container sau đây:</p>
+
+    <table>
+      <thead>
+        <tr>
+          <th>Tên</th>
+          <th>Phiên bản Servlet</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>Tomcat 10.1 (10.1.25 trở lên)</td>
+          <td>6.0</td>
+        </tr>
+        <tr>
+          <td>Jetty 12.0</td>
+          <td>6.0</td>
+        </tr>
+        <tr>
+          <td>Undertow 2.3</td>
+          <td>6.0</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <p>
+      Bạn cũng có thể triển khai (deploy) ứng dụng Spring Boot lên bất kỳ container nào tương thích Servlet 5.0+.
+    </p>
+
+    <h2>GraalVM Native Images</h2>
+
+    <p>
+      Các ứng dụng Spring Boot có thể được <a href="https://docs.spring.io/spring-boot/3.5/reference/packaging/native-image/introducing-graalvm-native-images.html" target="_blank" rel="noopener">chuyển đổi thành Native Image</a> bằng cách sử dụng <strong>GraalVM 22.3 trở lên</strong>.
+    </p>
+
+    <p>
+      Các native image có thể được tạo bằng các plugin Gradle/Maven của <a href="https://github.com/graalvm/native-build-tools" target="_blank" rel="noopener">native build tools</a> hoặc bằng công cụ <code>native-image</code> do GraalVM cung cấp. Bạn cũng có thể tạo native image bằng <a href="https://github.com/paketo-buildpacks/native-image" target="_blank" rel="noopener">native-image Paketo buildpack</a>.
+    </p>
+
+    <p>Các phiên bản sau đây được hỗ trợ:</p>
+
+    <table>
+      <thead>
+        <tr>
+          <th>Tên</th>
+          <th>Phiên bản</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>GraalVM Community</td>
+          <td>22.3</td>
+        </tr>
+        <tr>
+          <td>Native Build Tools</td>
+          <td>0.10.6</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <nav id="page-nav" class="page-nav" aria-label="Điều hướng trang"></nav>
+  </main>
+</div>
+
+<footer id="site-footer" class="site-footer"></footer>
+
+</body>
+</html>

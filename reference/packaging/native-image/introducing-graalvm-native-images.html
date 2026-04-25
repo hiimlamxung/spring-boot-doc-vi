@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Introducing GraalVM Native Images - Spring Boot 3.5.14 (Tiếng Việt)</title>
+<meta name="description" content="Bản dịch tiếng Việt của tài liệu Spring Boot 3.5.14 - Introducing GraalVM Native Images">
+<link rel="stylesheet" href="../../../styles.css">
+<script src="../../../nav.js" defer></script>
+<script src="../../../app.js" defer></script>
+</head>
+<body data-page="reference/packaging/native-image/introducing-graalvm-native-images.html">
+
+<header id="site-header" class="site-header"></header>
+
+<div class="layout">
+  <aside id="sidebar" class="sidebar" aria-label="Mục lục"></aside>
+
+  <main class="main">
+    <h1>Introducing GraalVM Native Images</h1>
+
+    <p>GraalVM Native Image cung cấp một cách mới để triển khai và chạy các ứng dụng Java. So với Java Virtual Machine, native image mang lại:</p>
+    <ul>
+      <li><strong>Tiêu thụ bộ nhớ ít hơn (smaller memory footprint)</strong></li>
+      <li><strong>Thời gian khởi động nhanh hơn nhiều</strong></li>
+      <li><strong>Phù hợp cho việc triển khai container</strong> và các nền tảng serverless (FaaS)</li>
+    </ul>
+
+    <p>Khác với các ứng dụng JVM truyền thống, các ứng dụng GraalVM Native Image yêu cầu xử lý <strong>ahead-of-time</strong> để tạo ra một executable. Quá trình này bao gồm việc phân tích tĩnh (static analysis) mã ứng dụng của bạn từ điểm vào main.</p>
+
+    <p>Một GraalVM Native Image là một <strong>executable hoàn chỉnh, đặc thù theo nền tảng (platform-specific)</strong> không yêu cầu phải kèm theo Java Virtual Machine.</p>
+
+    <h2 id="key-differences-with-jvm-deployments">Các điểm khác biệt chính so với việc triển khai trên JVM</h2>
+
+    <p>Mô hình biên dịch ahead-of-time mang đến một số khác biệt quan trọng so với cách viết ứng dụng Java truyền thống. Những khác biệt đáng chú ý nhất là:</p>
+
+    <ul>
+      <li>Phân tích tĩnh (static analysis) toàn bộ ứng dụng được thực hiện tại build-time, bắt đầu từ điểm vào <code>main</code> của bạn.</li>
+      <li>Mã không thể tiếp cận được (unreachable code) sẽ bị loại bỏ và sẽ không nằm trong executable.</li>
+      <li>GraalVM không trực tiếp nhận biết các thành phần động (dynamic elements) của mã và phải được khai báo về reflection, resource, serialization, và dynamic proxy.</li>
+      <li>Classpath của ứng dụng được cố định tại build-time và không thể thay đổi.</li>
+      <li>Không có khái niệm lazy class loading, mọi thứ được đóng gói trong executable sẽ được nạp vào bộ nhớ khi khởi động.</li>
+      <li>Có một số giới hạn nhất định liên quan đến một số khía cạnh của ứng dụng Java mà GraalVM không hỗ trợ đầy đủ.</li>
+    </ul>
+
+    <p>Trên đầu các giới hạn đó, Spring sử dụng quá trình gọi là <strong>Spring Ahead-of-Time processing</strong>, giúp đưa ra thêm các giới hạn nữa. Vui lòng đảm bảo bạn đã đọc kỹ phần tiếp theo để hiểu rõ về các giới hạn này.</p>
+
+    <div class="admonition tip">
+      <div class="admonition-title">MẸO</div>
+      <p><a href="https://www.graalvm.org/22.3/reference-manual/native-image/metadata/Compatibility/">GraalVM Native Image Compatibility Guide</a> cung cấp thêm thông tin chi tiết hữu ích về những giới hạn của GraalVM.</p>
+    </div>
+
+    <h2 id="understanding-spring-ahead-of-time-processing">Tìm hiểu về Spring Ahead-of-Time Processing</h2>
+
+    <p>Các ứng dụng Spring thông thường rất động (highly dynamic) và cấu hình được thực hiện tại runtime. Thực tế, khái niệm về Spring auto-configuration phụ thuộc rất nhiều vào việc phản ứng với trạng thái của runtime để cấu hình một cách chính xác.</p>
+
+    <p>Mặc dù có thể cung cấp các thông tin gợi ý (hint) cho GraalVM về những khía cạnh động này, nhưng làm như vậy sẽ làm mất phần lớn lợi ích về kích thước và bộ nhớ của native image. Vì vậy thay vào đó, khi sử dụng Spring Boot để tạo native image, một thế giới đóng (closed world) của các bean Spring được tạo ra và các thuộc tính động của framework được hạn chế.</p>
+
+    <p>Một ứng dụng Spring Boot, khi được coi như một thế giới đóng, có nghĩa là các giới hạn sau được áp dụng:</p>
+
+    <ul>
+      <li>Các bean được định nghĩa trong ứng dụng của bạn không thể thay đổi tại runtime, có nghĩa là:
+        <ul>
+          <li>Các <code>@Profile</code> annotation và cấu hình theo profile cụ thể của Spring <a href="../../features/profiles.html#features.profiles.groups">có những giới hạn</a>.</li>
+          <li>Các thuộc tính (properties) thay đổi nếu một bean được tạo ra không được hỗ trợ (ví dụ <code>@ConditionalOnProperty</code> và các thuộc tính <code>.enabled</code>).</li>
+        </ul>
+      </li>
+    </ul>
+
+    <p>Khi các giới hạn này đã được áp dụng, Spring có thể thực hiện xử lý ahead-of-time tại build-time và tạo ra các tài sản (asset) bổ sung mà GraalVM cần. Một ứng dụng Spring Boot đã được xử lý qua Spring AOT thường tạo ra:</p>
+
+    <ul>
+      <li>Mã nguồn Java</li>
+      <li>Bytecode (cho dynamic proxy, v.v...)</li>
+      <li>Các file JSON hint cho GraalVM (<code>resource-config.json</code>, <code>reflect-config.json</code>, <code>serialization-config.json</code>, <code>proxy-config.json</code>, và <code>jni-config.json</code>)</li>
+    </ul>
+
+    <h3 id="source-code-generation">Sinh mã nguồn (Source Code Generation)</h3>
+
+    <p>Spring AOT sinh mã nguồn Java tạo ra các bean definition tương đương với ứng dụng đang chạy trên JVM. Một số điều kiện dựa trên thuộc tính (property) cũng được đánh giá tại build-time.</p>
+
+    <p>Ví dụ, hãy xem xét class Spring sau:</p>
+
+<pre><code>import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Configuration;
+
+@Configuration(proxyBeanMethods = false)
+public class MyConfiguration {
+
+	@Bean
+	public MyBean myBean() {
+		return new MyBean();
+	}
+
+}
+</code></pre>
+
+    <p>Nếu chúng ta tạo một native image, Spring AOT sẽ sinh ra mã tương tự như sau:</p>
+
+<pre><code>import org.springframework.beans.factory.aot.BeanInstanceSupplier;
+import org.springframework.beans.factory.config.BeanDefinition;
+import org.springframework.beans.factory.support.RootBeanDefinition;
+
+/**
+ * Bean definitions for {@link MyConfiguration}.
+ */
+public class MyConfiguration__BeanDefinitions {
+
+	/**
+	 * Get the bean definition for 'myConfiguration'.
+	 */
+	public static BeanDefinition getMyConfigurationBeanDefinition() {
+		Class&lt;?&gt; beanType = MyConfiguration.class;
+		RootBeanDefinition beanDefinition = new RootBeanDefinition(beanType);
+		beanDefinition.setInstanceSupplier(MyConfiguration::new);
+		return beanDefinition;
+	}
+
+	/**
+	 * Get the bean instance supplier for 'myBean'.
+	 */
+	private static BeanInstanceSupplier&lt;MyBean&gt; getMyBeanInstanceSupplier() {
+		return BeanInstanceSupplier.&lt;MyBean&gt;forFactoryMethod(MyConfiguration.class, "myBean")
+			.withGenerator((registeredBean) -&gt; registeredBean.getBeanFactory().getBean(MyConfiguration.class).myBean());
+	}
+
+	/**
+	 * Get the bean definition for 'myBean'.
+	 */
+	public static BeanDefinition getMyBeanBeanDefinition() {
+		Class&lt;?&gt; beanType = MyBean.class;
+		RootBeanDefinition beanDefinition = new RootBeanDefinition(beanType);
+		beanDefinition.setInstanceSupplier(getMyBeanInstanceSupplier());
+		return beanDefinition;
+	}
+
+}
+</code></pre>
+
+    <div class="admonition note">
+      <div class="admonition-title">LƯU Ý</div>
+      <p>Mã chính xác được sinh ra có thể khác tùy thuộc vào cách định nghĩa bean của bạn.</p>
+    </div>
+
+    <p>Bạn có thể thấy phần Java đã được sinh ra ở trên tạo mã tương đương với annotation <code>@Configuration</code> nhưng theo cách trực tiếp hơn và không sử dụng reflection. Có các bean definition cho <code>myConfiguration</code> và <code>myBean</code>. Khi cần một instance <code>MyBean</code>, một <code>BeanInstanceSupplier</code> được gọi. Supplier này sẽ gọi phương thức <code>myBean()</code> trên <code>MyConfiguration</code>.</p>
+
+    <div class="admonition note">
+      <div class="admonition-title">LƯU Ý</div>
+      <p>Trong quá trình xử lý Spring AOT, ứng dụng của bạn được khởi động cho đến điểm các bean definition sẵn sàng. Các bean instance không được tạo ra trong quá trình xử lý AOT.</p>
+    </div>
+
+    <p>Spring AOT sẽ tạo mã cho tất cả các bean definition của bạn. Nó cũng sẽ tạo mã khi các bean cần được cấu hình bằng cách sử dụng các <code>*Aware</code> interface. Ngoài ra, một <code>ApplicationContextInitializer</code> sẽ được tạo ra và nó sẽ được Spring Boot sử dụng khi ứng dụng đã biên dịch AOT của bạn được khởi chạy.</p>
+
+    <p>Mặc dù Spring AOT sẽ cố gắng hết sức để xử lý các điều kiện, nhưng có thể bạn cần phải nâng cấp một số mã của mình để hỗ trợ AOT. Ví dụ, các phương thức <code>getIfAvailable()</code> trên một <code>ObjectProvider</code> không thể được đánh giá tại build-time. Để khắc phục điều này, bạn có thể cân nhắc sử dụng phương thức callback, chẳng hạn như <code>ifAvailable</code>.</p>
+
+    <div class="admonition tip">
+      <div class="admonition-title">MẸO</div>
+      <p>Bạn có thể kiểm tra mã được sinh ra trong các thư mục <code>target/spring-aot/main/sources</code> nếu bạn dùng Maven, và <code>build/generated/aotSources</code> nếu bạn dùng Gradle. Mã nguồn được sinh ra ngoài việc cho phép bạn hiểu cách Spring AOT hoạt động, cũng có thể hữu ích khi debug ứng dụng được biên dịch AOT của bạn.</p>
+    </div>
+
+    <h3 id="hint-file-generation">Sinh file Hint (Hint File Generation)</h3>
+
+    <p>Bên cạnh việc sinh mã nguồn, Spring AOT cũng sẽ sinh các file JSON hint được GraalVM sử dụng. Các file hint chứa các thông tin mà GraalVM cần để xử lý đúng các phần của ứng dụng mà nó không thể hiểu được bằng cách kiểm tra trực tiếp mã.</p>
+
+    <p>Ví dụ, Spring có thể cần thực hiện reflection trên một phương thức private trong mã của bạn. Không có cách nào để GraalVM biết về điều này, trừ khi có sẵn một file hint. Tương tự, các resource như file mà ứng dụng của bạn cần truy cập tại runtime cần được khai báo.</p>
+
+    <p>Spring AOT sẽ sinh các file hint cho những thứ như: reflection, resource, serialization, và Java proxy. Không có cách nào để khai báo tất cả các hint cho mã ứng dụng của bạn, vì vậy đôi khi bạn có thể cần tự cung cấp các hint cho riêng mình.</p>
+
+    <h3 id="proxy-class-generation">Sinh class Proxy (Proxy Class Generation)</h3>
+
+    <p>Spring đôi khi cần phải sinh các class proxy để bổ sung các tính năng nâng cao cho mã bạn đã viết. Để làm điều này, nó sử dụng thư viện cglib, có khả năng sinh bytecode trực tiếp.</p>
+
+    <p>Khi một ứng dụng đang chạy trên JVM, các class proxy được sinh động khi ứng dụng đang chạy. Khi tạo một native image, các proxy này phải được tạo tại build-time để GraalVM có thể bao gồm chúng.</p>
+
+    <div class="admonition note">
+      <div class="admonition-title">LƯU Ý</div>
+      <p>Khác với mã nguồn được sinh ra, bytecode được sinh ra hiếm khi hữu ích khi debug một ứng dụng. Tuy nhiên, nếu bạn cần kiểm tra nội dung của các file <code>.class</code> bằng các công cụ như <code>javap</code>, bạn có thể tìm thấy chúng trong các thư mục <code>target/spring-aot/main/classes</code> với Maven và <code>build/generated/aotClasses</code> với Gradle.</p>
+    </div>
+
+    <nav id="page-nav" class="page-nav" aria-label="Điều hướng trang"></nav>
+  </main>
+</div>
+
+<footer id="site-footer" class="site-footer"></footer>
+
+</body>
+</html>

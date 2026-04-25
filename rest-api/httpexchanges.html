@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>HTTP Exchanges (httpexchanges) - Actuator REST APIs - Spring Boot 3.5.14 (Tiếng Việt)</title>
+<meta name="description" content="Bản dịch tiếng Việt của tài liệu Spring Boot 3.5.14 - Actuator endpoint: HTTP Exchanges">
+<link rel="stylesheet" href="../styles.css">
+<script src="../nav.js" defer></script>
+<script src="../app.js" defer></script>
+</head>
+<body data-page="rest-api/httpexchanges.html">
+
+<header id="site-header" class="site-header"></header>
+
+<div class="layout">
+  <aside id="sidebar" class="sidebar" aria-label="Mục lục"></aside>
+
+  <main class="main">
+    <h1>HTTP Exchanges (httpexchanges)</h1>
+
+    <p>Endpoint <code>httpexchanges</code> cung cấp thông tin về các HTTP request-response exchange.</p>
+
+    <h2 id="retrieving">Truy xuất các HTTP Exchange</h2>
+
+    <p>Để truy xuất các HTTP exchange, hãy gửi một <code>GET</code> request đến <code>/actuator/httpexchanges</code>, như trong ví dụ curl sau:</p>
+
+    <pre><code>$ curl 'http://localhost:8080/actuator/httpexchanges' -i -X GET</code></pre>
+
+    <p>Response kết quả tương tự như sau:</p>
+
+    <pre><code>HTTP/1.1 200 OK
+Content-Type: application/vnd.spring-boot.actuator.v3+json
+Content-Length: 511
+
+{
+  "exchanges" : [ {
+    "timestamp" : "2022-12-22T13:43:41Z",
+    "request" : {
+      "uri" : "https://api.example.com",
+      "method" : "GET",
+      "headers" : {
+        "Accept" : [ "application/json" ]
+      }
+    },
+    "response" : {
+      "status" : 200,
+      "headers" : {
+        "Content-Type" : [ "application/json" ]
+      }
+    },
+    "principal" : {
+      "name" : "alice"
+    },
+    "session" : {
+      "id" : "3c8742bd-a473-46ce-a53b-a44c660bc69a"
+    },
+    "timeTaken" : "PT0.023S"
+  } ]
+}</code></pre>
+
+    <h3 id="response-structure">Cấu trúc Response</h3>
+
+    <p>Response chứa thông tin chi tiết về các HTTP exchange của ứng dụng. Bảng sau mô tả cấu trúc của response:</p>
+
+    <table>
+      <thead>
+        <tr>
+          <th>Path</th>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><code>exchanges</code></td>
+          <td><code>Array</code></td>
+          <td>Một mảng các HTTP request-response exchange.</td>
+        </tr>
+        <tr>
+          <td><code>exchanges.[].timestamp</code></td>
+          <td><code>String</code></td>
+          <td>Timestamp thời điểm exchange xảy ra.</td>
+        </tr>
+        <tr>
+          <td><code>exchanges.[].principal</code></td>
+          <td><code>Object</code></td>
+          <td>Principal của exchange, nếu có.</td>
+        </tr>
+        <tr>
+          <td><code>exchanges.[].principal.name</code></td>
+          <td><code>String</code></td>
+          <td>Tên của principal.</td>
+        </tr>
+        <tr>
+          <td><code>exchanges.[].request.method</code></td>
+          <td><code>String</code></td>
+          <td>HTTP method của request.</td>
+        </tr>
+        <tr>
+          <td><code>exchanges.[].request.remoteAddress</code></td>
+          <td><code>String</code></td>
+          <td>Remote address mà request được nhận từ đó, nếu biết.</td>
+        </tr>
+        <tr>
+          <td><code>exchanges.[].request.uri</code></td>
+          <td><code>String</code></td>
+          <td>URI của request.</td>
+        </tr>
+        <tr>
+          <td><code>exchanges.[].request.headers</code></td>
+          <td><code>Object</code></td>
+          <td>Headers của request, được đánh chỉ mục theo tên header.</td>
+        </tr>
+        <tr>
+          <td><code>exchanges.[].request.headers.*.[]</code></td>
+          <td><code>Array</code></td>
+          <td>Các giá trị của header.</td>
+        </tr>
+        <tr>
+          <td><code>exchanges.[].response.status</code></td>
+          <td><code>Number</code></td>
+          <td>Status của response.</td>
+        </tr>
+        <tr>
+          <td><code>exchanges.[].response.headers</code></td>
+          <td><code>Object</code></td>
+          <td>Headers của response, được đánh chỉ mục theo tên header.</td>
+        </tr>
+        <tr>
+          <td><code>exchanges.[].response.headers.*.[]</code></td>
+          <td><code>Array</code></td>
+          <td>Các giá trị của header.</td>
+        </tr>
+        <tr>
+          <td><code>exchanges.[].session</code></td>
+          <td><code>Object</code></td>
+          <td>Session liên kết với exchange, nếu có.</td>
+        </tr>
+        <tr>
+          <td><code>exchanges.[].session.id</code></td>
+          <td><code>String</code></td>
+          <td>ID của session.</td>
+        </tr>
+        <tr>
+          <td><code>exchanges.[].timeTaken</code></td>
+          <td><code>String</code></td>
+          <td>Thời gian xử lý exchange.</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <nav id="page-nav" class="page-nav" aria-label="Điều hướng trang"></nav>
+  </main>
+</div>
+
+<footer id="site-footer" class="site-footer"></footer>
+
+</body>
+</html>

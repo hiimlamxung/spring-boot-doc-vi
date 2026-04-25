@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>HTTP Clients - Spring Boot 3.5.14 (Tiếng Việt)</title>
+<meta name="description" content="Bản dịch tiếng Việt của tài liệu Spring Boot 3.5.14 - How-to: HTTP Clients">
+<link rel="stylesheet" href="../styles.css">
+<script src="../nav.js" defer></script>
+<script src="../app.js" defer></script>
+</head>
+<body data-page="how-to-guides/http-clients.html">
+
+<header id="site-header" class="site-header"></header>
+
+<div class="layout">
+  <aside id="sidebar" class="sidebar" aria-label="Mục lục"></aside>
+
+  <main class="main">
+    <h1>HTTP Clients</h1>
+
+    <p>
+      Spring Boot cung cấp một số starter hoạt động với các HTTP client. Phần này trả lời các câu hỏi liên quan đến
+      việc sử dụng chúng.
+    </p>
+
+    <h2 id="howto.http-clients.rest-template-proxy-configuration">Cấu hình RestTemplate sử dụng Proxy</h2>
+
+    <p>
+      Như được mô tả trong
+      <a href="https://docs.spring.io/spring-boot/3.5/reference/io/rest-client.html#io.rest-client.resttemplate.customization" target="_blank" rel="noopener">RestTemplate Customization</a>,
+      bạn có thể sử dụng
+      <a href="https://docs.spring.io/spring-boot/3.5.14/api/java/org/springframework/boot/web/client/RestTemplateCustomizer.html" target="_blank" rel="noopener"><code>RestTemplateCustomizer</code></a>
+      cùng với
+      <a href="https://docs.spring.io/spring-boot/3.5.14/api/java/org/springframework/boot/web/client/RestTemplateBuilder.html" target="_blank" rel="noopener"><code>RestTemplateBuilder</code></a>
+      để xây dựng một
+      <a href="https://docs.spring.io/spring-framework/docs/6.2.x/javadoc-api/org/springframework/web/client/RestTemplate.html" target="_blank" rel="noopener"><code>RestTemplate</code></a>
+      được tùy biến. Đây là cách tiếp cận được khuyến nghị để tạo một
+      <a href="https://docs.spring.io/spring-framework/docs/6.2.x/javadoc-api/org/springframework/web/client/RestTemplate.html" target="_blank" rel="noopener"><code>RestTemplate</code></a>
+      được cấu hình để sử dụng proxy.
+    </p>
+
+    <p>
+      Các chi tiết cụ thể của cấu hình proxy phụ thuộc vào client request factory đang được sử dụng bên dưới.
+    </p>
+
+    <h2 id="howto.http-clients.webclient-reactor-netty-customization">Cấu hình TcpClient được sử dụng bởi WebClient dựa trên Reactor Netty</h2>
+
+    <p>
+      Khi Reactor Netty có trên classpath, một
+      <a href="https://docs.spring.io/spring-framework/docs/6.2.x/javadoc-api/org/springframework/web/reactive/function/client/WebClient.html" target="_blank" rel="noopener"><code>WebClient</code></a>
+      dựa trên Reactor Netty sẽ được tự động cấu hình. Để tùy biến cách client xử lý các kết nối mạng, hãy cung cấp một
+      bean
+      <a href="https://docs.spring.io/spring-framework/docs/6.2.x/javadoc-api/org/springframework/http/client/reactive/ClientHttpConnector.html" target="_blank" rel="noopener"><code>ClientHttpConnector</code></a>.
+      Ví dụ sau cấu hình thời gian chờ kết nối (connect timeout) là 60 giây và thêm một
+      <a href="https://netty.io/4.1/api/io/netty/handler/timeout/ReadTimeoutHandler.html" target="_blank" rel="noopener"><code>ReadTimeoutHandler</code></a>:
+    </p>
+
+    <h4>Java</h4>
+    <pre><code>import io.netty.channel.ChannelOption;
+import io.netty.handler.timeout.ReadTimeoutHandler;
+import reactor.netty.http.client.HttpClient;
+
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Configuration;
+import org.springframework.http.client.ReactorResourceFactory;
+import org.springframework.http.client.reactive.ClientHttpConnector;
+import org.springframework.http.client.reactive.ReactorClientHttpConnector;
+
+@Configuration(proxyBeanMethods = false)
+public class MyReactorNettyClientConfiguration {
+
+    @Bean
+    ClientHttpConnector clientHttpConnector(ReactorResourceFactory resourceFactory) {
+        HttpClient httpClient = HttpClient.create(resourceFactory.getConnectionProvider())
+                .runOn(resourceFactory.getLoopResources())
+                .option(ChannelOption.CONNECT_TIMEOUT_MILLIS, 60000)
+                .doOnConnected((connection) -&gt; connection.addHandlerLast(new ReadTimeoutHandler(60)));
+        return new ReactorClientHttpConnector(httpClient);
+    }
+
+}</code></pre>
+
+    <h4>Kotlin</h4>
+    <pre><code>import io.netty.channel.ChannelOption
+import io.netty.handler.timeout.ReadTimeoutHandler
+import org.springframework.context.annotation.Bean
+import org.springframework.context.annotation.Configuration
+import org.springframework.http.client.reactive.ClientHttpConnector
+import org.springframework.http.client.reactive.ReactorClientHttpConnector
+import org.springframework.http.client.ReactorResourceFactory
+import reactor.netty.http.client.HttpClient
+
+@Configuration(proxyBeanMethods = false)
+class MyReactorNettyClientConfiguration {
+
+    @Bean
+    fun clientHttpConnector(resourceFactory: ReactorResourceFactory): ClientHttpConnector {
+        val httpClient = HttpClient.create(resourceFactory.connectionProvider)
+            .runOn(resourceFactory.loopResources)
+            .option(ChannelOption.CONNECT_TIMEOUT_MILLIS, 60000)
+            .doOnConnected { connection -&gt;
+                connection.addHandlerLast(ReadTimeoutHandler(60))
+            }
+        return ReactorClientHttpConnector(httpClient)
+    }
+
+}</code></pre>
+
+    <div class="admonition tip">
+      <strong>Mẹo:</strong> Lưu ý việc sử dụng
+      <a href="https://docs.spring.io/spring-framework/docs/6.2.x/javadoc-api/org/springframework/http/client/ReactorResourceFactory.html" target="_blank" rel="noopener"><code>ReactorResourceFactory</code></a>
+      cho connection provider và tài nguyên event loop. Điều này đảm bảo việc chia sẻ tài nguyên một cách hiệu quả giữa
+      server nhận request và client thực hiện request.
+    </div>
+
+    <nav id="page-nav" class="page-nav" aria-label="Điều hướng trang"></nav>
+  </main>
+</div>
+
+<footer id="site-footer" class="site-footer"></footer>
+
+</body>
+</html>

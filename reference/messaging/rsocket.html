@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>RSocket - Spring Boot 3.5.14 (Tiếng Việt)</title>
+<meta name="description" content="Bản dịch tiếng Việt của tài liệu Spring Boot 3.5.14 - RSocket">
+<link rel="stylesheet" href="../../styles.css">
+<script src="../../nav.js" defer></script>
+<script src="../../app.js" defer></script>
+</head>
+<body data-page="reference/messaging/rsocket.html">
+
+<header id="site-header" class="site-header"></header>
+
+<div class="layout">
+  <aside id="sidebar" class="sidebar" aria-label="Mục lục"></aside>
+
+  <main class="main">
+    <h1>RSocket</h1>
+
+    <p><a href="https://rsocket.io">RSocket</a> là một giao thức nhị phân (binary protocol) dùng cho các phương tiện truyền tải kiểu byte stream. Nó cho phép các mô hình tương tác đối xứng (symmetric interaction) thông qua việc truyền message bất đồng bộ trên một kết nối duy nhất.</p>
+
+    <p>Module <code>spring-messaging</code> của Spring Framework cung cấp hỗ trợ cho RSocket requester và responder, cả ở phía client lẫn phía server. Xem <a href="https://docs.spring.io/spring-framework/reference/6.2/rsocket.html#rsocket-spring">phần RSocket</a> trong tài liệu tham khảo của Spring Framework để biết thêm chi tiết, bao gồm cả tổng quan về giao thức RSocket.</p>
+
+    <h2 id="messaging.rsocket.strategies-auto-configuration">Tự động cấu hình RSocket Strategies</h2>
+
+    <p>Spring Boot tự động cấu hình một bean <a href="https://docs.spring.io/spring-framework/docs/6.2.x/javadoc-api/org/springframework/messaging/rsocket/RSocketStrategies.html"><code>RSocketStrategies</code></a> cung cấp toàn bộ hạ tầng cần thiết để mã hóa (encoding) và giải mã (decoding) các payload RSocket. Mặc định, việc tự động cấu hình sẽ cố gắng cấu hình các thành phần sau (theo thứ tự):</p>
+
+    <ol>
+      <li><a href="https://cbor.io/">CBOR</a> codec với Jackson</li>
+      <li>JSON codec với Jackson</li>
+    </ol>
+
+    <p>Starter <code>spring-boot-starter-rsocket</code> cung cấp cả hai dependency này. Xem <a href="https://docs.spring.io/spring-boot/3.5/reference/features/json.html#features.json.jackson">phần hỗ trợ Jackson</a> để biết thêm về các khả năng tùy chỉnh.</p>
+
+    <p>Lập trình viên có thể tùy chỉnh thành phần <a href="https://docs.spring.io/spring-framework/docs/6.2.x/javadoc-api/org/springframework/messaging/rsocket/RSocketStrategies.html"><code>RSocketStrategies</code></a> bằng cách tạo các bean implement interface <a href="https://docs.spring.io/spring-boot/3.5.14/api/java/org/springframework/boot/rsocket/messaging/RSocketStrategiesCustomizer.html"><code>RSocketStrategiesCustomizer</code></a>. Lưu ý rằng <a href="https://docs.spring.io/spring-framework/docs/6.2.x/javadoc-api/org/springframework/core/annotation/Order.html"><code>@Order</code></a> của chúng rất quan trọng vì nó quyết định thứ tự của các codec.</p>
+
+    <h2 id="messaging.rsocket.server-auto-configuration">Tự động cấu hình RSocket Server</h2>
+
+    <p>Spring Boot cung cấp tự động cấu hình cho RSocket server. Các dependency cần thiết được cung cấp bởi <code>spring-boot-starter-rsocket</code>.</p>
+
+    <p>Spring Boot cho phép expose RSocket qua WebSocket từ một WebFlux server, hoặc dựng một RSocket server độc lập. Điều này phụ thuộc vào loại ứng dụng và cấu hình của nó.</p>
+
+    <p>Đối với ứng dụng WebFlux (loại <a href="https://docs.spring.io/spring-boot/3.5.14/api/java/org/springframework/boot/WebApplicationType.html#REACTIVE"><code>WebApplicationType.REACTIVE</code></a>), RSocket server sẽ được gắn vào Web Server chỉ khi các thuộc tính sau khớp:</p>
+
+    <div class="tabs">
+      <div class="tab-headers">
+        <button class="tab-header active" data-tab="props1">Properties</button>
+        <button class="tab-header" data-tab="yaml1">YAML</button>
+      </div>
+      <div class="tab-content active" id="props1">
+<pre><code class="language-properties">spring.rsocket.server.mapping-path=/rsocket
+spring.rsocket.server.transport=websocket</code></pre>
+      </div>
+      <div class="tab-content" id="yaml1">
+<pre><code class="language-yaml">spring:
+  rsocket:
+    server:
+      mapping-path: "/rsocket"
+      transport: "websocket"</code></pre>
+      </div>
+    </div>
+
+    <div class="admonition warn">
+      <p>Việc gắn RSocket vào một web server chỉ được hỗ trợ với Reactor Netty, vì bản thân RSocket được xây dựng dựa trên thư viện đó.</p>
+    </div>
+
+    <p>Một cách khác, một RSocket server kiểu TCP hoặc WebSocket sẽ được khởi chạy như một embedded server độc lập. Ngoài các yêu cầu về dependency, cấu hình bắt buộc duy nhất là định nghĩa cổng (port) cho server đó:</p>
+
+    <div class="tabs">
+      <div class="tab-headers">
+        <button class="tab-header active" data-tab="props2">Properties</button>
+        <button class="tab-header" data-tab="yaml2">YAML</button>
+      </div>
+      <div class="tab-content active" id="props2">
+<pre><code class="language-properties">spring.rsocket.server.port=9898</code></pre>
+      </div>
+      <div class="tab-content" id="yaml2">
+<pre><code class="language-yaml">spring:
+  rsocket:
+    server:
+      port: 9898</code></pre>
+      </div>
+    </div>
+
+    <h2 id="messaging.rsocket.messaging">Hỗ trợ Spring Messaging RSocket</h2>
+
+    <p>Spring Boot sẽ tự động cấu hình hạ tầng Spring Messaging dành cho RSocket.</p>
+
+    <p>Điều này có nghĩa là Spring Boot sẽ tạo một bean <a href="https://docs.spring.io/spring-framework/docs/6.2.x/javadoc-api/org/springframework/messaging/rsocket/annotation/support/RSocketMessageHandler.html"><code>RSocketMessageHandler</code></a> để xử lý các request RSocket gửi đến ứng dụng của bạn.</p>
+
+    <h2 id="messaging.rsocket.requester">Gọi RSocket Service với RSocketRequester</h2>
+
+    <p>Khi channel <a href="https://javadoc.io/doc/io.rsocket/rsocket-core/1.1.5/io/rsocket/RSocket.html"><code>RSocket</code></a> được thiết lập giữa server và client, bất kỳ bên nào cũng có thể gửi hoặc nhận request từ bên còn lại.</p>
+
+    <p>Ở phía server, bạn có thể inject một instance <a href="https://docs.spring.io/spring-framework/docs/6.2.x/javadoc-api/org/springframework/messaging/rsocket/RSocketRequester.html"><code>RSocketRequester</code></a> vào bất kỳ handler method nào của một <a href="https://docs.spring.io/spring-framework/docs/6.2.x/javadoc-api/org/springframework/stereotype/Controller.html"><code>@Controller</code></a> RSocket. Ở phía client, bạn cần cấu hình và thiết lập kết nối RSocket trước. Spring Boot tự động cấu hình một <a href="https://docs.spring.io/spring-framework/docs/6.2.x/javadoc-api/org/springframework/messaging/rsocket/RSocketRequester.Builder.html"><code>RSocketRequester.Builder</code></a> cho các trường hợp như vậy với các codec mong đợi và áp dụng bất kỳ bean <a href="https://docs.spring.io/spring-framework/docs/6.2.x/javadoc-api/org/springframework/messaging/rsocket/RSocketConnectorConfigurer.html"><code>RSocketConnectorConfigurer</code></a> nào.</p>
+
+    <p>Instance <a href="https://docs.spring.io/spring-framework/docs/6.2.x/javadoc-api/org/springframework/messaging/rsocket/RSocketRequester.Builder.html"><code>RSocketRequester.Builder</code></a> là một prototype bean, nghĩa là mỗi điểm inject sẽ cung cấp cho bạn một instance mới. Điều này được thực hiện có chủ đích vì builder này có trạng thái (stateful) và bạn không nên tạo các requester với cấu hình khác nhau bằng cùng một instance.</p>
+
+    <p>Đoạn code sau minh họa một ví dụ điển hình:</p>
+
+    <div class="tabs">
+      <div class="tab-headers">
+        <button class="tab-header active" data-tab="java3">Java</button>
+        <button class="tab-header" data-tab="kotlin3">Kotlin</button>
+      </div>
+      <div class="tab-content active" id="java3">
+<pre><code class="language-java">import reactor.core.publisher.Mono;
+
+import org.springframework.messaging.rsocket.RSocketRequester;
+import org.springframework.stereotype.Service;
+
+@Service
+public class MyService {
+
+    private final RSocketRequester rsocketRequester;
+
+    public MyService(RSocketRequester.Builder rsocketRequesterBuilder) {
+        this.rsocketRequester = rsocketRequesterBuilder.tcp("example.org", 9898);
+    }
+
+    public Mono&lt;User&gt; someRSocketCall(String name) {
+        return this.rsocketRequester.route("user").data(name).retrieveMono(User.class);
+    }
+
+}</code></pre>
+      </div>
+      <div class="tab-content" id="kotlin3">
+<pre><code class="language-kotlin">import org.springframework.messaging.rsocket.RSocketRequester
+import org.springframework.stereotype.Service
+import reactor.core.publisher.Mono
+
+@Service
+class MyService(rsocketRequesterBuilder: RSocketRequester.Builder) {
+
+    private val rsocketRequester: RSocketRequester
+
+    init {
+        rsocketRequester = rsocketRequesterBuilder.tcp("example.org", 9898)
+    }
+
+    fun someRSocketCall(name: String): Mono&lt;User&gt; {
+        return rsocketRequester.route("user").data(name).retrieveMono(
+            User::class.java
+        )
+    }
+
+}</code></pre>
+      </div>
+    </div>
+
+    <nav id="page-nav" class="page-nav" aria-label="Điều hướng trang"></nav>
+  </main>
+</div>
+
+<footer id="site-footer" class="site-footer"></footer>
+
+</body>
+</html>

@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Using the CLI - Spring Boot 3.5.14 (Tiếng Việt)</title>
+<meta name="description" content="Bản dịch tiếng Việt của tài liệu Spring Boot 3.5.14 - Spring Boot CLI: Using">
+<link rel="stylesheet" href="../styles.css">
+<script src="../nav.js" defer></script>
+<script src="../app.js" defer></script>
+</head>
+<body data-page="cli/using-the-cli.html">
+
+<header id="site-header" class="site-header"></header>
+
+<div class="layout">
+  <aside id="sidebar" class="sidebar" aria-label="Mục lục"></aside>
+
+  <main class="main">
+    <h1>Using the CLI</h1>
+
+    <p>Sau khi đã cài đặt CLI (Command Line Interface), bạn có thể chạy nó bằng cách gõ <code>spring</code> tại dòng lệnh. Nếu bạn chạy <code>spring</code> mà không có đối số nào, một màn hình trợ giúp (help) đơn giản sẽ được hiển thị, như sau:</p>
+
+<pre><code>$ spring
+usage: spring [--help] [--version]
+       &lt;command&gt; [&lt;args&gt;]
+
+Available commands are:
+
+  init [options] [location]
+    Initialize a new project using Spring Initializr (start.spring.io)
+
+  encodepassword [options] &lt;password to encode&gt;
+    Encode a password for use with Spring Security
+
+  shell
+    Start a nested shell
+
+Common options:
+
+  --debug Verbose mode
+    Print additional status information for the command you are running
+
+
+See 'spring help &lt;command&gt;' for more information on a specific command.
+</code></pre>
+
+    <p>Bạn có thể gõ <code>spring help</code> để xem thêm thông tin chi tiết về bất kỳ command nào được hỗ trợ, như trong ví dụ sau:</p>
+
+<pre><code>$ spring help init
+spring init - Initialize a new project using Spring Initializr (start.spring.io)
+
+usage: spring init [options] [location]
+
+Option                       Description
+------                       -----------
+-a, --artifact-id &lt;String&gt;   Project coordinates; infer archive name (for
+                               example 'test')
+-b, --boot-version &lt;String&gt;  Spring Boot version (for example '1.2.0.RELEASE')
+--build &lt;String&gt;             Build system to use (for example 'maven' or
+                               'gradle') (default: maven)
+-d, --dependencies &lt;String&gt;  Comma-separated list of dependency identifiers to
+                               include in the generated project
+--description &lt;String&gt;       Project description
+-f, --force                  Force overwrite of existing files
+--format &lt;String&gt;            Format of the generated content (for example
+                               'build' for a build file, 'project' for a
+                               project archive) (default: project)
+-g, --group-id &lt;String&gt;      Project coordinates (for example 'org.test')
+-j, --java-version &lt;String&gt;  Language level (for example '1.8')
+-l, --language &lt;String&gt;      Programming language  (for example 'java')
+--list                       List the capabilities of the service. Use it to
+                               discover the dependencies and the types that are
+                               available
+-n, --name &lt;String&gt;          Project name; infer application name
+-p, --packaging &lt;String&gt;     Project packaging (for example 'jar')
+--package-name &lt;String&gt;      Package name
+-t, --type &lt;String&gt;          Project type. Not normally needed if you use --
+                               build and/or --format. Check the capabilities of
+                               the service (--list) for more details
+--target &lt;String&gt;            URL of the service to use (default: https://start.
+                               spring.io)
+-v, --version &lt;String&gt;       Project version (for example '0.0.1-SNAPSHOT')
+-x, --extract                Extract the project archive. Inferred if a
+                               location is specified without an extension
+</code></pre>
+
+    <p>Command <code>version</code> cung cấp một cách nhanh chóng để kiểm tra phiên bản Spring Boot mà bạn đang sử dụng, như trong ví dụ sau:</p>
+
+<pre><code>$ spring version
+Spring CLI v3.5.14
+</code></pre>
+
+    <h2 id="initialize-new-project">Khởi tạo một Project mới</h2>
+
+    <p>Command <code>init</code> cho phép bạn tạo một project mới bằng cách sử dụng <a href="https://start.spring.io">start.spring.io</a> mà không cần phải rời khỏi shell, như trong ví dụ sau:</p>
+
+<pre><code>$ spring init --dependencies=web,data-jpa my-project
+Using service at https://start.spring.io
+Project extracted to '/Users/developer/example/my-project'
+</code></pre>
+
+    <p>Ví dụ trên tạo ra một thư mục <code>my-project</code> với một project Maven sử dụng <code>spring-boot-starter-web</code> và <code>spring-boot-starter-data-jpa</code>. Bạn có thể liệt kê các capabilities (khả năng) của service bằng cách dùng flag <code>--list</code>, như sau:</p>
+
+<pre><code>$ spring init --list
+=======================================
+Capabilities of https://start.spring.io
+=======================================
+
+Available dependencies:
+-----------------------
+actuator - Actuator: Production ready features to help you monitor and manage your application
+...
+web - Web: Support for full-stack web development, including Tomcat and spring-webmvc
+websocket - Websocket: Support for WebSocket development
+ws - WS: Support for Spring Web Services
+
+Available project types:
+------------------------
+gradle-build -  Gradle Config [format:build, build:gradle]
+gradle-project -  Gradle Project [format:project, build:gradle]
+maven-build -  Maven POM [format:build, build:maven]
+maven-project -  Maven Project [format:project, build:maven] (default)
+
+...
+</code></pre>
+
+    <p>Command <code>init</code> hỗ trợ nhiều tùy chọn. Xem đầu ra của <code>help</code> để biết thêm chi tiết. Ví dụ, ví dụ sau tạo một project Gradle sử dụng Java 17 và <code>war</code> packaging:</p>
+
+<pre><code>$ spring init --build=gradle --java-version=17 --dependencies=websocket --packaging=war sample-app.zip
+Using service at https://start.spring.io
+Content saved to 'sample-app.zip'
+</code></pre>
+
+    <h2 id="using-the-embedded-shell">Sử dụng Embedded Shell</h2>
+
+    <p>Spring Boot bao gồm các script command-line completion (hoàn thành dòng lệnh) cho các shell BASH và zsh. Nếu bạn không sử dụng các shell này (có thể bạn là người dùng Windows), bạn có thể sử dụng command <code>shell</code> để khởi chạy một embedded shell tích hợp, như sau:</p>
+
+<pre><code>$ spring shell
+Spring Boot (v3.5.14)
+Hit TAB to complete. Type \'help' and hit RETURN for help, and \'exit' to quit.
+</code></pre>
+
+    <p>Bên trong embedded shell, bạn có thể chạy các command khác một cách trực tiếp:</p>
+
+<pre><code>$ version
+Spring CLI v3.5.14
+</code></pre>
+
+    <p>Embedded shell hỗ trợ ANSI color output cũng như <code>tab</code> completion. Nếu bạn cần chạy một native command (lệnh hệ thống gốc), bạn có thể sử dụng prefix <code>!</code>. Để thoát embedded shell, nhấn <code>ctrl-c</code>.</p>
+
+    <nav id="page-nav" class="page-nav" aria-label="Điều hướng trang"></nav>
+  </main>
+</div>
+
+<footer id="site-footer" class="site-footer"></footer>
+
+</body>
+</html>

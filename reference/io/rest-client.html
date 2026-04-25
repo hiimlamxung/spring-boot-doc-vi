@@ -1,0 +1,721 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Calling REST Services - Spring Boot 3.5.14 (Tiếng Việt)</title>
+<meta name="description" content="Bản dịch tiếng Việt của tài liệu Spring Boot 3.5.14 - Calling REST Services">
+<link rel="stylesheet" href="../../styles.css">
+<script src="../../nav.js" defer></script>
+<script src="../../app.js" defer></script>
+</head>
+<body data-page="reference/io/rest-client.html">
+
+<header id="site-header" class="site-header"></header>
+
+<div class="layout">
+  <aside id="sidebar" class="sidebar" aria-label="Mục lục"></aside>
+
+  <main class="main">
+    <h1>Calling REST Services</h1>
+
+    <p>Spring Boot cung cấp nhiều cách tiện lợi để gọi các REST service từ xa. Nếu bạn đang phát triển một ứng dụng reactive non-blocking và sử dụng Spring WebFlux, bạn có thể dùng <code>WebClient</code>. Nếu bạn muốn sử dụng API blocking, bạn có thể dùng <code>RestClient</code> hoặc <code>RestTemplate</code>.</p>
+
+    <h2 id="webclient">WebClient</h2>
+
+    <p>Nếu ứng dụng của bạn cần gọi REST service một cách non-blocking, bạn có thể dùng <code>WebClient</code> nếu bạn đang sử dụng Spring WebFlux. So với <code>RestTemplate</code>, client này có cảm giác functional hơn và là fully reactive. Bạn có thể tìm hiểu thêm về <code>WebClient</code> trong tài liệu Spring Framework chuyên dụng.</p>
+
+    <p>Spring Boot tạo và cấu hình sẵn một bean <code>WebClient.Builder</code> kiểu prototype cho bạn. Bạn nên inject nó vào component của mình và sử dụng nó để tạo các instance <code>WebClient</code>. Ví dụ sau đây minh họa cách tiêm (inject) một bean như vậy:</p>
+
+    <div class="code-tabs">
+      <h4>Java</h4>
+<pre><code>import reactor.core.publisher.Mono;
+
+import org.springframework.stereotype.Service;
+import org.springframework.web.reactive.function.client.WebClient;
+
+@Service
+public class MyService {
+
+    private final WebClient webClient;
+
+    public MyService(WebClient.Builder webClientBuilder) {
+        this.webClient = webClientBuilder.baseUrl("https://example.org").build();
+    }
+
+    public Mono&lt;Details&gt; someRestCall(String name) {
+        return this.webClient.get().uri("/{name}/details", name).retrieve().bodyToMono(Details.class);
+    }
+
+}</code></pre>
+
+      <h4>Kotlin</h4>
+<pre><code>import org.springframework.stereotype.Service
+import org.springframework.web.reactive.function.client.WebClient
+import reactor.core.publisher.Mono
+
+@Service
+class MyService(webClientBuilder: WebClient.Builder) {
+
+    private val webClient: WebClient
+
+    init {
+        webClient = webClientBuilder.baseUrl("https://example.org").build()
+    }
+
+    fun someRestCall(name: String?): Mono&lt;Details&gt; {
+        return webClient.get().uri("/{name}/details", name)
+                .retrieve().bodyToMono(Details::class.java)
+    }
+
+}</code></pre>
+    </div>
+
+    <h3 id="webclient.runtime">WebClient Runtime</h3>
+
+    <p>Spring Boot sẽ tự động phát hiện <code>ClientHttpConnector</code> nào sẽ được dùng để điều khiển <code>WebClient</code>, tùy thuộc vào các thư viện có sẵn trên classpath. Theo thứ tự ưu tiên, các client sau được hỗ trợ:</p>
+
+    <ol>
+      <li>Reactor Netty</li>
+      <li>Jetty RS client</li>
+      <li>Apache HttpClient</li>
+      <li>JDK HttpClient</li>
+    </ol>
+
+    <p>Nếu nhiều client có sẵn trên classpath, client được ưu tiên cao nhất sẽ được sử dụng.</p>
+
+    <div class="admonition note">
+      <p><strong>Ghi chú:</strong> Starter <code>spring-boot-starter-webflux</code> mặc định bao gồm <code>io.projectreactor.netty:reactor-netty</code>, mang theo cả HTTP server và client. Nếu bạn chọn dùng Spring WebFlux mà không có HTTP server, bạn có thể loại bỏ dependency Reactor Netty và thay bằng một HTTP client khác.</p>
+    </div>
+
+    <h4 id="webclient.runtime.global-configuration">Global HTTP Connector Configuration</h4>
+
+    <p>Nếu bạn cần điều khiển detection client hoặc cấu hình các thiết lập chung cho client, bạn có thể sử dụng các thuộc tính cấu hình <code>spring.http.reactiveclient.connector</code>. Ví dụ, các thuộc tính sau sẽ chuyển sang dùng connector Jetty và áp dụng read và connect timeout tùy chỉnh:</p>
+
+    <div class="code-tabs">
+      <h4>Properties</h4>
+<pre><code>spring.http.reactiveclient.connector=jetty
+spring.http.reactiveclient.connect-timeout=2s
+spring.http.reactiveclient.read-timeout=1s
+spring.http.reactiveclient.redirects=dont-follow</code></pre>
+
+      <h4>YAML</h4>
+<pre><code>spring:
+  http:
+    reactiveclient:
+      connector: jetty
+      connect-timeout: 2s
+      read-timeout: 1s
+      redirects: dont-follow</code></pre>
+    </div>
+
+    <h3 id="webclient.customization">WebClient Customization</h3>
+
+    <p>Có ba cách tiếp cận chính để tùy chỉnh <code>WebClient</code>, tùy thuộc vào phạm vi mà bạn muốn các tùy chỉnh được áp dụng.</p>
+
+    <p>Để làm phạm vi của bất kỳ tùy chỉnh nào càng hẹp càng tốt, hãy inject bean <code>WebClient.Builder</code> đã được auto-configure và gọi các phương thức của nó khi cần. Mỗi phương thức trả về một instance builder mới, vì vậy các tùy chỉnh sẽ chỉ ảnh hưởng đến cách dùng của builder đó.</p>
+
+    <div class="admonition note">
+      <p><strong>Ghi chú:</strong> Các instance <code>WebClient.Builder</code> có trạng thái: bất kỳ thay đổi nào trên builder đều ảnh hưởng đến tất cả các client được xây dựng từ nó về sau. Nếu bạn muốn tạo nhiều client khác nhau từ cùng một builder, bạn cũng có thể clone builder bằng <code>WebClient.Builder otherBuilder = builder.clone();</code>.</p>
+    </div>
+
+    <p>Để thực hiện một tùy chỉnh có phạm vi ứng dụng (application-wide) lên tất cả các instance <code>WebClient.Builder</code>, bạn có thể khai báo các bean <code>WebClientCustomizer</code> và thay đổi <code>WebClient.Builder</code> tại điểm tiêm.</p>
+
+    <p>Cuối cùng, bạn có thể chuyển sang dùng API <code>WebClient.Builder</code> mặc định và tạo một builder bằng <code>WebClient.create()</code>. Trong trường hợp đó, không có auto-configuration hay <code>WebClientCustomizer</code> nào được áp dụng.</p>
+
+    <h3 id="webclient.ssl">WebClient SSL Support</h3>
+
+    <p>Nếu bạn cần cấu hình TLS tùy chỉnh trên <code>ClientHttpConnector</code> được dùng bởi <code>WebClient</code>, bạn có thể inject một instance <code>WebClientSsl</code> có thể được sử dụng với <code>apply</code> của builder.</p>
+
+    <p>Interface <code>WebClientSsl</code> cung cấp quyền truy cập đến bất kỳ <a href="../features/ssl.html#features.ssl.bundles">SSL bundle</a> nào mà bạn đã định nghĩa trong file <code>application.properties</code> hoặc <code>application.yaml</code>.</p>
+
+    <p>Đoạn code sau đây minh họa cách sử dụng điển hình:</p>
+
+    <div class="code-tabs">
+      <h4>Java</h4>
+<pre><code>import reactor.core.publisher.Mono;
+
+import org.springframework.boot.autoconfigure.web.reactive.function.client.WebClientSsl;
+import org.springframework.stereotype.Service;
+import org.springframework.web.reactive.function.client.WebClient;
+
+@Service
+public class MyService {
+
+    private final WebClient webClient;
+
+    public MyService(WebClient.Builder webClientBuilder, WebClientSsl ssl) {
+        this.webClient = webClientBuilder.baseUrl("https://example.org").apply(ssl.fromBundle("mybundle")).build();
+    }
+
+    public Mono&lt;Details&gt; someRestCall(String name) {
+        return this.webClient.get().uri("/{name}/details", name).retrieve().bodyToMono(Details.class);
+    }
+
+}</code></pre>
+
+      <h4>Kotlin</h4>
+<pre><code>import org.springframework.boot.autoconfigure.web.reactive.function.client.WebClientSsl
+import org.springframework.stereotype.Service
+import org.springframework.web.reactive.function.client.WebClient
+import reactor.core.publisher.Mono
+
+@Service
+class MyService(webClientBuilder: WebClient.Builder, ssl: WebClientSsl) {
+
+    private val webClient: WebClient
+
+    init {
+        webClient = webClientBuilder.baseUrl("https://example.org")
+                .apply(ssl.fromBundle("mybundle")).build()
+    }
+
+    fun someRestCall(name: String?): Mono&lt;Details&gt; {
+        return webClient.get().uri("/{name}/details", name)
+                .retrieve().bodyToMono(Details::class.java)
+    }
+
+}</code></pre>
+    </div>
+
+    <h2 id="restclient">RestClient</h2>
+
+    <p>Nếu bạn không sử dụng Spring WebFlux hay Project Reactor trong ứng dụng của mình, chúng tôi khuyến nghị dùng <code>RestClient</code> để gọi REST service từ xa.</p>
+
+    <p>Interface <code>RestClient</code> cung cấp một API blocking theo phong cách functional.</p>
+
+    <p>Spring Boot tạo và cấu hình sẵn một bean <code>RestClient.Builder</code> kiểu prototype cho bạn. Bạn nên inject nó vào component của mình và sử dụng nó để tạo các instance <code>RestClient</code>. Spring Boot đang cấu hình builder đó với các <code>HttpMessageConverters</code> và một <code>ClientHttpRequestFactory</code> phù hợp.</p>
+
+    <p>Ví dụ sau đây minh họa cách tiêm một bean <code>RestClient.Builder</code> như vậy và sử dụng nó để tạo một <code>RestClient</code>:</p>
+
+    <div class="code-tabs">
+      <h4>Java</h4>
+<pre><code>import org.springframework.stereotype.Service;
+import org.springframework.web.client.RestClient;
+
+@Service
+public class MyService {
+
+    private final RestClient restClient;
+
+    public MyService(RestClient.Builder restClientBuilder) {
+        this.restClient = restClientBuilder.baseUrl("https://example.org").build();
+    }
+
+    public Details someRestCall(String name) {
+        return this.restClient.get().uri("/{name}/details", name).retrieve().body(Details.class);
+    }
+
+}</code></pre>
+
+      <h4>Kotlin</h4>
+<pre><code>import org.springframework.stereotype.Service
+import org.springframework.web.client.RestClient
+
+@Service
+class MyService(restClientBuilder: RestClient.Builder) {
+
+    private val restClient: RestClient
+
+    init {
+        restClient = restClientBuilder.baseUrl("https://example.org").build()
+    }
+
+    fun someRestCall(name: String?): Details {
+        return restClient.get().uri("/{name}/details", name)
+                .retrieve().body(Details::class.java)!!
+    }
+
+}</code></pre>
+    </div>
+
+    <h3 id="restclient.customization">RestClient Customization</h3>
+
+    <p>Có ba cách tiếp cận chính để tùy chỉnh <code>RestClient</code>, tùy thuộc vào phạm vi mà bạn muốn các tùy chỉnh được áp dụng.</p>
+
+    <p>Để làm phạm vi của bất kỳ tùy chỉnh nào càng hẹp càng tốt, hãy inject bean <code>RestClient.Builder</code> đã được auto-configure và gọi các phương thức của nó khi cần. Các instance <code>RestClient.Builder</code> có trạng thái: bất kỳ thay đổi nào trên builder đều ảnh hưởng đến tất cả các client được xây dựng từ nó về sau. Nếu bạn muốn tạo nhiều client khác nhau từ cùng một builder, bạn cũng có thể clone builder bằng <code>RestClient.Builder otherBuilder = builder.clone();</code>.</p>
+
+    <p>Để thực hiện một tùy chỉnh có phạm vi ứng dụng (application-wide) lên tất cả các instance <code>RestClient.Builder</code>, bạn có thể khai báo các bean <code>RestClientCustomizer</code> và thay đổi <code>RestClient.Builder</code> tại điểm tiêm.</p>
+
+    <p>Cuối cùng, bạn có thể chuyển sang dùng API <code>RestClient.Builder</code> mặc định và tạo một builder bằng <code>RestClient.create()</code>. Trong trường hợp đó, không có auto-configuration hay <code>RestClientCustomizer</code> nào được áp dụng.</p>
+
+    <div class="admonition tip">
+      <p><strong>Mẹo:</strong> Xem thêm phần <a href="#http-client-detection">cấu hình HTTP client toàn cục</a>.</p>
+    </div>
+
+    <h3 id="restclient.ssl">RestClient SSL Support</h3>
+
+    <p>Nếu bạn cần cấu hình TLS tùy chỉnh trên <code>ClientHttpRequestFactory</code> được dùng bởi <code>RestClient</code>, bạn có thể inject một instance <code>RestClientSsl</code> có thể được sử dụng với <code>apply</code> của builder.</p>
+
+    <p>Interface <code>RestClientSsl</code> cung cấp quyền truy cập đến bất kỳ <a href="../features/ssl.html#features.ssl.bundles">SSL bundle</a> nào mà bạn đã định nghĩa trong file <code>application.properties</code> hoặc <code>application.yaml</code>.</p>
+
+    <p>Đoạn code sau đây minh họa cách sử dụng điển hình:</p>
+
+    <div class="code-tabs">
+      <h4>Java</h4>
+<pre><code>import org.springframework.boot.autoconfigure.web.client.RestClientSsl;
+import org.springframework.stereotype.Service;
+import org.springframework.web.client.RestClient;
+
+@Service
+public class MyService {
+
+    private final RestClient restClient;
+
+    public MyService(RestClient.Builder restClientBuilder, RestClientSsl ssl) {
+        this.restClient = restClientBuilder.baseUrl("https://example.org").apply(ssl.fromBundle("mybundle")).build();
+    }
+
+    public Details someRestCall(String name) {
+        return this.restClient.get().uri("/{name}/details", name).retrieve().body(Details.class);
+    }
+
+}</code></pre>
+
+      <h4>Kotlin</h4>
+<pre><code>import org.springframework.boot.autoconfigure.web.client.RestClientSsl
+import org.springframework.stereotype.Service
+import org.springframework.web.client.RestClient
+
+@Service
+class MyService(restClientBuilder: RestClient.Builder, ssl: RestClientSsl) {
+
+    private val restClient: RestClient
+
+    init {
+        restClient = restClientBuilder.baseUrl("https://example.org")
+                .apply(ssl.fromBundle("mybundle")).build()
+    }
+
+    fun someRestCall(name: String?): Details {
+        return restClient.get().uri("/{name}/details", name)
+                .retrieve().body(Details::class.java)!!
+    }
+
+}</code></pre>
+    </div>
+
+    <p>Nếu bạn cần tùy chỉnh kết hợp với SSL bundle, bạn có thể dùng phương thức <code>ClientHttpRequestFactorySettings.ofSslBundle(...)</code> với <code>ClientHttpRequestFactoryBuilder</code>:</p>
+
+    <div class="code-tabs">
+      <h4>Java</h4>
+<pre><code>import java.time.Duration;
+
+import org.springframework.boot.http.client.ClientHttpRequestFactoryBuilder;
+import org.springframework.boot.http.client.ClientHttpRequestFactorySettings;
+import org.springframework.boot.ssl.SslBundles;
+import org.springframework.http.client.ClientHttpRequestFactory;
+import org.springframework.stereotype.Service;
+import org.springframework.web.client.RestClient;
+
+@Service
+public class MyService {
+
+    private final RestClient restClient;
+
+    public MyService(RestClient.Builder restClientBuilder, SslBundles sslBundles) {
+        ClientHttpRequestFactorySettings settings = ClientHttpRequestFactorySettings
+            .ofSslBundle(sslBundles.getBundle("mybundle"))
+            .withReadTimeout(Duration.ofMinutes(2));
+        ClientHttpRequestFactory requestFactory = ClientHttpRequestFactoryBuilder.detect().build(settings);
+        this.restClient = restClientBuilder.baseUrl("https://example.org").requestFactory(requestFactory).build();
+    }
+
+    public Details someRestCall(String name) {
+        return this.restClient.get().uri("/{name}/details", name).retrieve().body(Details.class);
+    }
+
+}</code></pre>
+
+      <h4>Kotlin</h4>
+<pre><code>import org.springframework.boot.http.client.ClientHttpRequestFactoryBuilder
+import org.springframework.boot.http.client.ClientHttpRequestFactorySettings
+import org.springframework.boot.ssl.SslBundles
+import org.springframework.stereotype.Service
+import org.springframework.web.client.RestClient
+import java.time.Duration
+
+@Service
+class MyService(restClientBuilder: RestClient.Builder, sslBundles: SslBundles) {
+
+    private val restClient: RestClient
+
+    init {
+        val settings = ClientHttpRequestFactorySettings.defaults()
+                .withReadTimeout(Duration.ofMinutes(2))
+                .withSslBundle(sslBundles.getBundle("mybundle"))
+        val requestFactory = ClientHttpRequestFactoryBuilder.detect().build(settings)
+        restClient = restClientBuilder
+                .baseUrl("https://example.org")
+                .requestFactory(requestFactory).build()
+    }
+
+    fun someRestCall(name: String?): Details {
+        return restClient.get().uri("/{name}/details", name)
+            .retrieve().body(Details::class.java)!!
+    }
+
+}</code></pre>
+    </div>
+
+    <h2 id="resttemplate">RestTemplate</h2>
+
+    <p>Class <code>RestTemplate</code> ra đời trước <code>RestClient</code> và là cách tiếp cận cổ điển mà Spring đã dùng trong nhiều năm để gọi REST service. Bạn có thể chọn sử dụng <code>RestTemplate</code> nếu đã có code dùng nó hoặc bạn đã quen với API.</p>
+
+    <div class="admonition note">
+      <p><strong>Ghi chú:</strong> Spring Boot không tự động cấu hình một bean <code>RestTemplate</code>. Vì các instance <code>RestTemplate</code> thường cần được tùy chỉnh trước khi sử dụng, Spring Boot không cung cấp một bean được auto-configure đơn lẻ duy nhất. Tuy nhiên, nó tự động cấu hình một <code>RestTemplateBuilder</code>, có thể được dùng để tạo các instance <code>RestTemplate</code> khi cần. <code>RestTemplateBuilder</code> được auto-configure sẽ đảm bảo rằng các <code>HttpMessageConverters</code> hợp lý và một <code>ClientHttpRequestFactory</code> phù hợp được áp dụng cho các instance <code>RestTemplate</code>.</p>
+    </div>
+
+    <p>Đoạn code sau đây minh họa cách tiêm một bean <code>RestTemplateBuilder</code> như vậy và sử dụng nó để tạo một <code>RestTemplate</code>:</p>
+
+    <div class="code-tabs">
+      <h4>Java</h4>
+<pre><code>import org.springframework.boot.web.client.RestTemplateBuilder;
+import org.springframework.stereotype.Service;
+import org.springframework.web.client.RestTemplate;
+
+@Service
+public class MyService {
+
+    private final RestTemplate restTemplate;
+
+    public MyService(RestTemplateBuilder restTemplateBuilder) {
+        this.restTemplate = restTemplateBuilder.build();
+    }
+
+    public Details someRestCall(String name) {
+        return this.restTemplate.getForObject("/{name}/details", Details.class, name);
+    }
+
+}</code></pre>
+
+      <h4>Kotlin</h4>
+<pre><code>import org.springframework.boot.web.client.RestTemplateBuilder
+import org.springframework.stereotype.Service
+import org.springframework.web.client.RestTemplate
+
+@Service
+class MyService(restTemplateBuilder: RestTemplateBuilder) {
+
+    private val restTemplate: RestTemplate
+
+    init {
+        restTemplate = restTemplateBuilder.build()
+    }
+
+    fun someRestCall(name: String): Details {
+        return restTemplate.getForObject("/{name}/details", Details::class.java, name)!!
+    }
+
+}</code></pre>
+    </div>
+
+    <p><code>RestTemplateBuilder</code> bao gồm một số phương thức hữu ích có thể được dùng để cấu hình nhanh một <code>RestTemplate</code>. Ví dụ, để thêm hỗ trợ BASIC auth, bạn có thể dùng <code>builder.basicAuthentication("user", "password").build()</code>.</p>
+
+    <h3 id="resttemplate.customization">RestTemplate Customization</h3>
+
+    <p>Có ba cách tiếp cận chính để tùy chỉnh <code>RestTemplate</code>, tùy thuộc vào phạm vi mà bạn muốn các tùy chỉnh được áp dụng.</p>
+
+    <p>Để làm phạm vi của bất kỳ tùy chỉnh nào càng hẹp càng tốt, hãy inject bean <code>RestTemplateBuilder</code> đã được auto-configure và gọi các phương thức của nó khi cần. Mỗi phương thức trả về một instance builder mới, vì vậy các tùy chỉnh sẽ chỉ ảnh hưởng đến cách dùng của builder đó.</p>
+
+    <p>Để thực hiện một tùy chỉnh có phạm vi ứng dụng (application-wide), hãy dùng bean <code>RestTemplateCustomizer</code>. Tất cả các bean như vậy sẽ được tự động đăng ký với <code>RestTemplateBuilder</code> được auto-configure và sẽ được áp dụng cho bất kỳ template nào được xây dựng bằng nó.</p>
+
+    <p>Sau đây là ví dụ về <code>RestTemplateCustomizer</code> cấu hình việc sử dụng proxy cho tất cả các host ngoại trừ <code>192.168.0.5</code>:</p>
+
+    <div class="code-tabs">
+      <h4>Java</h4>
+<pre><code>import org.apache.hc.client5.http.classic.HttpClient;
+import org.apache.hc.client5.http.impl.classic.HttpClientBuilder;
+import org.apache.hc.client5.http.impl.routing.DefaultProxyRoutePlanner;
+import org.apache.hc.client5.http.routing.HttpRoutePlanner;
+import org.apache.hc.core5.http.HttpException;
+import org.apache.hc.core5.http.HttpHost;
+import org.apache.hc.core5.http.protocol.HttpContext;
+
+import org.springframework.boot.web.client.RestTemplateCustomizer;
+import org.springframework.http.client.HttpComponentsClientHttpRequestFactory;
+import org.springframework.web.client.RestTemplate;
+
+public class MyRestTemplateCustomizer implements RestTemplateCustomizer {
+
+    @Override
+    public void customize(RestTemplate restTemplate) {
+        HttpRoutePlanner routePlanner = new CustomRoutePlanner(new HttpHost("proxy.example.com"));
+        HttpClient httpClient = HttpClientBuilder.create().setRoutePlanner(routePlanner).build();
+        restTemplate.setRequestFactory(new HttpComponentsClientHttpRequestFactory(httpClient));
+    }
+
+    static class CustomRoutePlanner extends DefaultProxyRoutePlanner {
+
+        CustomRoutePlanner(HttpHost proxy) {
+            super(proxy);
+        }
+
+        @Override
+        protected HttpHost determineProxy(HttpHost target, HttpContext context) throws HttpException {
+            if (target.getHostName().equals("192.168.0.5")) {
+                return null;
+            }
+            return super.determineProxy(target, context);
+        }
+
+    }
+
+}</code></pre>
+
+      <h4>Kotlin</h4>
+<pre><code>import org.apache.hc.client5.http.classic.HttpClient
+import org.apache.hc.client5.http.impl.classic.HttpClientBuilder
+import org.apache.hc.client5.http.impl.routing.DefaultProxyRoutePlanner
+import org.apache.hc.client5.http.routing.HttpRoutePlanner
+import org.apache.hc.core5.http.HttpException
+import org.apache.hc.core5.http.HttpHost
+import org.apache.hc.core5.http.protocol.HttpContext
+import org.springframework.boot.web.client.RestTemplateCustomizer
+import org.springframework.http.client.HttpComponentsClientHttpRequestFactory
+import org.springframework.web.client.RestTemplate
+
+class MyRestTemplateCustomizer : RestTemplateCustomizer {
+
+    override fun customize(restTemplate: RestTemplate) {
+        val routePlanner: HttpRoutePlanner = CustomRoutePlanner(HttpHost("proxy.example.com"))
+        val httpClient: HttpClient = HttpClientBuilder.create().setRoutePlanner(routePlanner).build()
+        restTemplate.requestFactory = HttpComponentsClientHttpRequestFactory(httpClient)
+    }
+
+    internal class CustomRoutePlanner(proxy: HttpHost?) : DefaultProxyRoutePlanner(proxy) {
+
+        @Throws(HttpException::class)
+        public override fun determineProxy(target: HttpHost, context: HttpContext): HttpHost? {
+            if (target.hostName == "192.168.0.5") {
+                return null
+            }
+            return super.determineProxy(target, context)
+        }
+
+    }
+
+}</code></pre>
+    </div>
+
+    <p>Cuối cùng, bạn có thể định nghĩa bean <code>RestTemplateBuilder</code> của riêng mình. Làm như vậy sẽ thay thế bean được auto-configure. Nếu bạn muốn các bean <code>RestTemplateCustomizer</code> được áp dụng cho builder của bạn (như cách auto-configuration của Spring Boot làm), bạn có thể cấu hình nó bằng <code>RestTemplateBuilderConfigurer</code>. Ví dụ sau đây tạo một <code>RestTemplateBuilder</code> giống như những gì auto-configuration sẽ làm, ngoại trừ việc các timeout tùy chỉnh cũng được chỉ định:</p>
+
+    <div class="code-tabs">
+      <h4>Java</h4>
+<pre><code>import java.time.Duration;
+
+import org.springframework.boot.autoconfigure.web.client.RestTemplateBuilderConfigurer;
+import org.springframework.boot.web.client.RestTemplateBuilder;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Configuration;
+
+@Configuration(proxyBeanMethods = false)
+public class MyRestTemplateBuilderConfiguration {
+
+    @Bean
+    public RestTemplateBuilder restTemplateBuilder(RestTemplateBuilderConfigurer configurer) {
+        return configurer.configure(new RestTemplateBuilder()).connectTimeout(Duration.ofSeconds(5))
+            .readTimeout(Duration.ofSeconds(2));
+    }
+
+}</code></pre>
+
+      <h4>Kotlin</h4>
+<pre><code>import org.springframework.boot.autoconfigure.web.client.RestTemplateBuilderConfigurer
+import org.springframework.boot.web.client.RestTemplateBuilder
+import org.springframework.context.annotation.Bean
+import org.springframework.context.annotation.Configuration
+import java.time.Duration
+
+@Configuration(proxyBeanMethods = false)
+class MyRestTemplateBuilderConfiguration {
+
+    @Bean
+    fun restTemplateBuilder(configurer: RestTemplateBuilderConfigurer): RestTemplateBuilder {
+        return configurer.configure(RestTemplateBuilder()).connectTimeout(Duration.ofSeconds(5))
+            .readTimeout(Duration.ofSeconds(2))
+    }
+
+}</code></pre>
+    </div>
+
+    <p>Tình huống cực đoan nhất là định nghĩa <code>RestTemplateBuilder</code> của riêng bạn mà không sử dụng configurer. Bên cạnh việc thay thế bean được auto-configure, điều đó cũng ngăn không cho bất kỳ bean <code>RestTemplateCustomizer</code> nào được sử dụng.</p>
+
+    <div class="admonition tip">
+      <p><strong>Mẹo:</strong> Xem thêm phần <a href="#http-client-detection">cấu hình HTTP client toàn cục</a>.</p>
+    </div>
+
+    <h3 id="resttemplate.ssl">RestTemplate SSL Support</h3>
+
+    <p>Nếu bạn cần cấu hình TLS tùy chỉnh trên <code>RestTemplate</code>, bạn có thể áp dụng một SSL bundle vào <code>RestTemplateBuilder</code> như được minh họa trong ví dụ sau:</p>
+
+    <div class="code-tabs">
+      <h4>Java</h4>
+<pre><code>import org.springframework.boot.ssl.SslBundles;
+import org.springframework.boot.web.client.RestTemplateBuilder;
+import org.springframework.stereotype.Service;
+import org.springframework.web.client.RestTemplate;
+
+@Service
+public class MyService {
+
+    private final RestTemplate restTemplate;
+
+    public MyService(RestTemplateBuilder restTemplateBuilder, SslBundles sslBundles) {
+        this.restTemplate = restTemplateBuilder.sslBundle(sslBundles.getBundle("mybundle")).build();
+    }
+
+    public Details someRestCall(String name) {
+        return this.restTemplate.getForObject("/{name}/details", Details.class, name);
+    }
+
+}</code></pre>
+
+      <h4>Kotlin</h4>
+<pre><code>import org.springframework.boot.ssl.SslBundles
+import org.springframework.boot.web.client.RestTemplateBuilder
+import org.springframework.stereotype.Service
+import org.springframework.web.client.RestTemplate
+
+@Service
+class MyService(restTemplateBuilder: RestTemplateBuilder, sslBundles: SslBundles) {
+
+    private val restTemplate: RestTemplate
+
+    init {
+        restTemplate = restTemplateBuilder
+            .sslBundle(sslBundles.getBundle("mybundle")).build()
+    }
+
+    fun someRestCall(name: String): Details {
+        return restTemplate.getForObject("/{name}/details", Details::class.java, name)!!
+    }
+
+}</code></pre>
+    </div>
+
+    <h2 id="http-client-detection">HTTP Client Detection for RestClient and RestTemplate</h2>
+
+    <p>Spring Boot sẽ tự động phát hiện HTTP client nào sẽ được dùng với <code>RestClient</code> và <code>RestTemplate</code> tùy thuộc vào các thư viện có sẵn trên classpath. Theo thứ tự ưu tiên, các client sau được hỗ trợ:</p>
+
+    <ol>
+      <li>Apache HttpClient</li>
+      <li>Jetty HttpClient</li>
+      <li>Reactor Netty HttpClient</li>
+      <li>JDK client (<code>java.net.http.HttpClient</code>)</li>
+      <li>Simple JDK client (<code>java.net.HttpURLConnection</code>)</li>
+    </ol>
+
+    <p>Nếu nhiều client có sẵn trên classpath và không có cấu hình toàn cục nào được cung cấp, client được ưu tiên cao nhất sẽ được sử dụng.</p>
+
+    <h3 id="http-client-detection.global-configuration">Global HTTP Client Configuration</h3>
+
+    <p>Nếu bạn cần điều khiển detection client hoặc cấu hình các thiết lập chung cho client, bạn có thể sử dụng các thuộc tính cấu hình <code>spring.http.client.factory</code>. Ví dụ, các thuộc tính sau sẽ chuyển sang dùng factory Jetty và áp dụng read và connect timeout tùy chỉnh:</p>
+
+    <div class="code-tabs">
+      <h4>Properties</h4>
+<pre><code>spring.http.client.factory=jetty
+spring.http.client.connect-timeout=2s
+spring.http.client.read-timeout=1s
+spring.http.client.redirects=dont-follow</code></pre>
+
+      <h4>YAML</h4>
+<pre><code>spring:
+  http:
+    client:
+      factory: jetty
+      connect-timeout: 2s
+      read-timeout: 1s
+      redirects: dont-follow</code></pre>
+    </div>
+
+    <h3 id="http-client-detection.advanced-customization">Advanced HTTP Client Customization</h3>
+
+    <p>Để có nhiều quyền điều khiển hơn nữa đối với client, bạn có thể khai báo một bean <code>ClientHttpRequestFactoryBuilderCustomizer</code> để tùy chỉnh <code>ClientHttpRequestFactoryBuilder</code> được auto-configure, hoặc bạn có thể khai báo một bean <code>ClientHttpRequestFactoryBuilder</code> tùy chỉnh để giành lại quyền kiểm soát hoàn toàn.</p>
+
+    <p>Ví dụ sau đây cho thấy cách tùy chỉnh <code>ClientHttpRequestFactoryBuilder</code> dùng JDK với một <code>ProxySelector</code> tùy chỉnh:</p>
+
+    <div class="code-tabs">
+      <h4>Java</h4>
+<pre><code>import java.net.ProxySelector;
+
+import org.springframework.boot.http.client.ClientHttpRequestFactoryBuilder;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Configuration;
+
+@Configuration(proxyBeanMethods = false)
+public class MyClientHttpConfiguration {
+
+    @Bean
+    ClientHttpRequestFactoryBuilder&lt;?&gt; clientHttpRequestFactoryBuilder(ProxySelector proxySelector) {
+        return ClientHttpRequestFactoryBuilder.jdk()
+            .withHttpClientCustomizer((builder) -&gt; builder.proxy(proxySelector));
+    }
+
+}</code></pre>
+
+      <h4>Kotlin</h4>
+<pre><code>import org.springframework.boot.http.client.ClientHttpRequestFactoryBuilder
+import org.springframework.context.annotation.Bean
+import org.springframework.context.annotation.Configuration
+import java.net.ProxySelector
+
+@Configuration(proxyBeanMethods = false)
+class MyClientHttpConfiguration {
+
+    @Bean
+    fun clientHttpRequestFactoryBuilder(proxySelector: ProxySelector): ClientHttpRequestFactoryBuilder&lt;*&gt; {
+        return ClientHttpRequestFactoryBuilder.jdk()
+                .withHttpClientCustomizer { builder -&gt; builder.proxy(proxySelector) }
+    }
+
+}</code></pre>
+    </div>
+
+    <h2 id="http-interfaces">HTTP Interfaces</h2>
+
+    <p>Spring Framework cho phép bạn định nghĩa một HTTP service như một interface Java với các phương thức được chú thích bằng <code>@HttpExchange</code> (hoặc các biến thể chuyên biệt như <code>@GetExchange</code>, <code>@PostExchange</code>, ...). Sau đó, bạn có thể chuyển interface đó sang một proxy thực hiện các gọi HTTP từ xa thông qua một HTTP client như <code>RestClient</code> hoặc <code>WebClient</code>.</p>
+
+    <p>Spring Boot giúp việc tạo proxy như vậy trở nên đơn giản hơn bằng cách auto-configure một <code>HttpServiceProxyFactory</code> dựa trên client HTTP có sẵn.</p>
+
+    <p>Bạn có thể khai báo các interface HTTP của mình và dùng <code>HttpServiceProxyFactory</code> để tạo bean proxy. Ví dụ tổng quát một HTTP interface trông như sau:</p>
+
+    <div class="code-tabs">
+      <h4>Java</h4>
+<pre><code>import org.springframework.web.service.annotation.GetExchange;
+import org.springframework.web.service.annotation.HttpExchange;
+
+@HttpExchange(url = "/users", accept = "application/json")
+public interface UserClient {
+
+    @GetExchange("/{id}")
+    User getUser(@PathVariable long id);
+
+}</code></pre>
+
+      <h4>Kotlin</h4>
+<pre><code>import org.springframework.web.bind.annotation.PathVariable
+import org.springframework.web.service.annotation.GetExchange
+import org.springframework.web.service.annotation.HttpExchange
+
+@HttpExchange(url = "/users", accept = "application/json")
+interface UserClient {
+
+    @GetExchange("/{id}")
+    fun getUser(@PathVariable id: Long): User
+
+}</code></pre>
+    </div>
+
+    <div class="admonition note">
+      <p><strong>Ghi chú:</strong> Để biết chi tiết về cách dùng <code>@HttpExchange</code> và các annotation liên quan như <code>@GetExchange</code>, <code>@PostExchange</code>, <code>@PutExchange</code>, <code>@DeleteExchange</code> và <code>@PatchExchange</code>, vui lòng tham khảo tài liệu Spring Framework.</p>
+    </div>
+
+    <nav id="page-nav" class="page-nav" aria-label="Điều hướng trang"></nav>
+  </main>
+</div>
+
+<footer id="site-footer" class="site-footer"></footer>
+
+</body>
+</html>

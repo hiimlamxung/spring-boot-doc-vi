@@ -1,0 +1,281 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Developing Your First GraalVM Native Application - Spring Boot 3.5.14 (Tiếng Việt)</title>
+<meta name="description" content="Bản dịch tiếng Việt của tài liệu Spring Boot 3.5.14 - How-to: Developing Your First GraalVM Native Application">
+<link rel="stylesheet" href="../../styles.css">
+<script src="../../nav.js" defer></script>
+<script src="../../app.js" defer></script>
+</head>
+<body data-page="how-to-guides/native-image/developing-your-first-application.html">
+
+<header id="site-header" class="site-header"></header>
+
+<div class="layout">
+  <aside id="sidebar" class="sidebar" aria-label="Mục lục"></aside>
+
+  <main class="main">
+    <h1>Developing Your First GraalVM Native Application</h1>
+
+    <div id="preamble">
+      <p>Có hai cách chính để build một ứng dụng native image của Spring Boot:</p>
+      <ul>
+        <li>Sử dụng <a href="https://docs.spring.io/spring-boot/3.5/reference/packaging/container-images/cloud-native-buildpacks.html">hỗ trợ Cloud Native Buildpacks của Spring Boot</a> với <a href="https://paketo.io/docs/reference/java-native-image-reference/">Paketo Java Native Image buildpack</a> để sinh ra một container nhẹ chứa native executable.</li>
+        <li>Sử dụng GraalVM Native Build Tools để sinh ra một native executable.</li>
+      </ul>
+
+      <div class="admonition tip">
+        <p><strong>Mẹo:</strong> Cách dễ nhất để bắt đầu một dự án Spring Boot native mới là truy cập <a href="https://start.spring.io">start.spring.io</a>, thêm dependency <code>GraalVM Native Support</code> và sinh ra dự án.
+        File <code>HELP.md</code> đi kèm sẽ cung cấp các gợi ý để bắt đầu.</p>
+      </div>
+    </div>
+
+    <section class="sect1">
+      <h2 id="howto.native-image.developing-your-first-application.sample-application">Sample Application</h2>
+
+      <p>Chúng ta cần một ứng dụng ví dụ để có thể tạo native image.
+      Cho mục đích này, ứng dụng web "Hello World!" đơn giản được trình bày trong phần <a href="https://docs.spring.io/spring-boot/3.5/tutorial/first-application/index.html">Developing Your First Spring Boot Application</a> là đủ dùng.</p>
+
+      <p>Tóm lại, code chính của ứng dụng trông như sau:</p>
+
+      <pre><code class="language-java">import org.springframework.boot.SpringApplication;
+import org.springframework.boot.autoconfigure.SpringBootApplication;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RestController;
+
+@RestController
+@SpringBootApplication
+public class MyApplication {
+
+	@RequestMapping("/")
+	String home() {
+		return "Hello World!";
+	}
+
+	public static void main(String[] args) {
+		SpringApplication.run(MyApplication.class, args);
+	}
+
+}</code></pre>
+
+      <p>Ứng dụng này sử dụng Spring MVC và embedded Tomcat, cả hai đều đã được kiểm thử và xác nhận hoạt động với GraalVM native images.</p>
+    </section>
+
+    <section class="sect1">
+      <h2 id="howto.native-image.developing-your-first-application.buildpacks">Building a Native Image Using Buildpacks</h2>
+
+      <p>Spring Boot hỗ trợ build các Docker image chứa native executable, bằng cách sử dụng tích hợp Cloud Native Buildpacks (CNB) với cả Maven và Gradle, kết hợp với <a href="https://paketo.io/docs/reference/java-native-image-reference/">Paketo Java Native Image buildpack</a>.
+      Điều này có nghĩa là bạn chỉ cần gõ một lệnh duy nhất là có thể nhanh chóng đưa một image hợp lý vào Docker daemon đang chạy cục bộ.
+      Image kết quả không chứa JVM, thay vào đó native image được biên dịch tĩnh.
+      Điều này giúp image có kích thước nhỏ hơn.</p>
+
+      <div class="admonition note">
+        <p><strong>Ghi chú:</strong> CNB builder được dùng cho các image này là <code>paketobuildpacks/builder-noble-java-tiny:latest</code>.
+        Nó có dung lượng nhỏ và bề mặt tấn công được giảm thiểu. Nó không bao gồm shell và chứa một tập các thư viện hệ thống đã được cắt giảm.
+        Nếu bạn cần thêm công cụ trong image kết quả, bạn có thể dùng <code>paketobuildpacks/ubuntu-noble-run:latest</code> làm <strong>run</strong> image.</p>
+      </div>
+
+      <section class="sect2">
+        <h3 id="howto.native-image.developing-your-first-application.buildpacks.system-requirements">System Requirements</h3>
+
+        <p>Cần cài đặt Docker. Xem <a href="https://docs.docker.com/installation/#installation">Get Docker</a> để biết thêm chi tiết.
+        <a href="https://docs.docker.com/engine/install/linux-postinstall/#manage-docker-as-a-non-root-user">Cấu hình để cho phép người dùng không phải root</a> nếu bạn đang dùng Linux.</p>
+
+        <div class="admonition note">
+          <p><strong>Ghi chú:</strong> Bạn có thể chạy <code>docker run hello-world</code> (mà không cần <code>sudo</code>) để kiểm tra xem Docker daemon có thể tiếp cận được như mong đợi hay không.
+          Xem tài liệu của Spring Boot plugin cho <a href="https://docs.spring.io/spring-boot/3.5/maven-plugin/build-image.html#build-image.docker-daemon">Maven</a> hoặc <a href="https://docs.spring.io/spring-boot/3.5/gradle-plugin/packaging-oci-image.html#build-image.docker-daemon">Gradle</a> để biết thêm chi tiết.</p>
+        </div>
+
+        <div class="admonition tip">
+          <p><strong>Mẹo:</strong> Trên macOS, khuyến nghị tăng bộ nhớ cấp cho Docker lên ít nhất <code>8GB</code>, và có thể thêm CPU.
+          Xem <a href="https://stackoverflow.com/questions/44533319/how-to-assign-more-memory-to-docker-container/44533437#44533437">câu trả lời này trên Stack Overflow</a> để biết thêm chi tiết.
+          Trên Microsoft Windows, hãy đảm bảo bật <a href="https://docs.docker.com/docker-for-windows/wsl/">Docker WSL 2 backend</a> để có hiệu năng tốt hơn.</p>
+        </div>
+      </section>
+
+      <section class="sect2">
+        <h3 id="howto.native-image.developing-your-first-application.buildpacks.maven">Using Maven</h3>
+
+        <p>Để build một native image container bằng Maven, bạn nên đảm bảo file <code>pom.xml</code> sử dụng <code>spring-boot-starter-parent</code> và <code>org.graalvm.buildtools:native-maven-plugin</code>.
+        Bạn nên có một section <code>&lt;parent&gt;</code> như sau:</p>
+
+        <pre><code class="language-xml">&lt;parent&gt;
+	&lt;groupId&gt;org.springframework.boot&lt;/groupId&gt;
+	&lt;artifactId&gt;spring-boot-starter-parent&lt;/artifactId&gt;
+	&lt;version&gt;3.5.14&lt;/version&gt;
+&lt;/parent&gt;</code></pre>
+
+        <p>Ngoài ra bạn nên có đoạn sau trong section <code>&lt;build&gt; &lt;plugins&gt;</code>:</p>
+
+        <pre><code class="language-xml">&lt;plugin&gt;
+	&lt;groupId&gt;org.graalvm.buildtools&lt;/groupId&gt;
+	&lt;artifactId&gt;native-maven-plugin&lt;/artifactId&gt;
+&lt;/plugin&gt;</code></pre>
+
+        <p><code>spring-boot-starter-parent</code> khai báo một profile <code>native</code> cấu hình các execution cần chạy để tạo native image.
+        Bạn có thể kích hoạt các profile bằng cờ <code>-P</code> trên dòng lệnh.</p>
+
+        <div class="admonition tip">
+          <p><strong>Mẹo:</strong> Nếu bạn không muốn dùng <code>spring-boot-starter-parent</code>, bạn cần cấu hình các execution cho goal <code>process-aot</code> từ plugin của Spring Boot và goal <code>add-reachability-metadata</code> từ plugin Native Build Tools.</p>
+        </div>
+
+        <p>Để build image, bạn có thể chạy goal <code>spring-boot:build-image</code> với profile <code>native</code> được kích hoạt:</p>
+
+        <pre><code class="language-shell">$ mvn -Pnative spring-boot:build-image</code></pre>
+      </section>
+
+      <section class="sect2">
+        <h3 id="howto.native-image.developing-your-first-application.buildpacks.gradle">Using Gradle</h3>
+
+        <p>Spring Boot Gradle plugin tự động cấu hình các task AOT khi GraalVM Native Image plugin được áp dụng.
+        Bạn nên kiểm tra rằng build Gradle của mình chứa block <code>plugins</code> bao gồm <code>org.graalvm.buildtools.native</code>.</p>
+
+        <p>Miễn là plugin <code>org.graalvm.buildtools.native</code> được áp dụng, task <code>bootBuildImage</code> sẽ sinh ra một native image thay vì một image JVM.
+        Bạn có thể chạy task này bằng:</p>
+
+        <pre><code class="language-shell">$ gradle bootBuildImage</code></pre>
+      </section>
+
+      <section class="sect2">
+        <h3 id="howto.native-image.developing-your-first-application.buildpacks.running">Running the example</h3>
+
+        <p>Sau khi bạn đã chạy lệnh build phù hợp, một Docker image sẽ sẵn sàng.
+        Bạn có thể khởi động ứng dụng bằng <code>docker run</code>:</p>
+
+        <pre><code class="language-shell">$ docker run --rm -p 8080:8080 docker.io/library/myproject:0.0.1-SNAPSHOT</code></pre>
+
+        <p>Bạn sẽ thấy output tương tự như sau:</p>
+
+        <pre><code class="language-shell">  .   ____          _            __ _ _
+ /\\ / ___'_ __ _ _(_)_ __  __ _ \ \ \ \
+( ( )\___ | '_ | '_| | '_ \/ _` | \ \ \ \
+ \\/  ___)| |_)| | | | | || (_| |  ) ) ) )
+  '  |____| .__|_| |_|_| |_\__, | / / / /
+ =========|_|==============|___/=/_/_/_/
+ :: Spring Boot ::  (v{version-spring-boot})
+....... . . .
+....... . . . (log output here)
+....... . . .
+........ Started MyApplication in 0.08 seconds (process running for 0.095)</code></pre>
+
+        <div class="admonition note">
+          <p><strong>Ghi chú:</strong> Thời gian khởi động khác nhau giữa các máy, nhưng nó sẽ nhanh hơn nhiều so với một ứng dụng Spring Boot chạy trên JVM.</p>
+        </div>
+
+        <p>Nếu bạn mở trình duyệt web tại <code><a href="http://localhost:8080">localhost:8080</a></code>, bạn sẽ thấy output sau:</p>
+
+        <pre><code class="language-none">Hello World!</code></pre>
+
+        <p>Để thoát ứng dụng một cách an toàn, nhấn <code>ctrl-c</code>.</p>
+      </section>
+    </section>
+
+    <section class="sect1">
+      <h2 id="howto.native-image.developing-your-first-application.native-build-tools">Building a Native Image using Native Build Tools</h2>
+
+      <p>Nếu bạn muốn sinh native executable trực tiếp mà không sử dụng Docker, bạn có thể dùng GraalVM Native Build Tools.
+      Native Build Tools là các plugin do GraalVM phát hành cho cả Maven và Gradle.
+      Bạn có thể dùng chúng để thực hiện nhiều tác vụ GraalVM, bao gồm cả việc sinh native image.</p>
+
+      <section class="sect2">
+        <h3 id="howto.native-image.developing-your-first-application.native-build-tools.prerequisites">Prerequisites</h3>
+
+        <p>Để build native image bằng Native Build Tools, bạn cần một bản phân phối GraalVM trên máy của mình.
+        Bạn có thể tải thủ công tại <a href="https://bell-sw.com/pages/downloads/native-image-kit/#/nik-22-17">trang Liberica Native Image Kit</a>, hoặc dùng một trình quản lý tải xuống như SDKMAN!.</p>
+
+        <h4 id="howto.native-image.developing-your-first-application.native-build-tools.prerequisites.linux-macos">Linux and macOS</h4>
+
+        <p>Để cài đặt trình biên dịch native image trên macOS hoặc Linux, chúng tôi khuyến nghị dùng SDKMAN!.
+        Lấy SDKMAN! từ <a href="https://sdkman.io">sdkman.io</a> và cài đặt bản phân phối Liberica GraalVM bằng các lệnh sau:</p>
+
+        <pre><code class="language-shell">$ sdk install java 22.3.r17-nik
+$ sdk use java 22.3.r17-nik</code></pre>
+
+        <p>Xác minh đã cấu hình đúng phiên bản bằng cách kiểm tra output của <code>java -version</code>:</p>
+
+        <pre><code class="language-shell">$ java -version
+openjdk version "17.0.5" 2022-10-18 LTS
+OpenJDK Runtime Environment GraalVM 22.3.0 (build 17.0.5+8-LTS)
+OpenJDK 64-Bit Server VM GraalVM 22.3.0 (build 17.0.5+8-LTS, mixed mode)</code></pre>
+
+        <h4 id="howto.native-image.developing-your-first-application.native-build-tools.prerequisites.windows">Windows</h4>
+
+        <p>Trên Windows, làm theo <a href="https://medium.com/graalvm/using-graalvm-and-native-image-on-windows-10-9954dc071311">các hướng dẫn này</a> để cài đặt <a href="https://www.graalvm.org/downloads/">GraalVM</a> hoặc <a href="https://bell-sw.com/pages/downloads/native-image-kit/#/nik-22-17">Liberica Native Image Kit</a> phiên bản 22.3, Visual Studio Build Tools và Windows SDK.
+        Do <a href="https://docs.microsoft.com/en-US/troubleshoot/windows-client/shell-experience/command-line-string-limitation">giới hạn độ dài dòng lệnh của Windows</a>, hãy đảm bảo dùng x64 Native Tools Command Prompt thay vì command line Windows thông thường để chạy các plugin Maven hoặc Gradle.</p>
+      </section>
+
+      <section class="sect2">
+        <h3 id="howto.native-image.developing-your-first-application.native-build-tools.maven">Using Maven</h3>
+
+        <p>Tương tự như với <a href="#howto.native-image.developing-your-first-application.buildpacks.maven">hỗ trợ buildpacks</a>, bạn cần đảm bảo đang sử dụng <code>spring-boot-starter-parent</code> để kế thừa profile <code>native</code> và plugin <code>org.graalvm.buildtools:native-maven-plugin</code> được dùng.</p>
+
+        <p>Khi profile <code>native</code> được kích hoạt, bạn có thể gọi goal <code>native:compile</code> để kích hoạt biên dịch <code>native-image</code>:</p>
+
+        <pre><code class="language-shell">$ mvn -Pnative native:compile</code></pre>
+
+        <p>Native image executable có thể được tìm thấy trong thư mục <code>target</code>.</p>
+      </section>
+
+      <section class="sect2">
+        <h3 id="howto.native-image.developing-your-first-application.native-build-tools.gradle">Using Gradle</h3>
+
+        <p>Khi plugin Native Build Tools Gradle được áp dụng vào dự án của bạn, Spring Boot Gradle plugin sẽ tự động kích hoạt Spring AOT engine.
+        Các phụ thuộc giữa task được tự động cấu hình, nên bạn chỉ cần chạy task chuẩn <code>nativeCompile</code> để sinh native image:</p>
+
+        <pre><code class="language-shell">$ gradle nativeCompile</code></pre>
+
+        <p>Native image executable có thể được tìm thấy trong thư mục <code>build/native/nativeCompile</code>.</p>
+      </section>
+
+      <section class="sect2">
+        <h3 id="howto.native-image.developing-your-first-application.native-build-tools.running">Running the Example</h3>
+
+        <p>Tới đây, ứng dụng của bạn đã có thể hoạt động. Giờ bạn có thể khởi động ứng dụng bằng cách chạy nó trực tiếp:</p>
+
+        <div class="tabs">
+          <div class="tab">
+            <h4>Maven</h4>
+            <pre><code class="language-shell">$ target/myproject</code></pre>
+          </div>
+          <div class="tab">
+            <h4>Gradle</h4>
+            <pre><code class="language-shell">$ build/native/nativeCompile/myproject</code></pre>
+          </div>
+        </div>
+
+        <p>Bạn sẽ thấy output tương tự như sau:</p>
+
+        <pre><code class="language-shell">  .   ____          _            __ _ _
+ /\\ / ___'_ __ _ _(_)_ __  __ _ \ \ \ \
+( ( )\___ | '_ | '_| | '_ \/ _` | \ \ \ \
+ \\/  ___)| |_)| | | | | || (_| |  ) ) ) )
+  '  |____| .__|_| |_|_| |_\__, | / / / /
+ =========|_|==============|___/=/_/_/_/
+ :: Spring Boot ::  (v3.5.14)
+....... . . .
+....... . . . (log output here)
+....... . . .
+........ Started MyApplication in 0.08 seconds (process running for 0.095)</code></pre>
+
+        <div class="admonition note">
+          <p><strong>Ghi chú:</strong> Thời gian khởi động khác nhau giữa các máy, nhưng nó sẽ nhanh hơn nhiều so với một ứng dụng Spring Boot chạy trên JVM.</p>
+        </div>
+
+        <p>Nếu bạn mở trình duyệt web tại <code><a href="http://localhost:8080">localhost:8080</a></code>, bạn sẽ thấy output sau:</p>
+
+        <pre><code class="language-none">Hello World!</code></pre>
+
+        <p>Để thoát ứng dụng một cách an toàn, nhấn <code>ctrl-c</code>.</p>
+      </section>
+    </section>
+
+    <nav id="page-nav" class="page-nav" aria-label="Điều hướng trang"></nav>
+  </main>
+</div>
+
+<footer id="site-footer" class="site-footer"></footer>
+
+</body>
+</html>

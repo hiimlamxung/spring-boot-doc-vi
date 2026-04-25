@@ -1,0 +1,313 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Traditional Deployment - Spring Boot 3.5.14 (Tiếng Việt)</title>
+<meta name="description" content="Bản dịch tiếng Việt của tài liệu Spring Boot 3.5.14 - How-to: Traditional Deployment">
+<link rel="stylesheet" href="../../styles.css">
+<script src="../../nav.js" defer></script>
+<script src="../../app.js" defer></script>
+</head>
+<body data-page="how-to-guides/deployment/traditional-deployment.html">
+
+<header id="site-header" class="site-header"></header>
+
+<div class="layout">
+  <aside id="sidebar" class="sidebar" aria-label="Mục lục"></aside>
+
+  <main class="main">
+    <h1>Traditional Deployment</h1>
+
+    <p>Spring Boot hỗ trợ triển khai truyền thống bên cạnh các hình thức triển khai hiện đại. Hướng dẫn này đề cập đến việc triển khai ứng dụng Spring Boot lên các máy chủ ứng dụng (application server) truyền thống và chuyển đổi các ứng dụng hiện có.</p>
+
+    <h2 id="create-deployable-war">Tạo file WAR có thể triển khai</h2>
+
+    <div class="admonition warning">
+      <p class="admonition-title">Cảnh báo</p>
+      <p>Việc triển khai dưới dạng war <strong>không được hỗ trợ</strong> cho các ứng dụng WebFlux vì Spring WebFlux không phụ thuộc chặt chẽ vào servlet API và các ứng dụng được triển khai mặc định trên embedded Reactor Netty server.</p>
+    </div>
+
+    <h3 id="step-1-extend-initializer">1. Kế thừa SpringBootServletInitializer</h3>
+
+    <p>Bước đầu tiên trong việc tạo một file war có thể triển khai là cung cấp một lớp con của <code>SpringBootServletInitializer</code> và override phương thức <code>configure</code> của nó. Việc này tận dụng hỗ trợ của Spring Framework cho cấu hình Servlet 3.0 và cho phép bạn cấu hình ứng dụng khi nó được khởi chạy bởi servlet container. Thông thường, bạn nên cập nhật lớp main của ứng dụng để kế thừa <code>SpringBootServletInitializer</code>, như trong ví dụ sau:</p>
+
+    <div class="code-tabs">
+      <div class="code-tab" data-lang="Java">
+<pre><code class="language-java">import org.springframework.boot.SpringApplication;
+import org.springframework.boot.autoconfigure.SpringBootApplication;
+import org.springframework.boot.builder.SpringApplicationBuilder;
+import org.springframework.boot.web.servlet.support.SpringBootServletInitializer;
+
+@SpringBootApplication
+public class MyApplication extends SpringBootServletInitializer {
+
+	@Override
+	protected SpringApplicationBuilder configure(SpringApplicationBuilder application) {
+		return application.sources(MyApplication.class);
+	}
+
+	public static void main(String[] args) {
+		SpringApplication.run(MyApplication.class, args);
+	}
+
+}
+</code></pre>
+      </div>
+      <div class="code-tab" data-lang="Kotlin">
+<pre><code class="language-kotlin">import org.springframework.boot.autoconfigure.SpringBootApplication
+import org.springframework.boot.builder.SpringApplicationBuilder
+import org.springframework.boot.runApplication
+import org.springframework.boot.web.servlet.support.SpringBootServletInitializer
+
+@SpringBootApplication
+class MyApplication : SpringBootServletInitializer() {
+
+	override fun configure(application: SpringApplicationBuilder): SpringApplicationBuilder {
+		return application.sources(MyApplication::class.java)
+	}
+
+}
+
+fun main(args: Array&lt;String&gt;) {
+	runApplication&lt;MyApplication&gt;(*args)
+}
+</code></pre>
+      </div>
+    </div>
+
+    <h3 id="step-2-update-build">2. Cập nhật cấu hình build</h3>
+
+    <p>Bước tiếp theo là cập nhật cấu hình build sao cho dự án của bạn tạo ra file war thay vì jar. Nếu bạn dùng Maven và sử dụng <code>spring-boot-starter-parent</code> (cấu hình plugin <code>maven-war-plugin</code> giúp bạn), tất cả những gì bạn cần làm là chỉnh sửa <code>pom.xml</code> để đổi packaging sang war, như sau:</p>
+
+<pre><code class="language-xml">&lt;packaging&gt;war&lt;/packaging&gt;
+</code></pre>
+
+    <p>Nếu bạn dùng Gradle, bạn cần chỉnh sửa <code>build.gradle</code> để áp dụng plugin war vào dự án, như sau:</p>
+
+<pre><code class="language-gradle">apply plugin: 'war'
+</code></pre>
+
+    <h3 id="step-3-mark-provided">3. Đánh dấu embedded servlet container là <code>provided</code></h3>
+
+    <p>Bước cuối cùng là đảm bảo rằng embedded servlet container không can thiệp vào servlet container nơi file war sẽ được triển khai. Để làm điều đó, bạn cần đánh dấu phụ thuộc embedded servlet container là <code>provided</code>.</p>
+
+    <p>Nếu bạn dùng Maven, ví dụ sau đánh dấu Servlet container (Tomcat trong trường hợp này) là <code>provided</code>:</p>
+
+<pre><code class="language-xml">&lt;dependencies&gt;
+	&lt;!-- ... --&gt;
+	&lt;dependency&gt;
+		&lt;groupId&gt;org.springframework.boot&lt;/groupId&gt;
+		&lt;artifactId&gt;spring-boot-starter-tomcat&lt;/artifactId&gt;
+		&lt;scope&gt;provided&lt;/scope&gt;
+	&lt;/dependency&gt;
+	&lt;!-- ... --&gt;
+&lt;/dependencies&gt;
+</code></pre>
+
+    <p>Nếu bạn dùng Gradle, ví dụ sau đánh dấu Servlet container (Tomcat trong trường hợp này) là <code>provided</code>:</p>
+
+<pre><code class="language-gradle">dependencies {
+	// ...
+	providedRuntime 'org.springframework.boot:spring-boot-starter-tomcat'
+	// ...
+}
+</code></pre>
+
+    <div class="admonition tip">
+      <p class="admonition-title">Mẹo</p>
+      <p><code>providedRuntime</code> được ưu tiên hơn cấu hình <code>compileOnly</code> của Gradle. Trong số các nhược điểm khác, <code>compileOnly</code> không nằm trên test classpath, nên bất kỳ kiểm thử tích hợp dựa trên web nào cũng sẽ thất bại.</p>
+    </div>
+
+    <p>Nếu bạn sử dụng Spring Boot build tool plugins, việc đánh dấu phụ thuộc embedded servlet container là provided sẽ tạo ra một file war thực thi (executable war) với các phụ thuộc provided được đóng gói trong thư mục <code>lib-provided</code>. Điều này có nghĩa là, ngoài việc có thể triển khai lên servlet container, bạn còn có thể chạy ứng dụng bằng cách dùng <code>java -jar</code> trên dòng lệnh.</p>
+
+    <h2 id="convert-existing-application">Chuyển đổi một ứng dụng hiện có sang Spring Boot</h2>
+
+    <p>Để chuyển đổi một ứng dụng Spring không phải web hiện có sang ứng dụng Spring Boot, hãy thay thế đoạn code tạo <code>ApplicationContext</code> bằng các lời gọi tới <code>SpringApplication</code> hoặc <code>SpringApplicationBuilder</code>. Các ứng dụng web Spring MVC nói chung phù hợp để chuyển đổi đầu tiên thành ứng dụng war có thể triển khai và sau đó di chuyển sau đó sang ứng dụng war hoặc jar thực thi. Hãy ghi nhớ phần <a href="https://docs.spring.io/spring-boot/3.5/how-to/deployment/traditional-deployment.html#howto.traditional-deployment.war">Tạo file WAR có thể triển khai</a>.</p>
+
+    <p>Để tạo một war có thể triển khai bằng cách kế thừa <code>SpringBootServletInitializer</code> (ví dụ, trong một lớp tên là <code>Application</code>), và thêm annotation <code>@SpringBootApplication</code> của Spring Boot, hãy dùng đoạn code tương tự như sau:</p>
+
+    <div class="code-tabs">
+      <div class="code-tab" data-lang="Java">
+<pre><code class="language-java">import org.springframework.boot.SpringApplication;
+import org.springframework.boot.autoconfigure.SpringBootApplication;
+import org.springframework.boot.builder.SpringApplicationBuilder;
+import org.springframework.boot.web.servlet.support.SpringBootServletInitializer;
+
+@SpringBootApplication
+public class MyApplication extends SpringBootServletInitializer {
+
+	@Override
+	protected SpringApplicationBuilder configure(SpringApplicationBuilder application) {
+		// Customize the application or call application.sources(...) to add sources
+		// Since our example is itself a @Configuration class (through
+		// @SpringBootApplication)
+		// we actually do not need to override this method.
+		return application;
+	}
+
+}
+</code></pre>
+      </div>
+      <div class="code-tab" data-lang="Kotlin">
+<pre><code class="language-kotlin">import org.springframework.boot.autoconfigure.SpringBootApplication
+import org.springframework.boot.builder.SpringApplicationBuilder
+import org.springframework.boot.runApplication
+import org.springframework.boot.web.servlet.support.SpringBootServletInitializer
+
+@SpringBootApplication
+class MyApplication : SpringBootServletInitializer() {
+
+	override fun configure(application: SpringApplicationBuilder): SpringApplicationBuilder {
+		// Customize the application or call application.sources(...) to add sources
+		// Since our example is itself a @Configuration class (through @SpringBootApplication)
+		// we actually do not need to override this method.
+		return application
+	}
+
+}
+</code></pre>
+      </div>
+    </div>
+
+    <p>Hãy nhớ rằng dù bạn đặt gì vào <code>sources</code> thì đó chỉ là một <code>ApplicationContext</code> Spring và thường thì bất kỳ thứ gì hoạt động ở đó cũng sẽ hoạt động ở đây. Có một số bean bạn có thể loại bỏ sau này và để Spring Boot cung cấp các giá trị mặc định cho chúng, nhưng có thể đưa được một thứ gì đó hoạt động trước.</p>
+
+    <p>Static resources có thể được di chuyển vào <code>/public</code> (hoặc <code>/static</code> hoặc <code>/resources</code> hoặc <code>/META-INF/resources</code>) trong classpath root. Tương tự với <code>messages.properties</code> (mà Spring Boot tự động phát hiện trong classpath root).</p>
+
+    <p>Việc sử dụng nguyên bản <code>DispatcherServlet</code> và Spring Security của Spring không yêu cầu thay đổi gì. Nếu ứng dụng của bạn có các tính năng khác (ví dụ, sử dụng các filter, servlet hoặc service khác), bạn có thể cần thêm một số cấu hình vào ngữ cảnh <code>Application</code>, bằng cách thay thế những phần tử đó từ <code>web.xml</code> như sau:</p>
+
+    <ul>
+      <li>Một <code>@Bean</code> kiểu <code>Servlet</code> hoặc <code>ServletRegistrationBean</code> trong ngữ cảnh sẽ cài đặt bean đó vào container như thể nó là một <code>&lt;servlet/&gt;</code> và <code>&lt;servlet-mapping/&gt;</code> trong <code>web.xml</code>.</li>
+      <li>Một <code>@Bean</code> kiểu <code>Filter</code> hoặc <code>FilterRegistrationBean</code> hoạt động tương tự (như một <code>&lt;filter/&gt;</code> và <code>&lt;filter-mapping/&gt;</code>).</li>
+      <li>Một <code>ApplicationContext</code> trong file XML có thể được thêm vào thông qua annotation <code>@ImportResource</code> trong <code>Application</code>. Hoặc, các trường hợp đơn giản với phần lớn cấu hình bằng annotation đã có thể được tái tạo dưới dạng các định nghĩa <code>@Bean</code>.</li>
+    </ul>
+
+    <p>Khi đã có file war, bạn có thể chạy nó bằng cách dùng <code>SpringBootServletInitializer</code>. Nếu bạn muốn chạy nó như bạn vẫn thường làm, bạn có thể thêm một phương thức <code>main</code> vào <code>Application</code>, như trong ví dụ sau:</p>
+
+    <div class="code-tabs">
+      <div class="code-tab" data-lang="Java">
+<pre><code class="language-java">import org.springframework.boot.Banner;
+import org.springframework.boot.autoconfigure.SpringBootApplication;
+import org.springframework.boot.builder.SpringApplicationBuilder;
+import org.springframework.boot.web.servlet.support.SpringBootServletInitializer;
+
+@SpringBootApplication
+public class MyApplication extends SpringBootServletInitializer {
+
+	@Override
+	protected SpringApplicationBuilder configure(SpringApplicationBuilder builder) {
+		return customizerBuilder(builder);
+	}
+
+	public static void main(String[] args) {
+		customizerBuilder(new SpringApplicationBuilder()).run(args);
+	}
+
+	private static SpringApplicationBuilder customizerBuilder(SpringApplicationBuilder builder) {
+		return builder.sources(MyApplication.class).bannerMode(Banner.Mode.OFF);
+	}
+
+}
+</code></pre>
+      </div>
+      <div class="code-tab" data-lang="Kotlin">
+<pre><code class="language-kotlin">import org.springframework.boot.Banner
+import org.springframework.boot.autoconfigure.SpringBootApplication
+import org.springframework.boot.builder.SpringApplicationBuilder
+import org.springframework.boot.web.servlet.support.SpringBootServletInitializer
+
+@SpringBootApplication
+class MyApplication : SpringBootServletInitializer() {
+
+	override fun configure(builder: SpringApplicationBuilder): SpringApplicationBuilder {
+		return customizerBuilder(builder)
+	}
+
+	companion object {
+
+		@JvmStatic
+		fun main(args: Array&lt;String&gt;) {
+			customizerBuilder(SpringApplicationBuilder()).run(*args)
+		}
+
+		private fun customizerBuilder(builder: SpringApplicationBuilder): SpringApplicationBuilder {
+			return builder.sources(MyApplication::class.java).bannerMode(Banner.Mode.OFF)
+		}
+
+	}
+
+}
+</code></pre>
+      </div>
+    </div>
+
+    <p>Các ứng dụng có thể rơi vào nhiều hơn một loại sau đây:</p>
+
+    <ul>
+      <li>Các ứng dụng Servlet 3.0+ không có <code>web.xml</code>.</li>
+      <li>Các ứng dụng có file <code>web.xml</code>.</li>
+      <li>Các ứng dụng có context hierarchy (phân cấp ngữ cảnh).</li>
+      <li>Các ứng dụng không có context hierarchy.</li>
+    </ul>
+
+    <p>Tất cả những trường hợp này có thể phù hợp để chuyển đổi, nhưng mỗi trường hợp có thể cần các kỹ thuật hơi khác nhau.</p>
+
+    <p>Các ứng dụng Servlet 3.0+ có thể di chuyển khá dễ dàng nếu chúng đã sử dụng các API hỗ trợ Spring Servlet 3.0+. Thông thường, tất cả code từ <code>WebApplicationInitializer</code> hiện có của bạn có thể được chuyển vào <code>SpringBootServletInitializer</code>. Nếu ứng dụng hiện có của bạn có nhiều hơn một <code>ApplicationContext</code> (ví dụ, nếu nó dùng <code>AbstractDispatcherServletInitializer</code>) thì bạn có thể gộp tất cả các nguồn ngữ cảnh của mình vào một <code>SpringApplication</code>. Vấn đề chính bạn có thể gặp phải là nếu việc gộp không hoạt động và bạn cần duy trì context hierarchy. Xem mục <a href="https://docs.spring.io/spring-boot/3.5/how-to/application.html#howto.application.context-hierarchy">các nhập điểm về việc xây dựng context hierarchy</a> để biết các ví dụ. Một module web hiện có chứa các bean web có thể cần phải được chia nhỏ và đưa vào trong context con, nhưng vẫn có thể được kết hợp với context cha.</p>
+
+    <p>Các ứng dụng web không phải Spring có thể được chuyển đổi sang ứng dụng Spring Boot, nhưng việc chuyển đổi không phải lúc nào cũng đơn giản như được mô tả ở đây. Trong trường hợp đó, có lẽ tốt hơn là thêm Spring Boot vào ứng dụng đó. Stack Overflow là một nơi tuyệt vời để đặt câu hỏi. Nếu bạn gặp vấn đề, hãy thử <a href="https://stackoverflow.com/questions/tagged/spring-boot">đặt câu hỏi với tag <code>spring-boot</code></a>.</p>
+
+    <h2 id="deploying-war-to-weblogic">Triển khai WAR lên WebLogic</h2>
+
+    <p>Để triển khai ứng dụng Spring Boot lên WebLogic, bạn phải đảm bảo rằng servlet initializer của mình <strong>trực tiếp</strong> implement <code>WebApplicationInitializer</code> (ngay cả khi bạn kế thừa từ một lớp cơ sở đã implement nó).</p>
+
+    <p>Một initializer điển hình cho WebLogic phải trông giống như ví dụ sau:</p>
+
+    <div class="code-tabs">
+      <div class="code-tab" data-lang="Java">
+<pre><code class="language-java">import org.springframework.boot.autoconfigure.SpringBootApplication;
+import org.springframework.boot.web.servlet.support.SpringBootServletInitializer;
+import org.springframework.web.WebApplicationInitializer;
+
+@SpringBootApplication
+public class MyApplication extends SpringBootServletInitializer implements WebApplicationInitializer {
+
+}
+</code></pre>
+      </div>
+      <div class="code-tab" data-lang="Kotlin">
+<pre><code class="language-kotlin">import org.springframework.boot.autoconfigure.SpringBootApplication
+import org.springframework.boot.web.servlet.support.SpringBootServletInitializer
+import org.springframework.web.WebApplicationInitializer
+
+@SpringBootApplication
+class MyApplication : SpringBootServletInitializer(), WebApplicationInitializer
+</code></pre>
+      </div>
+    </div>
+
+    <p>Nếu bạn dùng Logback, bạn cũng cần báo cho WebLogic ưu tiên phiên bản đã được đóng gói thay vì phiên bản đã được cài đặt sẵn cùng với máy chủ. Bạn có thể làm điều đó bằng cách thêm một file <code>WEB-INF/weblogic.xml</code> với nội dung sau:</p>
+
+<pre><code class="language-xml">&lt;?xml version="1.0" encoding="UTF-8"?&gt;
+&lt;wls:weblogic-web-app
+	xmlns:wls="http://xmlns.oracle.com/weblogic/weblogic-web-app"
+	xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+	xsi:schemaLocation="http://java.sun.com/xml/ns/javaee
+		https://java.sun.com/xml/ns/javaee/ejb-jar_3_0.xsd
+		http://xmlns.oracle.com/weblogic/weblogic-web-app
+		https://xmlns.oracle.com/weblogic/weblogic-web-app/1.4/weblogic-web-app.xsd"&gt;
+	&lt;wls:container-descriptor&gt;
+		&lt;wls:prefer-application-packages&gt;
+			&lt;wls:package-name&gt;org.slf4j&lt;/wls:package-name&gt;
+		&lt;/wls:prefer-application-packages&gt;
+	&lt;/wls:container-descriptor&gt;
+&lt;/wls:weblogic-web-app&gt;
+</code></pre>
+
+    <nav id="page-nav" class="page-nav" aria-label="Điều hướng trang"></nav>
+  </main>
+</div>
+
+<footer id="site-footer" class="site-footer"></footer>
+
+</body>
+</html>

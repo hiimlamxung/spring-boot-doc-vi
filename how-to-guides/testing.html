@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Testing - Spring Boot 3.5.14 (Tiếng Việt)</title>
+<meta name="description" content="Bản dịch tiếng Việt của tài liệu Spring Boot 3.5.14 - How-to: Testing">
+<link rel="stylesheet" href="../styles.css">
+<script src="../nav.js" defer></script>
+<script src="../app.js" defer></script>
+</head>
+<body data-page="how-to-guides/testing.html">
+
+<header id="site-header" class="site-header"></header>
+
+<div class="layout">
+  <aside id="sidebar" class="sidebar" aria-label="Mục lục"></aside>
+
+  <main class="main">
+    <h1>Testing</h1>
+
+    <p>Spring Boot bao gồm một số tiện ích kiểm thử (testing utilities) và các lớp hỗ trợ, cùng với một starter chuyên dụng cung cấp các dependency kiểm thử phổ biến. Phần này trả lời các câu hỏi thường gặp về việc kiểm thử (testing).</p>
+
+    <h2 id="testing-with-spring-security">Kiểm thử với Spring Security</h2>
+    <p>Spring Security cung cấp khả năng hỗ trợ chạy các bài kiểm thử với tư cách một người dùng (user) cụ thể. Ví dụ, bài kiểm thử trong đoạn mã dưới đây sẽ chạy với một user đã xác thực có vai trò (role) <code>ADMIN</code>.</p>
+
+    <div class="code-block-wrapper"><div class="code-tabs"><button class="code-tab active">Java</button><button class="code-tab">Kotlin</button></div><div class="code-tab-content active"><pre><code>import org.junit.jupiter.api.Test;
+
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
+import org.springframework.security.test.context.support.WithMockUser;
+import org.springframework.test.web.servlet.assertj.MockMvcTester;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+@WebMvcTest(UserController.class)
+class MySecurityTests {
+
+	@Autowired
+	private MockMvcTester mvc;
+
+	@Test
+	@WithMockUser(roles = "ADMIN")
+	void requestProtectedUrlWithUser() {
+		assertThat(this.mvc.get().uri("/")).doesNotHaveFailed();
+	}
+
+}</code></pre></div><div class="code-tab-content"><pre><code>import org.assertj.core.api.Assertions.assertThat
+import org.junit.jupiter.api.Test
+import org.springframework.beans.factory.annotation.Autowired
+import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest
+import org.springframework.security.test.context.support.WithMockUser
+import org.springframework.test.web.servlet.assertj.MockMvcTester
+
+@WebMvcTest(UserController::class)
+class MySecurityTests(@Autowired val mvc: MockMvcTester) {
+
+	@Test
+	@WithMockUser(roles = ["ADMIN"])
+	fun requestProtectedUrlWithUser() {
+		assertThat(mvc.get().uri("/"))
+				.doesNotHaveFailed()
+	}
+
+}</code></pre></div></div>
+
+    <p>Spring Security cung cấp khả năng tích hợp toàn diện với Spring MVC Test, và điều này cũng có thể được sử dụng khi kiểm thử các controller bằng slice <a href="https://docs.spring.io/spring-boot/3.5.14/api/java/org/springframework/boot/test/autoconfigure/web/servlet/WebMvcTest.html"><code>@WebMvcTest</code></a> và <a href="https://docs.spring.io/spring-framework/docs/6.2.x/javadoc-api/org/springframework/test/web/servlet/MockMvc.html"><code>MockMvc</code></a>.</p>
+
+    <p>Để biết thêm chi tiết về khả năng hỗ trợ kiểm thử của Spring Security, hãy xem <a href="https://docs.spring.io/spring-security/reference/6.5/servlet/test/index.html">tài liệu tham khảo</a> của Spring Security.</p>
+
+    <h2 id="structure-configuration-classes-for-slice-tests">Cấu trúc các lớp <code>@Configuration</code> để được đưa vào trong các Slice Test</h2>
+    <p>Slice test hoạt động bằng cách giới hạn việc quét component (component scanning) của Spring Framework xuống một tập hợp các component giới hạn dựa trên kiểu của chúng. Đối với bất kỳ bean nào không được tạo ra thông qua component scanning, ví dụ như các bean được tạo ra bằng annotation <a href="https://docs.spring.io/spring-framework/docs/6.2.x/javadoc-api/org/springframework/context/annotation/Bean.html"><code>@Bean</code></a>, slice test sẽ không thể đưa chúng vào (include) hoặc loại bỏ chúng (exclude) khỏi application context. Hãy xem ví dụ sau:</p>
+
+    <pre><code>import com.zaxxer.hikari.HikariDataSource;
+
+import org.springframework.boot.context.properties.ConfigurationProperties;
+import org.springframework.boot.jdbc.DataSourceBuilder;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Configuration;
+import org.springframework.security.config.annotation.web.builders.HttpSecurity;
+import org.springframework.security.web.SecurityFilterChain;
+
+@Configuration(proxyBeanMethods = false)
+public class MyConfiguration {
+
+	@Bean
+	public SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
+		http.authorizeHttpRequests((requests) -&gt; requests.anyRequest().authenticated());
+		return http.build();
+	}
+
+	@Bean
+	@ConfigurationProperties("app.datasource.second")
+	public HikariDataSource secondDataSource() {
+		return DataSourceBuilder.create().type(HikariDataSource.class).build();
+	}
+
+}</code></pre>
+
+    <p>Với một <a href="https://docs.spring.io/spring-boot/3.5.14/api/java/org/springframework/boot/test/autoconfigure/web/servlet/WebMvcTest.html"><code>@WebMvcTest</code></a> cho một ứng dụng có lớp <a href="https://docs.spring.io/spring-framework/docs/6.2.x/javadoc-api/org/springframework/context/annotation/Configuration.html"><code>@Configuration</code></a> ở trên, bạn có thể kỳ vọng có bean <a href="https://docs.spring.io/spring-security/site/docs/6.5.x/api/org/springframework/security/web/SecurityFilterChain.html"><code>SecurityFilterChain</code></a> trong application context để bạn có thể kiểm thử xem các endpoint của controller đã được bảo vệ đúng cách hay chưa. Tuy nhiên, <code>MyConfiguration</code> không được bộ lọc component scanning của <code>@WebMvcTest</code> nhặt lên (picked up) vì nó không khớp với bất kỳ kiểu nào được chỉ định bởi bộ lọc đó. Bạn có thể đưa cấu hình vào (include) một cách tường minh bằng cách annotate lớp test với <code>@Import(MyConfiguration.class)</code>. Việc này sẽ nạp tất cả các bean trong <code>MyConfiguration</code>, bao gồm cả bean <a href="https://javadoc.io/doc/com.zaxxer/HikariCP/6.3.3/com.zaxxer.hikari/com/zaxxer/hikari/HikariDataSource.html"><code>HikariDataSource</code></a> vốn không cần thiết khi kiểm thử tầng web. Việc tách lớp cấu hình thành hai sẽ cho phép import chỉ riêng cấu hình bảo mật.</p>
+
+    <pre><code>import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Configuration;
+import org.springframework.security.config.annotation.web.builders.HttpSecurity;
+import org.springframework.security.web.SecurityFilterChain;
+
+@Configuration(proxyBeanMethods = false)
+public class MySecurityConfiguration {
+
+	@Bean
+	public SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
+		http.authorizeHttpRequests((requests) -&gt; requests.anyRequest().authenticated());
+		return http.build();
+	}
+
+}</code></pre>
+
+    <pre><code>import com.zaxxer.hikari.HikariDataSource;
+
+import org.springframework.boot.context.properties.ConfigurationProperties;
+import org.springframework.boot.jdbc.DataSourceBuilder;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Configuration;
+
+@Configuration(proxyBeanMethods = false)
+public class MyDatasourceConfiguration {
+
+	@Bean
+	@ConfigurationProperties("app.datasource.second")
+	public HikariDataSource secondDataSource() {
+		return DataSourceBuilder.create().type(HikariDataSource.class).build();
+	}
+
+}</code></pre>
+
+    <p>Việc có một lớp cấu hình duy nhất có thể không hiệu quả khi các bean thuộc một miền (domain) nhất định cần được đưa vào trong slice test. Thay vào đó, việc cấu trúc cấu hình của ứng dụng thành nhiều lớp chi tiết (granular) với các bean cho một miền cụ thể có thể cho phép import chúng chỉ cho các slice test cụ thể.</p>
+
+    <h2 id="testcontainers-api-downgrade">Hạ cấp (Downgrade) phiên bản Docker API của Testcontainers</h2>
+    <p>Các phiên bản gần đây của Docker Desktop không hỗ trợ phiên bản API mặc định được sử dụng bởi dependency Testcontainers do Spring Boot quản lý. Để giúp ngăn ngừa các vấn đề, Spring Boot đi kèm với các tệp <code>docker-java.properties</code> trong các jar <code>spring-boot-testcontainers</code> và <code>spring-boot-test</code> để nâng cấp phiên bản API mà Testcontainers sử dụng.</p>
+
+    <p>Nếu bạn không muốn phiên bản API bị thay đổi, bạn nên thêm một tệp <code>docker-java.properties</code> vào classpath của project của riêng bạn. Một tệp rỗng sẽ khôi phục lại hành vi mặc định, hoặc bạn có thể đặt property <code>api.version</code> thành bất kỳ giá trị nào bạn muốn.</p>
+
+    <nav id="page-nav" class="page-nav" aria-label="Điều hướng trang"></nav>
+  </main>
+</div>
+
+<footer id="site-footer" class="site-footer"></footer>
+
+</body>
+</html>

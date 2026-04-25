@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Hot Swapping - Spring Boot 3.5.14 (Tiếng Việt)</title>
+<meta name="description" content="Bản dịch tiếng Việt của tài liệu Spring Boot 3.5.14 - How-to: Hot Swapping">
+<link rel="stylesheet" href="../styles.css">
+<script src="../nav.js" defer></script>
+<script src="../app.js" defer></script>
+</head>
+<body data-page="how-to-guides/hotswapping.html">
+
+<header id="site-header" class="site-header"></header>
+
+<div class="layout">
+  <aside id="sidebar" class="sidebar" aria-label="Mục lục"></aside>
+
+  <main class="main">
+    <h1>Hot Swapping</h1>
+
+    <p>Spring Boot hỗ trợ hot swapping. Phần này trả lời các câu hỏi về cách thức hoạt động của nó.</p>
+
+    <h2 id="reload-static-content">Tải lại nội dung tĩnh (Reload Static Content)</h2>
+    <p>Có nhiều tùy chọn để hot reload. Cách tiếp cận được khuyến nghị là sử dụng <a href="https://docs.spring.io/spring-boot/3.5/reference/using/devtools.html"><code>spring-boot-devtools</code></a>, vì nó cung cấp các tính năng bổ sung trong thời gian phát triển, chẳng hạn như hỗ trợ khởi động lại ứng dụng nhanh chóng và LiveReload, cũng như các cấu hình hợp lý cho thời gian phát triển (chẳng hạn như template caching). DevTools hoạt động bằng cách giám sát classpath để phát hiện các thay đổi. Điều này có nghĩa là các thay đổi đối với tài nguyên tĩnh phải được "build" để thay đổi có hiệu lực. Theo mặc định, điều này diễn ra tự động trong Eclipse khi bạn lưu các thay đổi của mình. Trong IntelliJ IDEA, lệnh Make Project sẽ kích hoạt quá trình build cần thiết. Do <a href="https://docs.spring.io/spring-boot/3.5/reference/using/devtools.html#using.devtools.restart.excluding-resources">các loại trừ khởi động lại mặc định</a>, các thay đổi đối với tài nguyên tĩnh không kích hoạt khởi động lại ứng dụng của bạn. Tuy nhiên, chúng vẫn kích hoạt một live reload.</p>
+
+    <p>Một cách khác là chạy ứng dụng trong IDE (đặc biệt là khi bật chế độ debug) — đây là một cách tốt để phát triển (tất cả các IDE hiện đại đều cho phép tải lại tài nguyên tĩnh và thường cũng cho phép hot-swapping các thay đổi của Java class).</p>
+
+    <p>Cuối cùng, các <a href="https://docs.spring.io/spring-boot/3.5/build-tool-plugin/index.html">plugin Maven và Gradle</a> có thể được cấu hình (xem property <code>addResources</code>) để hỗ trợ chạy từ command line với khả năng tải lại các tệp tĩnh trực tiếp từ mã nguồn. Bạn có thể sử dụng cách này cùng với một quy trình biên dịch css/js bên ngoài nếu bạn đang viết mã đó bằng các công cụ cấp cao hơn.</p>
+
+    <h2 id="reload-templates">Tải lại Template mà không khởi động lại Container</h2>
+    <p>Hầu hết các công nghệ tạo template được Spring Boot hỗ trợ đều có một tùy chọn cấu hình để tắt caching (sẽ được mô tả ở phần sau của tài liệu này). Nếu bạn sử dụng module <code>spring-boot-devtools</code>, các property này sẽ được <a href="https://docs.spring.io/spring-boot/3.5/reference/using/devtools.html#using.devtools.property-defaults">tự động cấu hình</a> cho bạn trong thời gian phát triển.</p>
+
+    <h3 id="reload-templates-thymeleaf">Thymeleaf Templates</h3>
+    <p>Nếu bạn sử dụng Thymeleaf, hãy đặt <code>spring.thymeleaf.cache</code> thành <code>false</code>. Xem <a href="https://github.com/spring-projects/spring-boot/tree/v3.5.14/spring-boot-project/spring-boot-autoconfigure/src/main/java/org/springframework/boot/autoconfigure/thymeleaf/ThymeleafAutoConfiguration.java"><code>ThymeleafAutoConfiguration</code></a> để biết các tùy chọn tùy biến Thymeleaf khác.</p>
+
+    <h3 id="reload-templates-freemarker">FreeMarker Templates</h3>
+    <p>Nếu bạn sử dụng FreeMarker, hãy đặt <code>spring.freemarker.cache</code> thành <code>false</code>. Xem <a href="https://github.com/spring-projects/spring-boot/tree/v3.5.14/spring-boot-project/spring-boot-autoconfigure/src/main/java/org/springframework/boot/autoconfigure/freemarker/FreeMarkerAutoConfiguration.java"><code>FreeMarkerAutoConfiguration</code></a> để biết các tùy chọn tùy biến FreeMarker khác.</p>
+
+    <div class="admonition note">
+      <p><strong>Ghi chú:</strong> Template caching của FreeMarker không được hỗ trợ với WebFlux.</p>
+    </div>
+
+    <h3 id="reload-templates-groovy">Groovy Templates</h3>
+    <p>Nếu bạn sử dụng Groovy templates, hãy đặt <code>spring.groovy.template.cache</code> thành <code>false</code>. Xem <a href="https://github.com/spring-projects/spring-boot/tree/v3.5.14/spring-boot-project/spring-boot-autoconfigure/src/main/java/org/springframework/boot/autoconfigure/groovy/template/GroovyTemplateAutoConfiguration.java"><code>GroovyTemplateAutoConfiguration</code></a> để biết các tùy chọn tùy biến Groovy khác.</p>
+
+    <h2 id="fast-application-restarts">Khởi động lại ứng dụng nhanh (Fast Application Restarts)</h2>
+    <p>Module <code>spring-boot-devtools</code> bao gồm hỗ trợ tự động khởi động lại ứng dụng. Mặc dù không nhanh bằng các công nghệ như <a href="https://www.jrebel.com/products/jrebel">JRebel</a>, nhưng nó thường nhanh hơn đáng kể so với một "cold start". Bạn có lẽ nên thử nó trước khi tìm hiểu một số tùy chọn reload phức tạp hơn được thảo luận ở phần sau của tài liệu này.</p>
+
+    <p>Để biết thêm chi tiết, hãy xem phần <a href="https://docs.spring.io/spring-boot/3.5/reference/using/devtools.html">Developer Tools</a>.</p>
+
+    <h2 id="reload-java-classes">Tải lại Java Class mà không khởi động lại Container</h2>
+    <p>Nhiều IDE hiện đại (Eclipse, IDEA, và các IDE khác) hỗ trợ hot swapping bytecode. Do đó, nếu bạn thực hiện một thay đổi mà không ảnh hưởng đến chữ ký (signature) của class hoặc method, thì class đó sẽ được tải lại một cách sạch sẽ mà không có tác dụng phụ nào.</p>
+
+    <nav id="page-nav" class="page-nav" aria-label="Điều hướng trang"></nav>
+  </main>
+</div>
+
+<footer id="site-footer" class="site-footer"></footer>
+
+</body>
+</html>

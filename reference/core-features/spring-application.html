@@ -1,0 +1,1155 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SpringApplication - Spring Boot 3.5.14 (Tiếng Việt)</title>
+<meta name="description" content="Bản dịch tiếng Việt của tài liệu Spring Boot 3.5.14 - SpringApplication">
+<link rel="stylesheet" href="../../styles.css">
+<script src="../../nav.js" defer></script>
+<script src="../../app.js" defer></script>
+</head>
+<body data-page="reference/core-features/spring-application.html">
+
+<header id="site-header" class="site-header"></header>
+
+<div class="layout">
+  <aside id="sidebar" class="sidebar" aria-label="Mục lục"></aside>
+
+  <main class="main">
+    <h1>SpringApplication</h1>
+
+    <p>
+      Lớp <a href="https://docs.spring.io/spring-boot/3.5.14/api/java/org/springframework/boot/SpringApplication.html" target="_blank" rel="noopener"><code>SpringApplication</code></a>
+      cung cấp một cách thuận tiện để khởi động (<em>bootstrap</em>) một ứng dụng Spring được khởi chạy từ phương thức <code>main()</code>.
+      Trong nhiều tình huống, bạn có thể uỷ thác cho phương thức tĩnh
+      <a href="https://docs.spring.io/spring-boot/3.5.14/api/java/org/springframework/boot/SpringApplication.html#run(java.lang.Class,java.lang.String...)" target="_blank" rel="noopener"><code>SpringApplication.run(Class, String...)</code></a>,
+      như được minh hoạ trong ví dụ sau:
+    </p>
+
+    <div class="code-block-wrapper">
+      <div class="code-tabs"><button class="code-tab active">Java</button><button class="code-tab">Kotlin</button></div>
+      <div class="code-tab-content active"><pre><code>import org.springframework.boot.SpringApplication;
+import org.springframework.boot.autoconfigure.SpringBootApplication;
+
+@SpringBootApplication
+public class MyApplication {
+
+	public static void main(String[] args) {
+		SpringApplication.run(MyApplication.class, args);
+	}
+
+}</code></pre></div>
+      <div class="code-tab-content"><pre><code>import org.springframework.boot.autoconfigure.SpringBootApplication
+import org.springframework.boot.runApplication
+
+
+@SpringBootApplication
+class MyApplication
+
+fun main(args: Array&lt;String&gt;) {
+	runApplication&lt;MyApplication&gt;(*args)
+}</code></pre></div>
+    </div>
+
+    <p>Khi ứng dụng của bạn khởi động, bạn sẽ thấy kết quả tương tự như sau:</p>
+
+    <pre><code>  .   ____          _            __ _ _
+ /\\ / ___'_ __ _ _(_)_ __  __ _ \ \ \ \
+( ( )\___ | '_ | '_| | '_ \/ _` | \ \ \ \
+ \\/  ___)| |_)| | | | | || (_| |  ) ) ) )
+  '  |____| .__|_| |_|_| |_\__, | / / / /
+ =========|_|==============|___/=/_/_/_/
+
+ :: Spring Boot ::               (v3.5.14)
+
+2026-04-23T13:59:43.797Z  INFO 142209 --- [           main] o.s.b.d.f.logexample.MyApplication       : Starting MyApplication using Java 17.0.19 with PID 142209 (/opt/apps/myapp.jar started by myuser in /opt/apps/)
+2026-04-23T13:59:43.813Z  INFO 142209 --- [           main] o.s.b.d.f.logexample.MyApplication       : No active profile set, falling back to 1 default profile: "default"
+2026-04-23T13:59:46.941Z  INFO 142209 --- [           main] o.s.b.w.embedded.tomcat.TomcatWebServer  : Tomcat initialized with port 8080 (http)
+2026-04-23T13:59:46.980Z  INFO 142209 --- [           main] o.apache.catalina.core.StandardService   : Starting service [Tomcat]
+2026-04-23T13:59:46.981Z  INFO 142209 --- [           main] o.apache.catalina.core.StandardEngine    : Starting Servlet engine: [Apache Tomcat/10.1.54]
+2026-04-23T13:59:47.069Z  INFO 142209 --- [           main] o.a.c.c.C.[Tomcat].[localhost].[/]       : Initializing Spring embedded WebApplicationContext
+2026-04-23T13:59:47.071Z  INFO 142209 --- [           main] w.s.c.ServletWebServerApplicationContext : Root WebApplicationContext: initialization completed in 3017 ms
+2026-04-23T13:59:48.486Z  INFO 142209 --- [           main] o.s.b.w.embedded.tomcat.TomcatWebServer  : Tomcat started on port 8080 (http) with context path '/'
+2026-04-23T13:59:48.518Z  INFO 142209 --- [           main] o.s.b.d.f.logexample.MyApplication       : Started MyApplication in 6.094 seconds (process running for 6.947)
+2026-04-23T13:59:48.537Z  INFO 142209 --- [ionShutdownHook] o.s.b.w.e.tomcat.GracefulShutdown        : Commencing graceful shutdown. Waiting for active requests to complete
+2026-04-23T13:59:48.554Z  INFO 142209 --- [tomcat-shutdown] o.s.b.w.e.tomcat.GracefulShutdown        : Graceful shutdown complete</code></pre>
+
+    <p>
+      Mặc định, các thông điệp log mức <code>INFO</code> được hiển thị, bao gồm một số chi tiết khởi động liên quan,
+      chẳng hạn như user đã khởi chạy ứng dụng. Nếu bạn cần một mức log khác <code>INFO</code>, bạn có thể đặt nó như
+      được mô tả trong <a href="logging.html#features.logging.log-levels">Log Levels</a>. Phiên bản ứng dụng được xác
+      định từ <em>implementation version</em> trong package của lớp ứng dụng chính. Việc ghi log thông tin khởi động
+      có thể được tắt bằng cách đặt <code>spring.main.log-startup-info</code> thành <code>false</code>. Điều này cũng
+      sẽ tắt việc ghi log các <em>active profile</em> của ứng dụng.
+    </p>
+
+    <div class="admonition tip">
+      <div class="admonition-title">MẸO</div>
+      <p>
+        Để thêm log bổ sung trong quá trình khởi động, bạn có thể override
+        <code>logStartupInfo(boolean)</code> trong một lớp con của
+        <a href="https://docs.spring.io/spring-boot/3.5.14/api/java/org/springframework/boot/SpringApplication.html" target="_blank" rel="noopener"><code>SpringApplication</code></a>.
+      </p>
+    </div>
+
+    <hr>
+
+    <h2 id="startup-failure">Startup Failure (Lỗi khởi động)</h2>
+
+    <p>
+      Nếu ứng dụng của bạn không khởi động được, các bean
+      <a href="https://docs.spring.io/spring-boot/3.5.14/api/java/org/springframework/boot/diagnostics/FailureAnalyzer.html" target="_blank" rel="noopener"><code>FailureAnalyzer</code></a>
+      đã được đăng ký sẽ có cơ hội cung cấp một thông điệp lỗi chuyên biệt cùng một hành động cụ thể để khắc phục
+      vấn đề. Ví dụ, nếu bạn khởi động một ứng dụng web ở port <code>8080</code> và port đó đã được sử dụng, bạn sẽ
+      thấy thông điệp tương tự như sau:
+    </p>
+
+    <pre><code>***************************
+APPLICATION FAILED TO START
+***************************
+
+Description:
+
+Embedded servlet container failed to start. Port 8080 was already in use.
+
+Action:
+
+Identify and stop the process that is listening on port 8080 or configure this application to listen on another port.</code></pre>
+
+    <p>
+      Spring Boot cung cấp nhiều hiện thực
+      <a href="https://docs.spring.io/spring-boot/3.5.14/api/java/org/springframework/boot/diagnostics/FailureAnalyzer.html" target="_blank" rel="noopener"><code>FailureAnalyzer</code></a>,
+      và bạn có thể <a href="https://docs.spring.io/spring-boot/3.5/how-to/application.html#howto.application.failure-analyzer" target="_blank" rel="noopener">tự thêm của riêng mình</a>.
+    </p>
+
+    <p>
+      Nếu không có <em>failure analyzer</em> nào có thể xử lý được exception, bạn vẫn có thể hiển thị báo cáo điều
+      kiện đầy đủ (<em>conditions report</em>) để hiểu rõ hơn điều gì đã xảy ra. Để làm vậy, bạn cần
+      <a href="external-config.html">bật thuộc tính <code>debug</code></a> hoặc
+      <a href="logging.html#features.logging.log-levels">bật log mức <code>DEBUG</code></a> cho
+      <a href="https://docs.spring.io/spring-boot/3.5.14/api/java/org/springframework/boot/autoconfigure/logging/ConditionEvaluationReportLoggingListener.html" target="_blank" rel="noopener"><code>ConditionEvaluationReportLoggingListener</code></a>.
+    </p>
+
+    <p>
+      Ví dụ, nếu bạn đang chạy ứng dụng bằng <code>java -jar</code>, bạn có thể bật thuộc tính <code>debug</code>
+      như sau:
+    </p>
+
+    <pre><code>$ java -jar myproject-0.0.1-SNAPSHOT.jar --debug</code></pre>
+
+    <hr>
+
+    <h2 id="lazy-initialization">Lazy Initialization (Khởi tạo trễ)</h2>
+
+    <p>
+      <a href="https://docs.spring.io/spring-boot/3.5.14/api/java/org/springframework/boot/SpringApplication.html" target="_blank" rel="noopener"><code>SpringApplication</code></a>
+      cho phép một ứng dụng được khởi tạo theo kiểu <em>lazy</em> (trễ). Khi <em>lazy initialization</em> được bật,
+      các bean được tạo khi cần thay vì trong quá trình khởi động ứng dụng. Kết quả là, việc bật khởi tạo trễ có
+      thể giảm thời gian khởi động ứng dụng. Trong một ứng dụng web, bật khởi tạo trễ sẽ khiến nhiều bean liên quan
+      đến web không được khởi tạo cho đến khi nhận được một HTTP request.
+    </p>
+
+    <p>
+      Một nhược điểm của khởi tạo trễ là nó có thể trì hoãn việc phát hiện một vấn đề trong ứng dụng. Nếu một bean
+      bị cấu hình sai được khởi tạo trễ, lỗi sẽ không còn xảy ra trong lúc khởi động và vấn đề sẽ chỉ lộ ra khi bean
+      được khởi tạo. Cũng cần thận trọng để đảm bảo JVM có đủ bộ nhớ chứa toàn bộ bean của ứng dụng chứ không chỉ
+      những bean được khởi tạo trong lúc khởi động. Vì những lý do này, khởi tạo trễ không được bật mặc định và
+      khuyến nghị nên tinh chỉnh kích thước heap của JVM trước khi bật khởi tạo trễ.
+    </p>
+
+    <p>
+      Khởi tạo trễ có thể được bật theo cách lập trình bằng phương thức <code>lazyInitialization</code> trên
+      <a href="https://docs.spring.io/spring-boot/3.5.14/api/java/org/springframework/boot/builder/SpringApplicationBuilder.html" target="_blank" rel="noopener"><code>SpringApplicationBuilder</code></a>
+      hoặc phương thức <code>setLazyInitialization</code> trên
+      <a href="https://docs.spring.io/spring-boot/3.5.14/api/java/org/springframework/boot/SpringApplication.html" target="_blank" rel="noopener"><code>SpringApplication</code></a>.
+      Một cách khác là bật bằng thuộc tính <code>spring.main.lazy-initialization</code> như ví dụ dưới đây:
+    </p>
+
+    <div class="code-block-wrapper">
+      <div class="code-tabs"><button class="code-tab active">Properties</button><button class="code-tab">YAML</button></div>
+      <div class="code-tab-content active"><pre><code>spring.main.lazy-initialization=true</code></pre></div>
+      <div class="code-tab-content"><pre><code>spring:
+  main:
+    lazy-initialization: true</code></pre></div>
+    </div>
+
+    <div class="admonition tip">
+      <div class="admonition-title">MẸO</div>
+      <p>
+        Nếu bạn muốn vô hiệu hoá khởi tạo trễ cho một số bean nhất định trong khi vẫn dùng khởi tạo trễ cho phần
+        còn lại của ứng dụng, bạn có thể đặt rõ thuộc tính <code>lazy</code> của chúng thành <code>false</code> bằng
+        annotation <code>@Lazy(false)</code>.
+      </p>
+    </div>
+
+    <hr>
+
+    <h2 id="customizing-the-banner">Customizing the Banner (Tuỳ biến banner)</h2>
+
+    <p>
+      Banner được in khi khởi động có thể được thay đổi bằng cách thêm một file <code>banner.txt</code> vào classpath
+      hoặc bằng cách đặt thuộc tính <code>spring.banner.location</code> trỏ tới vị trí của file đó. Nếu file có
+      encoding khác UTF-8, bạn có thể đặt <code>spring.banner.charset</code>.
+    </p>
+
+    <p>
+      Bên trong file <code>banner.txt</code>, bạn có thể dùng bất kỳ key nào có sẵn trong
+      <a href="https://docs.spring.io/spring-framework/docs/6.2.x/javadoc-api/org/springframework/core/env/Environment.html" target="_blank" rel="noopener"><code>Environment</code></a>
+      cũng như bất kỳ placeholder nào sau đây:
+    </p>
+
+    <p><strong>Bảng 1. Các biến banner</strong></p>
+    <table>
+      <thead>
+        <tr><th>Biến</th><th>Mô tả</th></tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><code>${application.version}</code></td>
+          <td>Phiên bản ứng dụng của bạn, được khai báo trong <code>MANIFEST.MF</code>. Ví dụ, <code>Implementation-Version: 1.0</code> được in là <code>1.0</code>.</td>
+        </tr>
+        <tr>
+          <td><code>${application.formatted-version}</code></td>
+          <td>Phiên bản ứng dụng được khai báo trong <code>MANIFEST.MF</code> và đã được định dạng để hiển thị (đặt trong dấu ngoặc đơn và có tiền tố <code>v</code>). Ví dụ <code>(v1.0)</code>.</td>
+        </tr>
+        <tr>
+          <td><code>${spring-boot.version}</code></td>
+          <td>Phiên bản Spring Boot bạn đang sử dụng. Ví dụ <code>3.5.14</code>.</td>
+        </tr>
+        <tr>
+          <td><code>${spring-boot.formatted-version}</code></td>
+          <td>Phiên bản Spring Boot bạn đang sử dụng, đã được định dạng để hiển thị (đặt trong dấu ngoặc đơn và có tiền tố <code>v</code>). Ví dụ <code>(v3.5.14)</code>.</td>
+        </tr>
+        <tr>
+          <td><code>${Ansi.NAME}</code> (hoặc <code>${AnsiColor.NAME}</code>, <code>${AnsiBackground.NAME}</code>, <code>${AnsiStyle.NAME}</code>)</td>
+          <td>Trong đó <code>NAME</code> là tên của một <em>ANSI escape code</em>. Xem <a href="https://docs.spring.io/spring-boot/3.5.14/api/java/org/springframework/boot/ansi/AnsiPropertySource.html" target="_blank" rel="noopener"><code>AnsiPropertySource</code></a> để biết chi tiết.</td>
+        </tr>
+        <tr>
+          <td><code>${application.title}</code></td>
+          <td>Tiêu đề ứng dụng của bạn, được khai báo trong <code>MANIFEST.MF</code>. Ví dụ <code>Implementation-Title: MyApp</code> được in là <code>MyApp</code>.</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <div class="admonition tip">
+      <div class="admonition-title">MẸO</div>
+      <p>
+        Phương thức <code>SpringApplication.setBanner(…)</code> có thể được dùng nếu bạn muốn sinh banner theo cách
+        lập trình. Hãy dùng interface
+        <a href="https://docs.spring.io/spring-boot/3.5.14/api/java/org/springframework/boot/Banner.html" target="_blank" rel="noopener"><code>Banner</code></a>
+        và hiện thực phương thức <code>printBanner()</code> của riêng bạn.
+      </p>
+    </div>
+
+    <p>
+      Bạn cũng có thể dùng thuộc tính <code>spring.main.banner-mode</code> để xác định banner sẽ được in ra
+      <a href="https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/System.html#out" target="_blank" rel="noopener"><code>System.out</code></a>
+      (<code>console</code>), gửi tới logger đã cấu hình (<code>log</code>), hay không in ra gì cả (<code>off</code>).
+    </p>
+
+    <p>
+      Banner đã in được đăng ký dưới dạng một <em>singleton bean</em> với tên: <code>springBootBanner</code>.
+    </p>
+
+    <div class="admonition note">
+      <div class="admonition-title">LƯU Ý</div>
+      <p>
+        Các thuộc tính <code>application.title</code>, <code>application.version</code>, và
+        <code>application.formatted-version</code> chỉ có sẵn nếu bạn dùng <code>java -jar</code> hoặc
+        <code>java -cp</code> với các <em>launcher</em> của Spring Boot. Các giá trị sẽ không được phân giải nếu
+        bạn đang chạy một jar đã được giải nén và khởi chạy bằng <code>java -cp &lt;classpath&gt; &lt;mainclass&gt;</code>
+        hoặc chạy ứng dụng dưới dạng <em>native image</em>.
+      </p>
+      <p>
+        Để dùng các thuộc tính <code>application.*</code>, hãy khởi chạy ứng dụng dưới dạng một jar đã đóng gói
+        bằng <code>java -jar</code> hoặc dưới dạng một jar đã được giải nén bằng
+        <code>java org.springframework.boot.loader.launch.JarLauncher</code>. Cách này sẽ khởi tạo các thuộc tính
+        banner <code>application.*</code> trước khi xây dựng classpath và khởi chạy ứng dụng.
+      </p>
+    </div>
+
+    <hr>
+
+    <h2 id="customizing-springapplication">Customizing SpringApplication (Tuỳ biến SpringApplication)</h2>
+
+    <p>
+      Nếu các giá trị mặc định của
+      <a href="https://docs.spring.io/spring-boot/3.5.14/api/java/org/springframework/boot/SpringApplication.html" target="_blank" rel="noopener"><code>SpringApplication</code></a>
+      không hợp khẩu vị bạn, bạn có thể tạo một thể hiện cục bộ và tuỳ biến nó. Ví dụ, để tắt banner, bạn có thể viết:
+    </p>
+
+    <div class="code-block-wrapper">
+      <div class="code-tabs"><button class="code-tab active">Java</button><button class="code-tab">Kotlin</button></div>
+      <div class="code-tab-content active"><pre><code>import org.springframework.boot.Banner;
+import org.springframework.boot.SpringApplication;
+import org.springframework.boot.autoconfigure.SpringBootApplication;
+
+@SpringBootApplication
+public class MyApplication {
+
+	public static void main(String[] args) {
+		SpringApplication application = new SpringApplication(MyApplication.class);
+		application.setBannerMode(Banner.Mode.OFF);
+		application.run(args);
+	}
+
+}</code></pre></div>
+      <div class="code-tab-content"><pre><code>import org.springframework.boot.Banner
+import org.springframework.boot.autoconfigure.SpringBootApplication
+import org.springframework.boot.runApplication
+
+@SpringBootApplication
+class MyApplication
+
+fun main(args: Array&lt;String&gt;) {
+	runApplication&lt;MyApplication&gt;(*args) {
+		setBannerMode(Banner.Mode.OFF)
+	}
+}</code></pre></div>
+    </div>
+
+    <div class="admonition note">
+      <div class="admonition-title">LƯU Ý</div>
+      <p>
+        Các đối số constructor được truyền vào
+        <a href="https://docs.spring.io/spring-boot/3.5.14/api/java/org/springframework/boot/SpringApplication.html" target="_blank" rel="noopener"><code>SpringApplication</code></a>
+        là các <em>configuration source</em> cho các Spring bean. Trong đa số trường hợp, đây là tham chiếu tới các
+        lớp <a href="https://docs.spring.io/spring-framework/docs/6.2.x/javadoc-api/org/springframework/context/annotation/Configuration.html" target="_blank" rel="noopener"><code>@Configuration</code></a>,
+        nhưng cũng có thể là tham chiếu trực tiếp tới các lớp
+        <a href="https://docs.spring.io/spring-framework/docs/6.2.x/javadoc-api/org/springframework/stereotype/Component.html" target="_blank" rel="noopener"><code>@Component</code></a>.
+      </p>
+    </div>
+
+    <p>
+      Cũng có thể cấu hình
+      <a href="https://docs.spring.io/spring-boot/3.5.14/api/java/org/springframework/boot/SpringApplication.html" target="_blank" rel="noopener"><code>SpringApplication</code></a>
+      thông qua file <code>application.properties</code>. Xem
+      <a href="external-config.html">Externalized Configuration</a> để biết chi tiết.
+    </p>
+
+    <p>
+      Để xem danh sách đầy đủ các tuỳ chọn cấu hình, hãy xem tài liệu API của
+      <a href="https://docs.spring.io/spring-boot/3.5.14/api/java/org/springframework/boot/SpringApplication.html" target="_blank" rel="noopener"><code>SpringApplication</code></a>.
+    </p>
+
+    <hr>
+
+    <h2 id="fluent-builder-api">Fluent Builder API</h2>
+
+    <p>
+      Nếu bạn cần xây dựng một <em>cấu trúc phân cấp</em>
+      <a href="https://docs.spring.io/spring-framework/docs/6.2.x/javadoc-api/org/springframework/context/ApplicationContext.html" target="_blank" rel="noopener"><code>ApplicationContext</code></a>
+      (nhiều context có quan hệ cha/con) hoặc nếu bạn ưa thích kiểu <em>fluent builder API</em>, bạn có thể sử dụng
+      <a href="https://docs.spring.io/spring-boot/3.5.14/api/java/org/springframework/boot/builder/SpringApplicationBuilder.html" target="_blank" rel="noopener"><code>SpringApplicationBuilder</code></a>.
+    </p>
+
+    <p>
+      <a href="https://docs.spring.io/spring-boot/3.5.14/api/java/org/springframework/boot/builder/SpringApplicationBuilder.html" target="_blank" rel="noopener"><code>SpringApplicationBuilder</code></a>
+      cho phép bạn nối chuỗi nhiều lời gọi phương thức và bao gồm các phương thức <code>parent</code> và
+      <code>child</code> giúp bạn tạo ra cấu trúc phân cấp, như được minh hoạ trong ví dụ sau:
+    </p>
+
+    <div class="code-block-wrapper">
+      <div class="code-tabs"><button class="code-tab active">Java</button><button class="code-tab">Kotlin</button></div>
+      <div class="code-tab-content active"><pre><code>new SpringApplicationBuilder().sources(Parent.class)
+	.child(Application.class)
+	.bannerMode(Banner.Mode.OFF)
+	.run(args);</code></pre></div>
+      <div class="code-tab-content"><pre><code>SpringApplicationBuilder()
+	.sources(Parent::class.java)
+	.child(Application::class.java)
+	.bannerMode(Banner.Mode.OFF)
+	.run(*args)</code></pre></div>
+    </div>
+
+    <div class="admonition note">
+      <div class="admonition-title">LƯU Ý</div>
+      <p>
+        Có một vài hạn chế khi tạo cấu trúc phân cấp
+        <a href="https://docs.spring.io/spring-framework/docs/6.2.x/javadoc-api/org/springframework/context/ApplicationContext.html" target="_blank" rel="noopener"><code>ApplicationContext</code></a>.
+        Ví dụ, các thành phần Web <strong>phải</strong> được chứa trong <em>child context</em>, và cùng một
+        <a href="https://docs.spring.io/spring-framework/docs/6.2.x/javadoc-api/org/springframework/core/env/Environment.html" target="_blank" rel="noopener"><code>Environment</code></a>
+        được dùng cho cả <em>parent context</em> và <em>child context</em>. Xem tài liệu API của
+        <a href="https://docs.spring.io/spring-boot/3.5.14/api/java/org/springframework/boot/builder/SpringApplicationBuilder.html" target="_blank" rel="noopener"><code>SpringApplicationBuilder</code></a>
+        để biết chi tiết đầy đủ.
+      </p>
+    </div>
+
+    <hr>
+
+    <h2 id="application-availability">Application Availability (Tính sẵn sàng của ứng dụng)</h2>
+
+    <p>
+      Khi được triển khai trên các nền tảng, các ứng dụng có thể cung cấp thông tin về tính sẵn sàng (<em>availability</em>)
+      của chúng cho nền tảng bằng cách sử dụng các hạ tầng như
+      <a href="https://kubernetes.io/docs/tasks/configure-pod-container/configure-liveness-readiness-startup-probes/" target="_blank" rel="noopener">Kubernetes Probes</a>.
+      Spring Boot có hỗ trợ sẵn các trạng thái sẵn sàng "liveness" và "readiness" thường được dùng. Nếu bạn đang
+      dùng tính năng "actuator" của Spring Boot thì các trạng thái này sẽ được expose dưới dạng các <em>health
+      endpoint group</em>.
+    </p>
+
+    <p>
+      Ngoài ra, bạn cũng có thể lấy các trạng thái sẵn sàng bằng cách inject interface
+      <a href="https://docs.spring.io/spring-boot/3.5.14/api/java/org/springframework/boot/availability/ApplicationAvailability.html" target="_blank" rel="noopener"><code>ApplicationAvailability</code></a>
+      vào các bean của riêng bạn.
+    </p>
+
+    <h3 id="liveness-state">Liveness State (Trạng thái Liveness)</h3>
+
+    <p>
+      Trạng thái "Liveness" của một ứng dụng cho biết liệu trạng thái nội bộ của nó có cho phép nó hoạt động đúng
+      đắn hay tự phục hồi nếu hiện đang gặp lỗi hay không. Một trạng thái "Liveness" bị hỏng có nghĩa là ứng dụng
+      đang ở trạng thái không thể tự phục hồi và hạ tầng nên khởi động lại ứng dụng.
+    </p>
+
+    <div class="admonition tip">
+      <div class="admonition-title">MẸO</div>
+      <p>
+        Nói chung, trạng thái "Liveness" không nên dựa trên các kiểm tra bên ngoài, chẳng hạn như
+        <a href="https://docs.spring.io/spring-boot/3.5/reference/actuator/endpoints.html#actuator.endpoints.health" target="_blank" rel="noopener">health check</a>.
+        Nếu nó dựa trên đó, một hệ thống bên ngoài bị lỗi (database, Web API, external cache) sẽ gây ra việc
+        <em>khởi động lại hàng loạt</em> và lỗi <em>cascading</em> xuyên suốt nền tảng.
+      </p>
+    </div>
+
+    <p>
+      Trạng thái nội bộ của các ứng dụng Spring Boot chủ yếu được biểu diễn bằng
+      <a href="https://docs.spring.io/spring-framework/docs/6.2.x/javadoc-api/org/springframework/context/ApplicationContext.html" target="_blank" rel="noopener"><code>ApplicationContext</code></a>
+      của Spring. Nếu application context đã khởi động thành công, Spring Boot giả định ứng dụng đang ở trạng thái
+      hợp lệ. Một ứng dụng được coi là <em>live</em> ngay khi context đã được <em>refresh</em>, xem
+      <a href="#application-events-and-listeners">Vòng đời ứng dụng Spring Boot và các Application Event liên quan</a>.
+    </p>
+
+    <h3 id="readiness-state">Readiness State (Trạng thái Readiness)</h3>
+
+    <p>
+      Trạng thái "Readiness" của một ứng dụng cho biết liệu ứng dụng đã sẵn sàng xử lý lưu lượng (traffic) hay chưa.
+      Một trạng thái "Readiness" bị lỗi báo cho nền tảng biết rằng tạm thời không nên định tuyến lưu lượng tới ứng
+      dụng. Điều này thường xảy ra trong lúc khởi động, khi các thành phần
+      <a href="https://docs.spring.io/spring-boot/3.5.14/api/java/org/springframework/boot/CommandLineRunner.html" target="_blank" rel="noopener"><code>CommandLineRunner</code></a>
+      và
+      <a href="https://docs.spring.io/spring-boot/3.5.14/api/java/org/springframework/boot/ApplicationRunner.html" target="_blank" rel="noopener"><code>ApplicationRunner</code></a>
+      đang được xử lý, hoặc tại bất kỳ thời điểm nào nếu ứng dụng tự xác định nó đang quá bận để nhận thêm lưu lượng.
+    </p>
+
+    <p>
+      Một ứng dụng được coi là <em>ready</em> ngay khi các <em>application runner</em> và <em>command-line runner</em>
+      đã được gọi, xem
+      <a href="#application-events-and-listeners">Vòng đời ứng dụng Spring Boot và các Application Event liên quan</a>.
+    </p>
+
+    <div class="admonition tip">
+      <div class="admonition-title">MẸO</div>
+      <p>
+        Các tác vụ được kỳ vọng sẽ chạy trong lúc khởi động nên được thực thi bởi các thành phần
+        <a href="https://docs.spring.io/spring-boot/3.5.14/api/java/org/springframework/boot/CommandLineRunner.html" target="_blank" rel="noopener"><code>CommandLineRunner</code></a>
+        và
+        <a href="https://docs.spring.io/spring-boot/3.5.14/api/java/org/springframework/boot/ApplicationRunner.html" target="_blank" rel="noopener"><code>ApplicationRunner</code></a>
+        thay vì dùng các <em>callback</em> trong vòng đời <em>component</em> của Spring như
+        <a href="https://jakarta.ee/specifications/annotations/2.1/apidocs/jakarta/annotation/PostConstruct.html" target="_blank" rel="noopener"><code>@PostConstruct</code></a>.
+      </p>
+    </div>
+
+    <h3 id="managing-application-availability">Managing the Application Availability State (Quản lý trạng thái sẵn sàng của ứng dụng)</h3>
+
+    <p>
+      Các thành phần của ứng dụng có thể lấy trạng thái sẵn sàng hiện tại bất kỳ lúc nào bằng cách inject interface
+      <a href="https://docs.spring.io/spring-boot/3.5.14/api/java/org/springframework/boot/availability/ApplicationAvailability.html" target="_blank" rel="noopener"><code>ApplicationAvailability</code></a>
+      và gọi các phương thức trên đó. Thường xuyên hơn, các ứng dụng sẽ muốn lắng nghe các cập nhật trạng thái hoặc
+      cập nhật trạng thái của ứng dụng.
+    </p>
+
+    <p>
+      Ví dụ, chúng ta có thể export trạng thái "Readiness" của ứng dụng ra một file để Kubernetes "exec Probe" có
+      thể xem file này:
+    </p>
+
+    <div class="code-block-wrapper">
+      <div class="code-tabs"><button class="code-tab active">Java</button><button class="code-tab">Kotlin</button></div>
+      <div class="code-tab-content active"><pre><code>import org.springframework.boot.availability.AvailabilityChangeEvent;
+import org.springframework.boot.availability.ReadinessState;
+import org.springframework.context.event.EventListener;
+import org.springframework.stereotype.Component;
+
+@Component
+public class MyReadinessStateExporter {
+
+	@EventListener
+	public void onStateChange(AvailabilityChangeEvent&lt;ReadinessState&gt; event) {
+		switch (event.getState()) {
+			case ACCEPTING_TRAFFIC -&gt; {
+				// create file /tmp/healthy
+			}
+			case REFUSING_TRAFFIC -&gt; {
+				// remove file /tmp/healthy
+			}
+		}
+	}
+
+}</code></pre></div>
+      <div class="code-tab-content"><pre><code>import org.springframework.boot.availability.AvailabilityChangeEvent
+import org.springframework.boot.availability.ReadinessState
+import org.springframework.context.event.EventListener
+import org.springframework.stereotype.Component
+
+@Component
+class MyReadinessStateExporter {
+
+	@EventListener
+	fun onStateChange(event: AvailabilityChangeEvent&lt;ReadinessState?&gt;) {
+		when (event.state) {
+			ReadinessState.ACCEPTING_TRAFFIC -&gt; {
+				// create file /tmp/healthy
+			}
+			ReadinessState.REFUSING_TRAFFIC -&gt; {
+				// remove file /tmp/healthy
+			}
+			else -&gt; {
+				// ...
+			}
+		}
+	}
+
+}</code></pre></div>
+    </div>
+
+    <p>Chúng ta cũng có thể cập nhật trạng thái của ứng dụng khi ứng dụng bị hỏng và không thể phục hồi:</p>
+
+    <div class="code-block-wrapper">
+      <div class="code-tabs"><button class="code-tab active">Java</button><button class="code-tab">Kotlin</button></div>
+      <div class="code-tab-content active"><pre><code>import org.springframework.boot.availability.AvailabilityChangeEvent;
+import org.springframework.boot.availability.LivenessState;
+import org.springframework.context.ApplicationEventPublisher;
+import org.springframework.stereotype.Component;
+
+@Component
+public class MyLocalCacheVerifier {
+
+	private final ApplicationEventPublisher eventPublisher;
+
+	public MyLocalCacheVerifier(ApplicationEventPublisher eventPublisher) {
+		this.eventPublisher = eventPublisher;
+	}
+
+	public void checkLocalCache() {
+		try {
+			// ...
+		}
+		catch (CacheCompletelyBrokenException ex) {
+			AvailabilityChangeEvent.publish(this.eventPublisher, ex, LivenessState.BROKEN);
+		}
+	}
+
+}</code></pre></div>
+      <div class="code-tab-content"><pre><code>import org.springframework.boot.availability.AvailabilityChangeEvent
+import org.springframework.boot.availability.LivenessState
+import org.springframework.context.ApplicationEventPublisher
+import org.springframework.stereotype.Component
+
+@Component
+class MyLocalCacheVerifier(private val eventPublisher: ApplicationEventPublisher) {
+
+	fun checkLocalCache() {
+		try {
+			// ...
+		} catch (ex: CacheCompletelyBrokenException) {
+			AvailabilityChangeEvent.publish(eventPublisher, ex, LivenessState.BROKEN)
+		}
+	}
+
+}</code></pre></div>
+    </div>
+
+    <p>
+      Spring Boot cung cấp
+      <a href="https://docs.spring.io/spring-boot/3.5/reference/actuator/endpoints.html#actuator.endpoints.kubernetes-probes" target="_blank" rel="noopener">các Kubernetes HTTP probe cho "Liveness" và "Readiness" với Actuator Health Endpoints</a>.
+      Bạn có thể tìm hiểu thêm về
+      <a href="https://docs.spring.io/spring-boot/3.5/how-to/deployment/cloud.html#howto.deployment.cloud.kubernetes" target="_blank" rel="noopener">việc triển khai ứng dụng Spring Boot trên Kubernetes trong phần riêng dành cho việc đó</a>.
+    </p>
+
+    <hr>
+
+    <h2 id="application-events-and-listeners">Application Events and Listeners (Sự kiện và Listener của ứng dụng)</h2>
+
+    <p>
+      Ngoài các sự kiện thông thường của Spring Framework, chẳng hạn như
+      <a href="https://docs.spring.io/spring-framework/docs/6.2.x/javadoc-api/org/springframework/context/event/ContextRefreshedEvent.html" target="_blank" rel="noopener"><code>ContextRefreshedEvent</code></a>,
+      một
+      <a href="https://docs.spring.io/spring-boot/3.5.14/api/java/org/springframework/boot/SpringApplication.html" target="_blank" rel="noopener"><code>SpringApplication</code></a>
+      còn gửi thêm một số <em>application event</em> khác.
+    </p>
+
+    <div class="admonition note">
+      <div class="admonition-title">LƯU Ý</div>
+      <p>
+        Một số sự kiện thực ra được kích hoạt trước khi
+        <a href="https://docs.spring.io/spring-framework/docs/6.2.x/javadoc-api/org/springframework/context/ApplicationContext.html" target="_blank" rel="noopener"><code>ApplicationContext</code></a>
+        được tạo, vì vậy bạn không thể đăng ký một <em>listener</em> cho những sự kiện đó dưới dạng
+        <a href="https://docs.spring.io/spring-framework/docs/6.2.x/javadoc-api/org/springframework/context/annotation/Bean.html" target="_blank" rel="noopener"><code>@Bean</code></a>.
+        Bạn có thể đăng ký chúng bằng phương thức <code>SpringApplication.addListeners(…)</code> hoặc phương thức
+        <code>SpringApplicationBuilder.listeners(…)</code>.
+      </p>
+      <p>
+        Nếu bạn muốn các <em>listener</em> đó được đăng ký tự động, bất kể ứng dụng được tạo theo cách nào, bạn có
+        thể thêm một file <code>META-INF/spring.factories</code> vào dự án và tham chiếu listener của bạn bằng key
+        <a href="https://docs.spring.io/spring-framework/docs/6.2.x/javadoc-api/org/springframework/context/ApplicationListener.html" target="_blank" rel="noopener"><code>ApplicationListener</code></a>,
+        như được minh hoạ trong ví dụ sau:
+      </p>
+      <pre><code>org.springframework.context.ApplicationListener=com.example.project.MyListener</code></pre>
+    </div>
+
+    <p>Các <em>application event</em> được gửi theo thứ tự sau khi ứng dụng của bạn chạy:</p>
+
+    <ol>
+      <li>
+        Một
+        <a href="https://docs.spring.io/spring-boot/3.5.14/api/java/org/springframework/boot/context/event/ApplicationStartingEvent.html" target="_blank" rel="noopener"><code>ApplicationStartingEvent</code></a>
+        được gửi vào lúc bắt đầu chạy nhưng trước khi mọi xử lý nào diễn ra, ngoại trừ việc đăng ký các
+        <em>listener</em> và <em>initializer</em>.
+      </li>
+      <li>
+        Một
+        <a href="https://docs.spring.io/spring-boot/3.5.14/api/java/org/springframework/boot/context/event/ApplicationEnvironmentPreparedEvent.html" target="_blank" rel="noopener"><code>ApplicationEnvironmentPreparedEvent</code></a>
+        được gửi khi
+        <a href="https://docs.spring.io/spring-framework/docs/6.2.x/javadoc-api/org/springframework/core/env/Environment.html" target="_blank" rel="noopener"><code>Environment</code></a>
+        sẽ được dùng trong context đã được biết nhưng trước khi context được tạo.
+      </li>
+      <li>
+        Một
+        <a href="https://docs.spring.io/spring-boot/3.5.14/api/java/org/springframework/boot/context/event/ApplicationContextInitializedEvent.html" target="_blank" rel="noopener"><code>ApplicationContextInitializedEvent</code></a>
+        được gửi khi
+        <a href="https://docs.spring.io/spring-framework/docs/6.2.x/javadoc-api/org/springframework/context/ApplicationContext.html" target="_blank" rel="noopener"><code>ApplicationContext</code></a>
+        đã được chuẩn bị và các <code>ApplicationContextInitializer</code> đã được gọi nhưng trước khi bất kỳ
+        <em>bean definition</em> nào được nạp.
+      </li>
+      <li>
+        Một
+        <a href="https://docs.spring.io/spring-boot/3.5.14/api/java/org/springframework/boot/context/event/ApplicationPreparedEvent.html" target="_blank" rel="noopener"><code>ApplicationPreparedEvent</code></a>
+        được gửi ngay trước khi quá trình <em>refresh</em> bắt đầu nhưng sau khi các <em>bean definition</em> đã
+        được nạp.
+      </li>
+      <li>
+        Một
+        <a href="https://docs.spring.io/spring-boot/3.5.14/api/java/org/springframework/boot/context/event/ApplicationStartedEvent.html" target="_blank" rel="noopener"><code>ApplicationStartedEvent</code></a>
+        được gửi sau khi context đã được <em>refresh</em> nhưng trước khi bất kỳ <em>application runner</em> hoặc
+        <em>command-line runner</em> nào được gọi.
+      </li>
+      <li>
+        Một
+        <a href="https://docs.spring.io/spring-boot/3.5.14/api/java/org/springframework/boot/availability/AvailabilityChangeEvent.html" target="_blank" rel="noopener"><code>AvailabilityChangeEvent</code></a>
+        được gửi ngay sau đó với
+        <a href="https://docs.spring.io/spring-boot/3.5.14/api/java/org/springframework/boot/availability/LivenessState.html#CORRECT" target="_blank" rel="noopener"><code>LivenessState.CORRECT</code></a>
+        để cho biết ứng dụng được coi là <em>live</em>.
+      </li>
+      <li>
+        Một
+        <a href="https://docs.spring.io/spring-boot/3.5.14/api/java/org/springframework/boot/context/event/ApplicationReadyEvent.html" target="_blank" rel="noopener"><code>ApplicationReadyEvent</code></a>
+        được gửi sau khi mọi
+        <a href="#command-line-runner">application runner và command-line runner</a> đã được gọi.
+      </li>
+      <li>
+        Một
+        <a href="https://docs.spring.io/spring-boot/3.5.14/api/java/org/springframework/boot/availability/AvailabilityChangeEvent.html" target="_blank" rel="noopener"><code>AvailabilityChangeEvent</code></a>
+        được gửi ngay sau đó với
+        <a href="https://docs.spring.io/spring-boot/3.5.14/api/java/org/springframework/boot/availability/ReadinessState.html#ACCEPTING_TRAFFIC" target="_blank" rel="noopener"><code>ReadinessState.ACCEPTING_TRAFFIC</code></a>
+        để cho biết ứng dụng đã sẵn sàng phục vụ request.
+      </li>
+      <li>
+        Một
+        <a href="https://docs.spring.io/spring-boot/3.5.14/api/java/org/springframework/boot/context/event/ApplicationFailedEvent.html" target="_blank" rel="noopener"><code>ApplicationFailedEvent</code></a>
+        được gửi nếu có exception xảy ra trong quá trình khởi động.
+      </li>
+    </ol>
+
+    <p>
+      Danh sách phía trên chỉ bao gồm các <code>SpringApplicationEvent</code> được gắn với một
+      <a href="https://docs.spring.io/spring-boot/3.5.14/api/java/org/springframework/boot/SpringApplication.html" target="_blank" rel="noopener"><code>SpringApplication</code></a>.
+      Ngoài các sự kiện này, các sự kiện sau cũng được publish sau
+      <a href="https://docs.spring.io/spring-boot/3.5.14/api/java/org/springframework/boot/context/event/ApplicationPreparedEvent.html" target="_blank" rel="noopener"><code>ApplicationPreparedEvent</code></a>
+      và trước
+      <a href="https://docs.spring.io/spring-boot/3.5.14/api/java/org/springframework/boot/context/event/ApplicationStartedEvent.html" target="_blank" rel="noopener"><code>ApplicationStartedEvent</code></a>:
+    </p>
+
+    <ul>
+      <li>
+        Một
+        <a href="https://docs.spring.io/spring-boot/3.5.14/api/java/org/springframework/boot/web/context/WebServerInitializedEvent.html" target="_blank" rel="noopener"><code>WebServerInitializedEvent</code></a>
+        được gửi sau khi
+        <a href="https://docs.spring.io/spring-boot/3.5.14/api/java/org/springframework/boot/web/server/WebServer.html" target="_blank" rel="noopener"><code>WebServer</code></a>
+        đã sẵn sàng.
+        <a href="https://docs.spring.io/spring-boot/3.5.14/api/java/org/springframework/boot/web/servlet/context/ServletWebServerInitializedEvent.html" target="_blank" rel="noopener"><code>ServletWebServerInitializedEvent</code></a>
+        và
+        <a href="https://docs.spring.io/spring-boot/3.5.14/api/java/org/springframework/boot/web/reactive/context/ReactiveWebServerInitializedEvent.html" target="_blank" rel="noopener"><code>ReactiveWebServerInitializedEvent</code></a>
+        lần lượt là các biến thể servlet và reactive.
+      </li>
+      <li>
+        Một
+        <a href="https://docs.spring.io/spring-framework/docs/6.2.x/javadoc-api/org/springframework/context/event/ContextRefreshedEvent.html" target="_blank" rel="noopener"><code>ContextRefreshedEvent</code></a>
+        được gửi khi một
+        <a href="https://docs.spring.io/spring-framework/docs/6.2.x/javadoc-api/org/springframework/context/ApplicationContext.html" target="_blank" rel="noopener"><code>ApplicationContext</code></a>
+        được <em>refresh</em>.
+      </li>
+    </ul>
+
+    <div class="admonition tip">
+      <div class="admonition-title">MẸO</div>
+      <p>
+        Bạn thường không cần phải dùng <em>application event</em>, nhưng biết rằng chúng tồn tại có thể hữu ích.
+        Bên trong, Spring Boot dùng các sự kiện để xử lý nhiều tác vụ khác nhau.
+      </p>
+      <p>
+        <em>Event listener</em> không nên thực thi các tác vụ có khả năng kéo dài vì mặc định chúng được thực thi
+        trong cùng một thread. Hãy cân nhắc dùng
+        <a href="#command-line-runner">application runner và command-line runner</a> thay thế.
+      </p>
+    </div>
+
+    <p>
+      <em>Application event</em> được gửi bằng cách sử dụng cơ chế publish event của Spring Framework. Một phần của
+      cơ chế này đảm bảo rằng một sự kiện được publish tới các <em>listener</em> trong một <em>child context</em>
+      cũng được publish tới các <em>listener</em> trong bất kỳ <em>ancestor context</em> nào. Kết quả là, nếu ứng
+      dụng của bạn dùng một cấu trúc phân cấp các thể hiện
+      <a href="https://docs.spring.io/spring-boot/3.5.14/api/java/org/springframework/boot/SpringApplication.html" target="_blank" rel="noopener"><code>SpringApplication</code></a>,
+      một <em>listener</em> có thể nhận được nhiều thể hiện của cùng một loại <em>application event</em>.
+    </p>
+
+    <p>
+      Để cho phép <em>listener</em> phân biệt giữa một sự kiện dành cho context của nó và một sự kiện dành cho
+      context con cháu (<em>descendant context</em>), nó nên yêu cầu inject <em>application context</em> của mình
+      và sau đó so sánh context được inject với context của sự kiện. Context có thể được inject bằng cách triển khai
+      <a href="https://docs.spring.io/spring-framework/docs/6.2.x/javadoc-api/org/springframework/context/ApplicationContextAware.html" target="_blank" rel="noopener"><code>ApplicationContextAware</code></a>
+      hoặc, nếu <em>listener</em> là một bean, bằng cách dùng
+      <a href="https://docs.spring.io/spring-framework/docs/6.2.x/javadoc-api/org/springframework/beans/factory/annotation/Autowired.html" target="_blank" rel="noopener"><code>@Autowired</code></a>.
+    </p>
+
+    <hr>
+
+    <h2 id="web-environment">Web Environment (Môi trường web)</h2>
+
+    <p>
+      Một
+      <a href="https://docs.spring.io/spring-boot/3.5.14/api/java/org/springframework/boot/SpringApplication.html" target="_blank" rel="noopener"><code>SpringApplication</code></a>
+      cố gắng tạo đúng loại
+      <a href="https://docs.spring.io/spring-framework/docs/6.2.x/javadoc-api/org/springframework/context/ApplicationContext.html" target="_blank" rel="noopener"><code>ApplicationContext</code></a>
+      thay cho bạn. Thuật toán dùng để xác định một
+      <a href="https://docs.spring.io/spring-boot/3.5.14/api/java/org/springframework/boot/WebApplicationType.html" target="_blank" rel="noopener"><code>WebApplicationType</code></a>
+      như sau:
+    </p>
+
+    <ul>
+      <li>
+        Nếu Spring MVC có mặt, một
+        <a href="https://docs.spring.io/spring-boot/3.5.14/api/java/org/springframework/boot/web/servlet/context/AnnotationConfigServletWebServerApplicationContext.html" target="_blank" rel="noopener"><code>AnnotationConfigServletWebServerApplicationContext</code></a>
+        sẽ được dùng.
+      </li>
+      <li>
+        Nếu Spring MVC không có và Spring WebFlux có mặt, một
+        <a href="https://docs.spring.io/spring-boot/3.5.14/api/java/org/springframework/boot/web/reactive/context/AnnotationConfigReactiveWebServerApplicationContext.html" target="_blank" rel="noopener"><code>AnnotationConfigReactiveWebServerApplicationContext</code></a>
+        sẽ được dùng.
+      </li>
+      <li>
+        Ngược lại,
+        <a href="https://docs.spring.io/spring-framework/docs/6.2.x/javadoc-api/org/springframework/context/annotation/AnnotationConfigApplicationContext.html" target="_blank" rel="noopener"><code>AnnotationConfigApplicationContext</code></a>
+        được dùng.
+      </li>
+    </ul>
+
+    <p>
+      Điều này có nghĩa là nếu bạn đang dùng Spring MVC và
+      <a href="https://docs.spring.io/spring-framework/docs/6.2.x/javadoc-api/org/springframework/web/reactive/function/client/WebClient.html" target="_blank" rel="noopener"><code>WebClient</code></a>
+      mới của Spring WebFlux trong cùng một ứng dụng, Spring MVC sẽ được dùng mặc định. Bạn có thể dễ dàng ghi đè
+      điều đó bằng cách gọi <code>setWebApplicationType(WebApplicationType)</code>.
+    </p>
+
+    <p>
+      Cũng có thể nắm hoàn toàn quyền kiểm soát loại
+      <a href="https://docs.spring.io/spring-framework/docs/6.2.x/javadoc-api/org/springframework/context/ApplicationContext.html" target="_blank" rel="noopener"><code>ApplicationContext</code></a>
+      được dùng bằng cách gọi <code>setApplicationContextFactory(…)</code>.
+    </p>
+
+    <div class="admonition tip">
+      <div class="admonition-title">MẸO</div>
+      <p>
+        Thường mong muốn gọi <code>setWebApplicationType(WebApplicationType.NONE)</code> khi dùng
+        <a href="https://docs.spring.io/spring-boot/3.5.14/api/java/org/springframework/boot/SpringApplication.html" target="_blank" rel="noopener"><code>SpringApplication</code></a>
+        bên trong một test JUnit.
+      </p>
+    </div>
+
+    <hr>
+
+    <h2 id="application-arguments">Accessing Application Arguments (Truy cập đối số của ứng dụng)</h2>
+
+    <p>
+      Nếu bạn cần truy cập các đối số ứng dụng đã được truyền vào <code>SpringApplication.run(…)</code>, bạn có
+      thể inject một bean
+      <a href="https://docs.spring.io/spring-boot/3.5.14/api/java/org/springframework/boot/ApplicationArguments.html" target="_blank" rel="noopener"><code>ApplicationArguments</code></a>.
+      Interface
+      <a href="https://docs.spring.io/spring-boot/3.5.14/api/java/org/springframework/boot/ApplicationArguments.html" target="_blank" rel="noopener"><code>ApplicationArguments</code></a>
+      cung cấp quyền truy cập tới cả mảng <code>String[]</code> đối số thô (raw) cũng như các đối số đã được phân
+      tích thành <code>option</code> và <code>non-option</code>, như được minh hoạ trong ví dụ sau:
+    </p>
+
+    <div class="code-block-wrapper">
+      <div class="code-tabs"><button class="code-tab active">Java</button><button class="code-tab">Kotlin</button></div>
+      <div class="code-tab-content active"><pre><code>import java.util.List;
+
+import org.springframework.boot.ApplicationArguments;
+import org.springframework.stereotype.Component;
+
+@Component
+public class MyBean {
+
+	public MyBean(ApplicationArguments args) {
+		boolean debug = args.containsOption("debug");
+		List&lt;String&gt; files = args.getNonOptionArgs();
+		if (debug) {
+			System.out.println(files);
+		}
+		// if run with "--debug logfile.txt" prints ["logfile.txt"]
+	}
+
+}</code></pre></div>
+      <div class="code-tab-content"><pre><code>import org.springframework.boot.ApplicationArguments
+import org.springframework.stereotype.Component
+
+@Component
+class MyBean(args: ApplicationArguments) {
+
+	init {
+		val debug = args.containsOption("debug")
+		val files = args.nonOptionArgs
+		if (debug) {
+			println(files)
+		}
+		// if run with "--debug logfile.txt" prints ["logfile.txt"]
+	}
+
+}</code></pre></div>
+    </div>
+
+    <div class="admonition tip">
+      <div class="admonition-title">MẸO</div>
+      <p>
+        Spring Boot cũng đăng ký một
+        <a href="https://docs.spring.io/spring-framework/docs/6.2.x/javadoc-api/org/springframework/core/env/CommandLinePropertySource.html" target="_blank" rel="noopener"><code>CommandLinePropertySource</code></a>
+        với
+        <a href="https://docs.spring.io/spring-framework/docs/6.2.x/javadoc-api/org/springframework/core/env/Environment.html" target="_blank" rel="noopener"><code>Environment</code></a>
+        của Spring. Điều này cũng cho phép bạn inject từng đối số ứng dụng đơn lẻ bằng annotation
+        <a href="https://docs.spring.io/spring-framework/docs/6.2.x/javadoc-api/org/springframework/beans/factory/annotation/Value.html" target="_blank" rel="noopener"><code>@Value</code></a>.
+      </p>
+    </div>
+
+    <hr>
+
+    <h2 id="command-line-runner">Using the ApplicationRunner or CommandLineRunner (Sử dụng ApplicationRunner hoặc CommandLineRunner)</h2>
+
+    <p>
+      Nếu bạn cần chạy một số đoạn code cụ thể sau khi
+      <a href="https://docs.spring.io/spring-boot/3.5.14/api/java/org/springframework/boot/SpringApplication.html" target="_blank" rel="noopener"><code>SpringApplication</code></a>
+      đã khởi động, bạn có thể triển khai các interface
+      <a href="https://docs.spring.io/spring-boot/3.5.14/api/java/org/springframework/boot/ApplicationRunner.html" target="_blank" rel="noopener"><code>ApplicationRunner</code></a>
+      hoặc
+      <a href="https://docs.spring.io/spring-boot/3.5.14/api/java/org/springframework/boot/CommandLineRunner.html" target="_blank" rel="noopener"><code>CommandLineRunner</code></a>.
+      Cả hai interface hoạt động theo cùng một cách và đều cung cấp một phương thức <code>run</code> duy nhất, được
+      gọi ngay trước khi <code>SpringApplication.run(…)</code> hoàn tất.
+    </p>
+
+    <div class="admonition tip">
+      <div class="admonition-title">MẸO</div>
+      <p>
+        Hợp đồng (<em>contract</em>) này phù hợp với các tác vụ cần chạy sau khi ứng dụng khởi động nhưng trước khi
+        nó bắt đầu nhận lưu lượng.
+      </p>
+    </div>
+
+    <p>
+      Interface
+      <a href="https://docs.spring.io/spring-boot/3.5.14/api/java/org/springframework/boot/CommandLineRunner.html" target="_blank" rel="noopener"><code>CommandLineRunner</code></a>
+      cung cấp quyền truy cập tới các đối số ứng dụng dưới dạng mảng string, trong khi
+      <a href="https://docs.spring.io/spring-boot/3.5.14/api/java/org/springframework/boot/ApplicationRunner.html" target="_blank" rel="noopener"><code>ApplicationRunner</code></a>
+      dùng interface
+      <a href="https://docs.spring.io/spring-boot/3.5.14/api/java/org/springframework/boot/ApplicationArguments.html" target="_blank" rel="noopener"><code>ApplicationArguments</code></a>
+      đã thảo luận trước đó. Ví dụ sau cho thấy một
+      <a href="https://docs.spring.io/spring-boot/3.5.14/api/java/org/springframework/boot/CommandLineRunner.html" target="_blank" rel="noopener"><code>CommandLineRunner</code></a>
+      với phương thức <code>run</code>:
+    </p>
+
+    <div class="code-block-wrapper">
+      <div class="code-tabs"><button class="code-tab active">Java</button><button class="code-tab">Kotlin</button></div>
+      <div class="code-tab-content active"><pre><code>import org.springframework.boot.CommandLineRunner;
+import org.springframework.stereotype.Component;
+
+@Component
+public class MyCommandLineRunner implements CommandLineRunner {
+
+	@Override
+	public void run(String... args) {
+		// Do something...
+	}
+
+}</code></pre></div>
+      <div class="code-tab-content"><pre><code>import org.springframework.boot.CommandLineRunner
+import org.springframework.stereotype.Component
+
+@Component
+class MyCommandLineRunner : CommandLineRunner {
+
+	override fun run(vararg args: String) {
+		// Do something...
+	}
+
+}</code></pre></div>
+    </div>
+
+    <p>
+      Nếu nhiều bean
+      <a href="https://docs.spring.io/spring-boot/3.5.14/api/java/org/springframework/boot/CommandLineRunner.html" target="_blank" rel="noopener"><code>CommandLineRunner</code></a>
+      hoặc
+      <a href="https://docs.spring.io/spring-boot/3.5.14/api/java/org/springframework/boot/ApplicationRunner.html" target="_blank" rel="noopener"><code>ApplicationRunner</code></a>
+      được định nghĩa và phải được gọi theo một thứ tự cụ thể, bạn có thể bổ sung triển khai interface
+      <a href="https://docs.spring.io/spring-framework/docs/6.2.x/javadoc-api/org/springframework/core/Ordered.html" target="_blank" rel="noopener"><code>Ordered</code></a>
+      hoặc dùng annotation
+      <a href="https://docs.spring.io/spring-framework/docs/6.2.x/javadoc-api/org/springframework/core/annotation/Order.html" target="_blank" rel="noopener"><code>Order</code></a>.
+    </p>
+
+    <hr>
+
+    <h2 id="application-exit">Application Exit (Thoát ứng dụng)</h2>
+
+    <p>
+      Mỗi
+      <a href="https://docs.spring.io/spring-boot/3.5.14/api/java/org/springframework/boot/SpringApplication.html" target="_blank" rel="noopener"><code>SpringApplication</code></a>
+      đăng ký một <em>shutdown hook</em> với JVM để đảm bảo
+      <a href="https://docs.spring.io/spring-framework/docs/6.2.x/javadoc-api/org/springframework/context/ApplicationContext.html" target="_blank" rel="noopener"><code>ApplicationContext</code></a>
+      được đóng một cách <em>gracefully</em> khi thoát. Tất cả các <em>callback</em> vòng đời chuẩn của Spring (như
+      interface
+      <a href="https://docs.spring.io/spring-framework/docs/6.2.x/javadoc-api/org/springframework/beans/factory/DisposableBean.html" target="_blank" rel="noopener"><code>DisposableBean</code></a>
+      hoặc annotation
+      <a href="https://jakarta.ee/specifications/annotations/2.1/apidocs/jakarta/annotation/PreDestroy.html" target="_blank" rel="noopener"><code>@PreDestroy</code></a>)
+      đều có thể được sử dụng.
+    </p>
+
+    <p>
+      Ngoài ra, các bean có thể triển khai interface
+      <a href="https://docs.spring.io/spring-boot/3.5.14/api/java/org/springframework/boot/ExitCodeGenerator.html" target="_blank" rel="noopener"><code>ExitCodeGenerator</code></a>
+      nếu chúng muốn trả về một <em>exit code</em> cụ thể khi <code>SpringApplication.exit()</code> được gọi.
+      <em>Exit code</em> này có thể được truyền cho <code>System.exit()</code> để trả về dưới dạng <em>status
+      code</em>, như được minh hoạ trong ví dụ sau:
+    </p>
+
+    <div class="code-block-wrapper">
+      <div class="code-tabs"><button class="code-tab active">Java</button><button class="code-tab">Kotlin</button></div>
+      <div class="code-tab-content active"><pre><code>import org.springframework.boot.ExitCodeGenerator;
+import org.springframework.boot.SpringApplication;
+import org.springframework.boot.autoconfigure.SpringBootApplication;
+import org.springframework.context.annotation.Bean;
+
+@SpringBootApplication
+public class MyApplication {
+
+	@Bean
+	public ExitCodeGenerator exitCodeGenerator() {
+		return () -&gt; 42;
+	}
+
+	public static void main(String[] args) {
+		System.exit(SpringApplication.exit(SpringApplication.run(MyApplication.class, args)));
+	}
+
+}</code></pre></div>
+      <div class="code-tab-content"><pre><code>import org.springframework.boot.ExitCodeGenerator
+import org.springframework.boot.SpringApplication
+import org.springframework.boot.autoconfigure.SpringBootApplication
+import org.springframework.boot.runApplication
+import org.springframework.context.annotation.Bean
+
+import kotlin.system.exitProcess
+
+@SpringBootApplication
+class MyApplication {
+
+	@Bean
+	fun exitCodeGenerator() = ExitCodeGenerator { 42 }
+
+}
+
+fun main(args: Array&lt;String&gt;) {
+	exitProcess(SpringApplication.exit(
+		runApplication&lt;MyApplication&gt;(*args)))
+}</code></pre></div>
+    </div>
+
+    <p>
+      Ngoài ra, interface
+      <a href="https://docs.spring.io/spring-boot/3.5.14/api/java/org/springframework/boot/ExitCodeGenerator.html" target="_blank" rel="noopener"><code>ExitCodeGenerator</code></a>
+      có thể được triển khai bởi các exception. Khi gặp một exception như vậy, Spring Boot trả về <em>exit code</em>
+      do phương thức <code>getExitCode()</code> đã triển khai cung cấp.
+    </p>
+
+    <p>
+      Nếu có nhiều hơn một
+      <a href="https://docs.spring.io/spring-boot/3.5.14/api/java/org/springframework/boot/ExitCodeGenerator.html" target="_blank" rel="noopener"><code>ExitCodeGenerator</code></a>,
+      <em>exit code</em> khác 0 đầu tiên được sinh ra sẽ được sử dụng. Để kiểm soát thứ tự gọi các <em>generator</em>,
+      hãy bổ sung triển khai interface
+      <a href="https://docs.spring.io/spring-framework/docs/6.2.x/javadoc-api/org/springframework/core/Ordered.html" target="_blank" rel="noopener"><code>Ordered</code></a>
+      hoặc dùng annotation
+      <a href="https://docs.spring.io/spring-framework/docs/6.2.x/javadoc-api/org/springframework/core/annotation/Order.html" target="_blank" rel="noopener"><code>Order</code></a>.
+    </p>
+
+    <hr>
+
+    <h2 id="admin-features">Admin Features (Các tính năng admin)</h2>
+
+    <p>
+      Có thể bật các tính năng liên quan tới admin cho ứng dụng bằng cách chỉ định thuộc tính
+      <code>spring.application.admin.enabled</code>. Việc này sẽ expose
+      <a href="https://docs.spring.io/spring-boot/3.5.14/api/java/org/springframework/boot/admin/SpringApplicationAdminMXBean.html" target="_blank" rel="noopener"><code>SpringApplicationAdminMXBean</code></a>
+      trên
+      <a href="https://docs.oracle.com/en/java/javase/17/docs/api/java.management/javax/management/MBeanServer.html" target="_blank" rel="noopener"><code>MBeanServer</code></a>
+      của nền tảng. Bạn có thể dùng tính năng này để quản trị ứng dụng Spring Boot từ xa. Tính năng này cũng có thể
+      hữu ích cho bất kỳ hiện thực <em>service wrapper</em> nào.
+    </p>
+
+    <div class="admonition tip">
+      <div class="admonition-title">MẸO</div>
+      <p>
+        Nếu bạn muốn biết ứng dụng đang chạy trên port HTTP nào, hãy lấy thuộc tính có key là
+        <code>local.server.port</code>.
+      </p>
+    </div>
+
+    <hr>
+
+    <h2 id="startup-tracking">Application Startup tracking (Theo dõi quá trình khởi động ứng dụng)</h2>
+
+    <p>
+      Trong quá trình khởi động ứng dụng,
+      <a href="https://docs.spring.io/spring-boot/3.5.14/api/java/org/springframework/boot/SpringApplication.html" target="_blank" rel="noopener"><code>SpringApplication</code></a>
+      và
+      <a href="https://docs.spring.io/spring-framework/docs/6.2.x/javadoc-api/org/springframework/context/ApplicationContext.html" target="_blank" rel="noopener"><code>ApplicationContext</code></a>
+      thực hiện nhiều tác vụ liên quan tới vòng đời ứng dụng, vòng đời các bean, hay thậm chí xử lý
+      <em>application event</em>. Với
+      <a href="https://docs.spring.io/spring-framework/docs/6.2.x/javadoc-api/org/springframework/core/metrics/ApplicationStartup.html" target="_blank" rel="noopener"><code>ApplicationStartup</code></a>,
+      Spring Framework
+      <a href="https://docs.spring.io/spring-framework/reference/6.2/core/beans/context-introduction.html#context-functionality-startup" target="_blank" rel="noopener">cho phép bạn theo dõi chuỗi khởi động ứng dụng bằng các đối tượng</a>
+      <a href="https://docs.spring.io/spring-framework/docs/6.2.x/javadoc-api/org/springframework/core/metrics/StartupStep.html" target="_blank" rel="noopener"><code>StartupStep</code></a>.
+      Dữ liệu này có thể được thu thập cho mục đích <em>profiling</em>, hoặc đơn giản để hiểu rõ hơn về quá trình
+      khởi động ứng dụng.
+    </p>
+
+    <p>
+      Bạn có thể chọn một hiện thực
+      <a href="https://docs.spring.io/spring-framework/docs/6.2.x/javadoc-api/org/springframework/core/metrics/ApplicationStartup.html" target="_blank" rel="noopener"><code>ApplicationStartup</code></a>
+      khi thiết lập thể hiện
+      <a href="https://docs.spring.io/spring-boot/3.5.14/api/java/org/springframework/boot/SpringApplication.html" target="_blank" rel="noopener"><code>SpringApplication</code></a>.
+      Ví dụ, để dùng
+      <a href="https://docs.spring.io/spring-boot/3.5.14/api/java/org/springframework/boot/context/metrics/buffering/BufferingApplicationStartup.html" target="_blank" rel="noopener"><code>BufferingApplicationStartup</code></a>,
+      bạn có thể viết:
+    </p>
+
+    <div class="code-block-wrapper">
+      <div class="code-tabs"><button class="code-tab active">Java</button><button class="code-tab">Kotlin</button></div>
+      <div class="code-tab-content active"><pre><code>import org.springframework.boot.SpringApplication;
+import org.springframework.boot.autoconfigure.SpringBootApplication;
+import org.springframework.boot.context.metrics.buffering.BufferingApplicationStartup;
+
+@SpringBootApplication
+public class MyApplication {
+
+	public static void main(String[] args) {
+		SpringApplication application = new SpringApplication(MyApplication.class);
+		application.setApplicationStartup(new BufferingApplicationStartup(2048));
+		application.run(args);
+	}
+
+}</code></pre></div>
+      <div class="code-tab-content"><pre><code>import org.springframework.boot.autoconfigure.SpringBootApplication
+import org.springframework.boot.context.metrics.buffering.BufferingApplicationStartup
+import org.springframework.boot.runApplication
+
+@SpringBootApplication
+class MyApplication
+
+fun main(args: Array&lt;String&gt;) {
+	runApplication&lt;MyApplication&gt;(*args) {
+		applicationStartup = BufferingApplicationStartup(2048)
+	}
+}</code></pre></div>
+    </div>
+
+    <p>
+      Hiện thực có sẵn đầu tiên,
+      <a href="https://docs.spring.io/spring-framework/docs/6.2.x/javadoc-api/org/springframework/core/metrics/jfr/FlightRecorderApplicationStartup.html" target="_blank" rel="noopener"><code>FlightRecorderApplicationStartup</code></a>,
+      được cung cấp bởi Spring Framework. Nó thêm các sự kiện khởi động đặc thù của Spring vào một phiên Java Flight
+      Recorder và được dùng để <em>profiling</em> ứng dụng và liên hệ vòng đời context Spring với các sự kiện JVM
+      (như allocation, GC, class loading…).
+      Sau khi đã cấu hình, bạn có thể ghi lại dữ liệu bằng cách chạy ứng dụng với Flight Recorder được bật:
+    </p>
+
+    <pre><code>$ java -XX:StartFlightRecording:filename=recording.jfr,duration=10s -jar demo.jar</code></pre>
+
+    <p>
+      Spring Boot đi kèm biến thể
+      <a href="https://docs.spring.io/spring-boot/3.5.14/api/java/org/springframework/boot/context/metrics/buffering/BufferingApplicationStartup.html" target="_blank" rel="noopener"><code>BufferingApplicationStartup</code></a>;
+      hiện thực này được dùng để <em>buffer</em> các bước khởi động và đẩy chúng vào một hệ thống <em>metrics</em>
+      bên ngoài. Các ứng dụng có thể yêu cầu bean kiểu
+      <a href="https://docs.spring.io/spring-boot/3.5.14/api/java/org/springframework/boot/context/metrics/buffering/BufferingApplicationStartup.html" target="_blank" rel="noopener"><code>BufferingApplicationStartup</code></a>
+      trong bất kỳ component nào.
+    </p>
+
+    <p>
+      Spring Boot cũng có thể được cấu hình để expose một
+      <a href="https://docs.spring.io/spring-boot/3.5/api/rest/actuator/startup.html" target="_blank" rel="noopener">endpoint <code>startup</code></a>
+      cung cấp thông tin này dưới dạng tài liệu JSON.
+    </p>
+
+    <hr>
+
+    <h2 id="virtual-threads">Virtual threads (Luồng ảo)</h2>
+
+    <p>
+      Virtual threads yêu cầu Java 21 hoặc mới hơn. Để có trải nghiệm tốt nhất, Java 24 hoặc mới hơn được đặc biệt
+      khuyến nghị. Để bật virtual threads, hãy đặt thuộc tính <code>spring.threads.virtual.enabled</code> thành
+      <code>true</code>.
+    </p>
+
+    <p>
+      Trước khi bật tuỳ chọn này cho ứng dụng của bạn, bạn nên cân nhắc
+      <a href="https://docs.oracle.com/en/java/javase/24/core/virtual-threads.html" target="_blank" rel="noopener">đọc tài liệu chính thức về Java virtual threads</a>.
+      Trong một số trường hợp, ứng dụng có thể bị giảm thông lượng (<em>throughput</em>) do "Pinned Virtual Threads";
+      trang này cũng giải thích cách phát hiện những trường hợp như vậy bằng JDK Flight Recorder hoặc CLI
+      <code>jcmd</code>.
+    </p>
+
+    <div class="admonition warn">
+      <div class="admonition-title">CẢNH BÁO</div>
+      <p>
+        Nếu virtual threads được bật, các thuộc tính cấu hình <em>thread pool</em> sẽ không còn tác dụng nữa. Đó là
+        vì virtual threads được lập lịch trên một <em>platform thread pool</em> chung của toàn JVM chứ không phải
+        trên các <em>thread pool</em> riêng biệt.
+      </p>
+    </div>
+
+    <p>
+      Một tác dụng phụ của virtual threads là chúng là <em>daemon thread</em>. Một JVM sẽ thoát nếu tất cả các
+      thread của nó đều là <em>daemon thread</em>. Hành vi này có thể gây vấn đề khi bạn dựa vào các bean
+      <a href="https://docs.spring.io/spring-framework/docs/6.2.x/javadoc-api/org/springframework/scheduling/annotation/Scheduled.html" target="_blank" rel="noopener"><code>@Scheduled</code></a>,
+      ví dụ, để giữ cho ứng dụng của bạn tồn tại. Nếu bạn dùng virtual threads, thread của <em>scheduler</em> là
+      một virtual thread và do đó là một <em>daemon thread</em> sẽ không giữ cho JVM tồn tại. Điều này không chỉ
+      ảnh hưởng tới việc lập lịch và có thể xảy ra với các công nghệ khác. Để giữ cho JVM chạy trong mọi tình huống,
+      khuyến nghị đặt thuộc tính <code>spring.main.keep-alive</code> thành <code>true</code>. Điều này đảm bảo JVM
+      được giữ cho tồn tại, ngay cả khi tất cả các thread đều là virtual threads.
+    </p>
+
+    <nav id="page-nav" class="page-nav" aria-label="Điều hướng trang"></nav>
+  </main>
+</div>
+
+<footer id="site-footer" class="site-footer"></footer>
+
+</body>
+</html>
+</content>
+</invoke>

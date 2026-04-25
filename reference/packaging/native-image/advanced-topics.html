@@ -1,0 +1,359 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Advanced Native Images Topics - Spring Boot 3.5.14 (Tiếng Việt)</title>
+<meta name="description" content="Bản dịch tiếng Việt của tài liệu Spring Boot 3.5.14 - Advanced Native Images Topics">
+<link rel="stylesheet" href="../../../styles.css">
+<script src="../../../nav.js" defer></script>
+<script src="../../../app.js" defer></script>
+</head>
+<body data-page="reference/packaging/native-image/advanced-topics.html">
+
+<header id="site-header" class="site-header"></header>
+
+<div class="layout">
+  <aside id="sidebar" class="sidebar" aria-label="Mục lục"></aside>
+
+  <main class="main">
+    <h1>Advanced Native Images Topics</h1>
+
+    <p>Phần này mô tả một số chủ đề nâng cao mà bạn có thể cần xem xét khi xây dựng native image với Spring Boot.</p>
+
+    <section id="nested-configuration-properties">
+      <h2>Nested Configuration Properties</h2>
+      <p>Reflection hints cho các nested configuration properties phải được khai báo tường minh bằng annotation <code>@NestedConfigurationProperty</code>; nếu không, chúng sẽ không được phát hiện và sẽ không thể bind được trong native image.</p>
+
+      <p>Chúng tôi khuyến nghị áp dụng annotation này trên tất cả các trường (field), tham số constructor hoặc tham số record tham chiếu đến một kiểu nested ngoài Java/Spring (custom).</p>
+
+      <p>Khi làm việc với các Java bean thông thường, hãy thêm annotation trên các trường. Ví dụ sau đây sử dụng record cho kiểu nested và liên kết các thuộc tính <code>my.properties.name</code> và <code>my.properties.nested.number</code>:</p>
+
+      <h3>Ví dụ binding bằng field</h3>
+
+      <div class="code-tabs">
+        <div class="code-tab" data-lang="Java">
+<pre><code>import org.springframework.boot.context.properties.ConfigurationProperties;
+import org.springframework.boot.context.properties.NestedConfigurationProperty;
+
+@ConfigurationProperties("my.properties")
+public class MyProperties {
+
+    private String name;
+
+    @NestedConfigurationProperty
+    private final Nested nested = new Nested();
+
+    public String getName() {
+        return this.name;
+    }
+
+    public void setName(String name) {
+        this.name = name;
+    }
+
+    public Nested getNested() {
+        return this.nested;
+    }
+
+}</code></pre>
+        </div>
+      </div>
+
+      <p>Với kiểu nested:</p>
+
+      <div class="code-tabs">
+        <div class="code-tab" data-lang="Java">
+<pre><code>public class Nested {
+
+    private int number;
+
+    public int getNumber() {
+        return this.number;
+    }
+
+    public void setNumber(int number) {
+        this.number = number;
+    }
+
+}</code></pre>
+        </div>
+      </div>
+
+      <p>Ví dụ trên tạo ra các thuộc tính có thể bind: <code>my.properties.name</code> và <code>my.properties.nested.number</code>.</p>
+
+      <h3>Constructor binding</h3>
+      <p>Khi sử dụng constructor binding, hãy đặt annotation trên trường:</p>
+
+      <div class="code-tabs">
+        <div class="code-tab" data-lang="Java">
+<pre><code>@ConfigurationProperties("my.properties")
+public class MyPropertiesCtor {
+
+    private final String name;
+
+    @NestedConfigurationProperty
+    private final Nested nested;
+
+    public MyPropertiesCtor(String name, Nested nested) {
+        this.name = name;
+        this.nested = nested;
+    }
+
+    public String getName() {
+        return this.name;
+    }
+
+    public Nested getNested() {
+        return this.nested;
+    }
+
+}</code></pre>
+        </div>
+      </div>
+
+      <h3>Records</h3>
+      <p>Khi sử dụng record, hãy đặt annotation trên tham số:</p>
+
+      <div class="code-tabs">
+        <div class="code-tab" data-lang="Java">
+<pre><code>@ConfigurationProperties("my.properties")
+public record MyPropertiesRecord(String name, @NestedConfigurationProperty Nested nested) {
+
+}</code></pre>
+        </div>
+      </div>
+
+      <h3>Kotlin data classes</h3>
+      <p>Khi sử dụng Kotlin data class, hãy đặt annotation trên tham số:</p>
+
+      <div class="code-tabs">
+        <div class="code-tab" data-lang="Kotlin">
+<pre><code>@ConfigurationProperties("my.properties")
+data class MyPropertiesKotlin(
+    val name: String,
+    @NestedConfigurationProperty val nested: Nested
+)</code></pre>
+        </div>
+      </div>
+
+      <div class="admonition warn">
+        <strong>Quan trọng:</strong> Trong tất cả các ví dụ trên, hãy chắc chắn sử dụng public getter và setter (cho các bean thông thường), nếu không thì các thuộc tính sẽ không thể bind được.
+      </div>
+    </section>
+
+    <section id="converting-jar">
+      <h2>Chuyển đổi một Spring Boot Executable Jar thành Native Image</h2>
+      <p>Có thể chuyển đổi các Spring Boot executable JAR có chứa AOT-generated assets thành native image, miễn là JAR đó chứa các AOT-generated assets phù hợp như những class được sinh ra và những file JSON hint.</p>
+
+      <p>Việc tách quy trình build executable JAR khỏi việc tạo native image có thể hữu ích trong một số trường hợp. Ví dụ:</p>
+      <ul>
+        <li>Bạn có thể giữ lại pipeline JVM thông thường và chuyển đổi sang native image trong CI/CD.</li>
+        <li>Bạn có thể giữ một artifact triển khai trung lập về hệ điều hành (OS-neutral) để chuyển đổi sang nhiều kiến trúc khác nhau sau này.</li>
+      </ul>
+
+      <p>Spring Boot có thể được kết hợp với <a href="https://buildpacks.io/">Cloud Native Buildpacks</a> hoặc tiện ích <code>native-image</code> được phân phối kèm GraalVM để thực hiện chuyển đổi này.</p>
+
+      <div class="admonition note">
+        Executable JAR của bạn phải chứa các AOT-generated assets như những class được sinh ra và những file JSON hint.
+      </div>
+
+      <h3>Sử dụng Buildpacks</h3>
+      <p>Spring Boot ứng dụng thường được chuyển đổi sang dạng native sử dụng <a href="https://buildpacks.io/">buildpack</a> tích hợp được kích hoạt bằng các goal/task <code>native-image</code> của Maven hoặc Gradle.</p>
+
+      <p>Tuy nhiên, bạn cũng có thể chuyển đổi một executable JAR đã có sẵn thành native image image miễn là nó chứa các AOT-generated assets. Để làm điều đó, bạn có thể sử dụng <a href="https://buildpacks.io/docs/for-platform-operators/how-to/integrate-ci/pack/">tiện ích <code>pack</code> CLI</a>. Bạn cần Docker daemon đang chạy và <code>pack</code> CLI đã được cài đặt.</p>
+
+      <p>Giả sử executable JAR của bạn được build tại <code>target/myproject-0.0.1-SNAPSHOT.jar</code>, hãy chạy:</p>
+
+<pre><code>$ pack build --builder paketobuildpacks/builder-noble-java-tiny \
+    --path target/myproject-0.0.1-SNAPSHOT.jar \
+    --env 'BP_NATIVE_IMAGE=true' \
+    my-application:0.0.1-SNAPSHOT</code></pre>
+
+      <div class="admonition note">
+        Bạn không cần phải có cài đặt GraalVM cục bộ để tạo image theo cách này.
+      </div>
+
+      <p>Sau khi <code>pack</code> hoàn thành, bạn có thể khởi chạy ứng dụng bằng <code>docker run</code>:</p>
+
+<pre><code>$ docker run --rm -p 8080:8080 docker.io/library/myproject:0.0.1-SNAPSHOT</code></pre>
+
+      <h3>Sử dụng GraalVM native-image</h3>
+      <p>Một cách khác để chuyển đổi một executable JAR đã có sẵn thành native image là sử dụng tiện ích GraalVM <code>native-image</code>. Để làm điều đó, bạn cần có GraalVM distribution trên máy. Bạn có thể tải xuống thủ công từ <a href="https://www.graalvm.org/downloads/">trang Liberica Native Image Kit</a> hoặc bạn có thể sử dụng package manager như SDKMAN!.</p>
+
+      <p>Giả sử executable JAR của bạn được build tại <code>target/myproject-0.0.1-SNAPSHOT.jar</code>, hãy chạy:</p>
+
+<pre><code>$ rm -rf target/native
+$ mkdir -p target/native
+$ cd target/native
+$ jar -xvf ../myproject-0.0.1-SNAPSHOT.jar
+$ native-image -H:Name=myproject @META-INF/native-image/argfile -cp .:BOOT-INF/classes:`find BOOT-INF/lib | tr '\n' ':'`
+$ mv myproject ../</code></pre>
+
+      <div class="admonition note">
+        Các lệnh trên hoạt động trên Linux hoặc macOS; bạn cần điều chỉnh lại cho Windows.
+      </div>
+
+      <div class="admonition warn">
+        File <code>@META-INF/native-image/argfile</code> có thể không có trong JAR của bạn. Nó chỉ được sinh ra khi cần thiết phải override reachability metadata.
+      </div>
+
+      <div class="admonition warn">
+        Tham số <code>-cp</code> không chấp nhận ký tự đại diện (wildcard), do đó bạn cần đảm bảo rằng tất cả các JAR đều được liệt kê.
+      </div>
+    </section>
+
+    <section id="tracing-agent">
+      <h2>Sử dụng Tracing Agent</h2>
+      <p>GraalVM native image <a href="https://www.graalvm.org/22.3/reference-manual/native-image/metadata/AutomaticMetadataCollection">tracing agent</a> cho phép bạn chặn (intercept) việc sử dụng reflection, resources, hoặc proxy của ứng dụng đang chạy nhằm sinh các hint cần thiết.</p>
+
+      <p>Spring Boot và phần lớn các thư viện được sử dụng đã sinh ra các hint một cách tự động, nhưng tracing agent cũng có thể hữu ích cho code dùng riêng (custom) của bạn hoặc các thư viện không được hỗ trợ chính thức.</p>
+
+      <p>Để sử dụng agent, bạn có thể chạy ứng dụng của mình theo hai cách. Cả hai cách đều dẫn đến việc sinh ra các hint thích hợp cho các đoạn code thực thi tại runtime:</p>
+      <ol>
+        <li>Khởi chạy ứng dụng trực tiếp và thực hiện thao tác (use cases) mà bạn cần để có được các hint.</li>
+        <li>Chạy các test của ứng dụng để thực thi codebase.</li>
+      </ol>
+
+      <p>Cách thứ hai có vẻ hấp dẫn hơn vì có khả năng tái lập (repeatable), nhưng theo mặc định nó cũng sẽ tạo ra các hint cho bất kỳ thứ gì mà code test sử dụng và những thứ này có thể không cần thiết khi ứng dụng đang chạy thực sự. Để giải quyết vấn đề này, bạn có thể cấu hình agent với một file access-filter để loại trừ một số dữ liệu nhất định.</p>
+
+      <h3>Khởi chạy ứng dụng trực tiếp</h3>
+      <p>Sử dụng dòng lệnh sau để khởi chạy ứng dụng của bạn cùng với agent kích hoạt:</p>
+
+<pre><code>$ java -Dspring.aot.enabled=true \
+    -agentlib:native-image-agent=config-output-dir=/path/to/config-dir/ \
+    -jar target/myproject-0.0.1-SNAPSHOT.jar</code></pre>
+
+      <p>Bây giờ bạn có thể thực thi code mà bạn muốn lấy hint cho và dừng ứng dụng bằng <code>ctrl-c</code>.</p>
+
+      <p>Khi ứng dụng dừng lại, agent sẽ ghi các hint của native image vào thư mục cấu hình đã chỉ định. Bạn có thể sao chép thủ công những hint này vào <code>src/main/resources/META-INF/native-image/</code>, hoặc sử dụng tùy chọn <code>-agentlib</code> để ghi chúng trực tiếp vào đúng vị trí. Lần build native image kế tiếp sẽ tự động lấy các hint này.</p>
+    </section>
+
+    <section id="custom-hints">
+      <h2>Custom Hints</h2>
+      <p>Nếu bạn cần cung cấp hint cho riêng mình thì bạn có thể sử dụng API <code>RuntimeHintsRegistrar</code>. Đăng ký một class triển khai interface <code>RuntimeHintsRegistrar</code>, rồi cung cấp các reflection, resource, serialization và proxy hint phù hợp như sau:</p>
+
+      <div class="code-tabs">
+        <div class="code-tab" data-lang="Java">
+<pre><code>import java.lang.reflect.Method;
+
+import org.springframework.aot.hint.ExecutableMode;
+import org.springframework.aot.hint.RuntimeHints;
+import org.springframework.aot.hint.RuntimeHintsRegistrar;
+import org.springframework.util.ReflectionUtils;
+
+public class MyRuntimeHints implements RuntimeHintsRegistrar {
+
+    @Override
+    public void registerHints(RuntimeHints hints, ClassLoader classLoader) {
+        // Đăng ký method cho reflection
+        Method method = ReflectionUtils.findMethod(MyClass.class, "sayHello", String.class);
+        hints.reflection().registerMethod(method, ExecutableMode.INVOKE);
+
+        // Đăng ký resources
+        hints.resources().registerPattern("my-resource.txt");
+
+        // Đăng ký serialization
+        hints.serialization().registerType(MySerializableClass.class);
+
+        // Đăng ký proxy
+        hints.proxies().registerJdkProxy(MyInterface.class);
+    }
+
+}</code></pre>
+        </div>
+      </div>
+
+      <p>Sau đó bạn có thể sử dụng <code>@ImportRuntimeHints</code> trên bất kỳ class <code>@Configuration</code> nào (ví dụ class chính chứa <code>@SpringBootApplication</code>) để kích hoạt registrar đó.</p>
+
+      <div class="code-tabs">
+        <div class="code-tab" data-lang="Java">
+<pre><code>import org.springframework.boot.SpringApplication;
+import org.springframework.boot.autoconfigure.SpringBootApplication;
+import org.springframework.context.annotation.ImportRuntimeHints;
+
+@SpringBootApplication
+@ImportRuntimeHints(MyRuntimeHints.class)
+public class MyApplication {
+
+    public static void main(String[] args) {
+        SpringApplication.run(MyApplication.class, args);
+    }
+
+}</code></pre>
+        </div>
+      </div>
+
+      <p>Nếu bạn có những class cần binding (chủ yếu phục vụ cho việc serialization hoặc deserialization JSON tại runtime), bạn có thể sử dụng <code>@RegisterReflectionForBinding</code> trên bất kỳ Spring bean nào. Hầu hết các hint cần thiết đã được suy luận tự động (ví dụ: cho method <code>@RestController</code>), nhưng có thể hữu ích khi bạn làm việc trực tiếp với <code>WebClient</code>, <code>RestClient</code> hoặc <code>RestTemplate</code>.</p>
+
+      <div class="code-tabs">
+        <div class="code-tab" data-lang="Java">
+<pre><code>import org.springframework.aot.hint.annotation.RegisterReflectionForBinding;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.RestController;
+
+@RestController
+@RegisterReflectionForBinding(MySerializableClass.class)
+public class MyController {
+
+    @GetMapping("/")
+    public MySerializableClass get() {
+        return new MySerializableClass();
+    }
+
+}</code></pre>
+        </div>
+      </div>
+
+      <h3>Testing Custom Hints</h3>
+      <p>API <code>RuntimeHintsPredicates</code> có thể được dùng để test các hint của bạn. API này cung cấp các method để xây dựng các predicate có thể kiểm tra ngược lại một instance <code>RuntimeHints</code>.</p>
+
+      <p>Nếu bạn đang dùng AssertJ, test của bạn sẽ trông như sau:</p>
+
+      <div class="code-tabs">
+        <div class="code-tab" data-lang="Java">
+<pre><code>import org.junit.jupiter.api.Test;
+
+import org.springframework.aot.hint.RuntimeHints;
+import org.springframework.aot.hint.predicate.RuntimeHintsPredicates;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+class MyRuntimeHintsTests {
+
+    @Test
+    void shouldRegisterHints() {
+        RuntimeHints hints = new RuntimeHints();
+        new MyRuntimeHints().registerHints(hints, getClass().getClassLoader());
+        assertThat(RuntimeHintsPredicates.resource().forResource("my-resource.txt")).accepts(hints);
+    }
+
+}</code></pre>
+        </div>
+      </div>
+
+      <h3>Static Hints (file JSON)</h3>
+      <p>Một cách khác để cung cấp custom hint là sử dụng các <a href="https://www.graalvm.org/22.3/reference-manual/native-image/metadata/">file JSON theo định dạng GraalVM</a>. Các file <code>reflect-config.json</code>, <code>resource-config.json</code>, <code>serialization-config.json</code>, <code>proxy-config.json</code> và <code>jni-config.json</code> trong <code>src/main/resources/META-INF/native-image/*/*/</code> sẽ tự động được phát hiện.</p>
+
+      <div class="admonition warn">
+        Bạn cần tránh xung đột với những hint được sinh tự động bởi quy trình AOT. Những hint sinh ra ở <code>META-INF/native-image/{groupId}/{artifactId}/</code>. Bạn có thể an toàn dùng một thư mục con khác, ví dụ <code>META-INF/native-image/{groupId}/{artifactId}-additional-hints/</code>.
+      </div>
+    </section>
+
+    <section id="known-limitations">
+      <h2>Known Limitations</h2>
+      <p>GraalVM native image là một công nghệ đang phát triển và không phải tất cả các thư viện đều cung cấp hỗ trợ. Cộng đồng GraalVM đang giúp đỡ bằng cách cung cấp <a href="https://github.com/oracle/graalvm-reachability-metadata">reachability metadata</a> cho các thư viện phổ biến. Spring tự cung cấp các hint cho framework của mình, nhưng dựa vào project <a href="https://github.com/oracle/graalvm-reachability-metadata">GraalVM reachability metadata</a> để hỗ trợ các thư viện bên thứ ba.</p>
+
+      <p>Nếu bạn gặp các vấn đề khi build native image cho ứng dụng của mình, vui lòng kiểm tra <a href="https://github.com/spring-projects/spring-boot/wiki/Spring-Boot-with-GraalVM">trang wiki Spring Boot với GraalVM</a>. Bạn cũng có thể đóng góp các vấn đề vào project <a href="https://github.com/spring-projects/spring-aot-smoke-tests">spring-aot-smoke-tests</a> trên GitHub - project này được sử dụng để xác nhận các kiểu ứng dụng phổ biến đang hoạt động như mong đợi.</p>
+
+      <p>Nếu bạn biết một thư viện không hoạt động với GraalVM, vui lòng đóng góp issue tại <a href="https://github.com/oracle/graalvm-reachability-metadata">project reachability metadata</a>.</p>
+    </section>
+
+    <nav id="page-nav" class="page-nav" aria-label="Điều hướng trang"></nav>
+  </main>
+</div>
+
+<footer id="site-footer" class="site-footer"></footer>
+
+</body>
+</html>

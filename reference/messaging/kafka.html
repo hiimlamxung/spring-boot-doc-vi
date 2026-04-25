@@ -1,0 +1,333 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Apache Kafka Support - Spring Boot 3.5.14 (Tiếng Việt)</title>
+<meta name="description" content="Bản dịch tiếng Việt của tài liệu Spring Boot 3.5.14 - Apache Kafka Support">
+<link rel="stylesheet" href="../../styles.css">
+<script src="../../nav.js" defer></script>
+<script src="../../app.js" defer></script>
+</head>
+<body data-page="reference/messaging/kafka.html">
+
+<header id="site-header" class="site-header"></header>
+
+<div class="layout">
+  <aside id="sidebar" class="sidebar" aria-label="Mục lục"></aside>
+
+  <main class="main">
+    <h1>Apache Kafka Support</h1>
+
+    <p><a href="https://kafka.apache.org/">Apache Kafka</a> được hỗ trợ thông qua việc tự động cấu hình (auto-configuration) của dự án <code>spring-kafka</code>.</p>
+
+    <p>Cấu hình Kafka được điều khiển bằng các thuộc tính cấu hình bên ngoài (external configuration properties) trong namespace <code>spring.kafka.*</code>. Ví dụ, bạn có thể khai báo phần sau trong <code>application.properties</code>:</p>
+
+    <div class="code-block-wrapper">
+      <div class="code-tabs"><button class="code-tab active">Properties</button><button class="code-tab">YAML</button></div>
+      <div class="code-tab-content active"><pre><code>spring.kafka.bootstrap-servers=localhost:9092
+spring.kafka.consumer.group-id=myGroup</code></pre></div>
+      <div class="code-tab-content"><pre><code>spring:
+  kafka:
+    bootstrap-servers: "localhost:9092"
+    consumer:
+      group-id: "myGroup"</code></pre></div>
+    </div>
+
+    <p>Để tạo một topic khi khởi động, hãy thêm một bean kiểu <code>NewTopic</code>. Nếu topic đã tồn tại, bean sẽ bị bỏ qua.</p>
+
+    <p>Xem <a href="https://github.com/spring-projects/spring-boot/tree/v3.5.14/module/spring-boot-kafka/src/main/java/org/springframework/boot/kafka/autoconfigure/KafkaProperties.java"><code>KafkaProperties</code></a> để biết thêm các tùy chọn được hỗ trợ.</p>
+
+    <h2 id="sending-messages">Sending Messages (Gửi Messages)</h2>
+
+    <p><code>KafkaTemplate</code> của Spring được tự động cấu hình, và bạn có thể inject (tiêm) trực tiếp vào trong các bean của riêng bạn, như được minh họa trong ví dụ sau:</p>
+
+    <div class="code-block-wrapper">
+      <div class="code-tabs"><button class="code-tab active">Java</button><button class="code-tab">Kotlin</button></div>
+      <div class="code-tab-content active"><pre><code>import org.springframework.kafka.core.KafkaTemplate;
+import org.springframework.stereotype.Component;
+
+@Component
+public class MyBean {
+
+	private final KafkaTemplate&lt;String, String&gt; kafkaTemplate;
+
+	public MyBean(KafkaTemplate&lt;String, String&gt; kafkaTemplate) {
+		this.kafkaTemplate = kafkaTemplate;
+	}
+
+	public void someMethod() {
+		this.kafkaTemplate.send("someTopic", "Hello");
+	}
+
+}</code></pre></div>
+      <div class="code-tab-content"><pre><code>import org.springframework.kafka.core.KafkaTemplate
+import org.springframework.stereotype.Component
+
+@Component
+class MyBean(private val kafkaTemplate: KafkaTemplate&lt;String, String&gt;) {
+
+	fun someMethod() {
+		kafkaTemplate.send("someTopic", "Hello")
+	}
+
+}</code></pre></div>
+    </div>
+
+    <div class="admonition note">
+      <div class="admonition-title">LƯU Ý</div>
+      <p>Nếu thuộc tính <code>spring.kafka.producer.transaction-id-prefix</code> được định nghĩa, một <code>KafkaTransactionManager</code> sẽ được tự động cấu hình. Ngoài ra, nếu một bean <code>RecordMessageConverter</code> được định nghĩa, nó sẽ được tự động liên kết với <code>KafkaTemplate</code> đã được auto-configure.</p>
+    </div>
+
+    <h2 id="receiving-messages">Receiving Messages (Nhận Messages)</h2>
+
+    <p>Khi hạ tầng Apache Kafka có mặt, bất kỳ bean nào cũng có thể được annotate với <code>@KafkaListener</code> để tạo một listener endpoint. Nếu không có <code>KafkaListenerContainerFactory</code> nào được định nghĩa, một factory mặc định sẽ được tự động cấu hình với các khóa được định nghĩa trong <code>spring.kafka.listener.*</code>.</p>
+
+    <p>Ví dụ component sau tạo một listener endpoint trên topic <code>someTopic</code>:</p>
+
+    <div class="code-block-wrapper">
+      <div class="code-tabs"><button class="code-tab active">Java</button><button class="code-tab">Kotlin</button></div>
+      <div class="code-tab-content active"><pre><code>import org.springframework.kafka.annotation.KafkaListener;
+import org.springframework.stereotype.Component;
+
+@Component
+public class MyBean {
+
+	@KafkaListener(topics = "someTopic")
+	public void processMessage(String content) {
+		// ...
+	}
+
+}</code></pre></div>
+      <div class="code-tab-content"><pre><code>import org.springframework.kafka.annotation.KafkaListener
+import org.springframework.stereotype.Component
+
+@Component
+class MyBean {
+
+	@KafkaListener(topics = ["someTopic"])
+	fun processMessage(content: String?) {
+		// ...
+	}
+
+}</code></pre></div>
+    </div>
+
+    <p>Nếu một bean <code>KafkaTransactionManager</code> được định nghĩa, nó sẽ tự động được liên kết với container factory. Tương tự, nếu một bean <code>RecordFilterStrategy</code>, <code>CommonErrorHandler</code>, <code>AfterRollbackProcessor</code> hoặc <code>ConsumerAwareRebalanceListener</code> được định nghĩa, nó sẽ tự động được liên kết với factory mặc định.</p>
+
+    <p>Tùy thuộc vào kiểu listener, một bean <code>RecordMessageConverter</code> hoặc <code>BatchMessageConverter</code> sẽ được liên kết với factory mặc định. Nếu chỉ có một <code>RecordMessageConverter</code> bean tồn tại đối với batch listener, nó sẽ được bọc trong một <code>BatchMessageConverter</code>.</p>
+
+    <div class="admonition note">
+      <div class="admonition-title">LƯU Ý</div>
+      <p>Một <code>ChainedKafkaTransactionManager</code> tùy chỉnh phải được đánh dấu là <code>@Primary</code> vì nó thường tham chiếu đến bean <code>KafkaTransactionManager</code> đã được auto-configure.</p>
+    </div>
+
+    <h2 id="kafka-streams">Kafka Streams</h2>
+
+    <p>Spring for Apache Kafka cung cấp một factory bean để tạo đối tượng <code>StreamsBuilder</code> và quản lý vòng đời của các stream. Miễn là <code>kafka-streams</code> có trong classpath và Kafka Streams được kích hoạt thông qua annotation <code>@EnableKafkaStreams</code>, Spring Boot sẽ tự động cấu hình các thuộc tính cần thiết.</p>
+
+    <p>Việc kích hoạt Kafka Streams đồng nghĩa với việc các thuộc tính application ID và bootstrap servers phải được thiết lập. Application ID có thể được cấu hình bằng <code>spring.kafka.streams.application-id</code>, mặc định là <code>spring.application.name</code> nếu không được thiết lập. Thuộc tính <code>spring.kafka.bootstrap-servers</code> có thể được thiết lập một cách toàn cục (global) hoặc được override (ghi đè) cụ thể cho streams.</p>
+
+    <p>Một số thuộc tính bổ sung có sẵn thông qua các thuộc tính dành riêng (dedicated properties); các thuộc tính tùy ý khác có thể được thiết lập bằng cách sử dụng namespace <code>spring.kafka.streams.properties</code>. Xem thêm <a href="#additional-kafka-properties">Additional Kafka Properties</a> để biết thêm thông tin.</p>
+
+    <p>Để sử dụng factory bean, hãy nối <code>StreamsBuilder</code> vào trong <code>@Bean</code> của bạn như được trình bày trong ví dụ sau:</p>
+
+    <div class="code-block-wrapper">
+      <div class="code-tabs"><button class="code-tab active">Java</button><button class="code-tab">Kotlin</button></div>
+      <div class="code-tab-content active"><pre><code>import java.util.Locale;
+
+import org.apache.kafka.common.serialization.Serdes;
+import org.apache.kafka.streams.KeyValue;
+import org.apache.kafka.streams.StreamsBuilder;
+import org.apache.kafka.streams.kstream.KStream;
+import org.apache.kafka.streams.kstream.Produced;
+
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Configuration;
+import org.springframework.kafka.annotation.EnableKafkaStreams;
+import org.springframework.kafka.support.serializer.JsonSerde;
+
+@Configuration(proxyBeanMethods = false)
+@EnableKafkaStreams
+public class MyKafkaStreamsConfiguration {
+
+	@Bean
+	public KStream&lt;Integer, String&gt; kStream(StreamsBuilder streamsBuilder) {
+		KStream&lt;Integer, String&gt; stream = streamsBuilder.stream("ks1In");
+		stream.map(this::uppercaseValue).to("ks1Out", Produced.with(Serdes.Integer(), new JsonSerde&lt;&gt;()));
+		return stream;
+	}
+
+	private KeyValue&lt;Integer, String&gt; uppercaseValue(Integer key, String value) {
+		return new KeyValue&lt;&gt;(key, value.toUpperCase(Locale.getDefault()));
+	}
+
+}</code></pre></div>
+      <div class="code-tab-content"><pre><code>import org.apache.kafka.common.serialization.Serdes
+import org.apache.kafka.streams.KeyValue
+import org.apache.kafka.streams.StreamsBuilder
+import org.apache.kafka.streams.kstream.KStream
+import org.apache.kafka.streams.kstream.Produced
+import org.springframework.context.annotation.Bean
+import org.springframework.context.annotation.Configuration
+import org.springframework.kafka.annotation.EnableKafkaStreams
+import org.springframework.kafka.support.serializer.JsonSerde
+
+@Configuration(proxyBeanMethods = false)
+@EnableKafkaStreams
+class MyKafkaStreamsConfiguration {
+
+	@Bean
+	fun kStream(streamsBuilder: StreamsBuilder): KStream&lt;Int, String&gt; {
+		val stream = streamsBuilder.stream&lt;Int, String&gt;("ks1In")
+		stream.map(this::uppercaseValue).to("ks1Out", Produced.with(Serdes.Integer(), JsonSerde()))
+		return stream
+	}
+
+	private fun uppercaseValue(key: Int, value: String): KeyValue&lt;Int?, String?&gt; {
+		return KeyValue(key, value.uppercase())
+	}
+
+}</code></pre></div>
+    </div>
+
+    <p>Mặc định, các stream được quản lý bởi đối tượng <code>StreamBuilder</code> mà nó tạo ra sẽ được khởi động một cách tự động. Bạn có thể tùy chỉnh hành vi này thông qua thuộc tính <code>spring.kafka.streams.auto-startup</code>.</p>
+
+    <h2 id="additional-kafka-properties">Additional Kafka Properties (Các Properties Kafka bổ sung)</h2>
+
+    <p>Các thuộc tính được hỗ trợ bởi auto-configuration được trình bày trong phần <a href="https://docs.spring.io/spring-boot/3.5/appendix/application-properties/index.html#appendix.application-properties.integration">Integration Properties</a> của tài liệu phụ lục. Lưu ý rằng, phần lớn, các thuộc tính này (dạng hyphenated hoặc camelCase) ánh xạ trực tiếp tới các thuộc tính của Apache Kafka dot-format. Tham khảo tài liệu của Apache Kafka để biết chi tiết.</p>
+
+    <p>Các thuộc tính đầu tiên trong số này áp dụng cho tất cả các component (producers, consumers, admins, và streams) nhưng có thể được chỉ định ở cấp độ component nếu bạn muốn sử dụng các giá trị khác nhau. Apache Kafka đánh dấu các thuộc tính theo mức độ quan trọng HIGH, MEDIUM hoặc LOW. Spring Boot auto-configuration hỗ trợ tất cả các thuộc tính HIGH importance, một số thuộc tính MEDIUM và LOW được chọn, và bất kỳ thuộc tính nào không có giá trị mặc định.</p>
+
+    <p>Chỉ một tập con (subset) các thuộc tính được Kafka hỗ trợ là có sẵn trực tiếp thông qua lớp <code>KafkaProperties</code>. Nếu bạn muốn cấu hình từng producer hoặc consumer với các thuộc tính bổ sung không được hỗ trợ trực tiếp, hãy sử dụng các thuộc tính sau:</p>
+
+    <div class="code-block-wrapper">
+      <div class="code-tabs"><button class="code-tab active">Properties</button><button class="code-tab">YAML</button></div>
+      <div class="code-tab-content active"><pre><code>spring.kafka.properties[prop.one]=first
+spring.kafka.admin.properties[prop.two]=second
+spring.kafka.consumer.properties[prop.three]=third
+spring.kafka.producer.properties[prop.four]=fourth
+spring.kafka.streams.properties[prop.five]=fifth</code></pre></div>
+      <div class="code-tab-content"><pre><code>spring:
+  kafka:
+    properties:
+      "[prop.one]": "first"
+    admin:
+      properties:
+        "[prop.two]": "second"
+    consumer:
+      properties:
+        "[prop.three]": "third"
+    producer:
+      properties:
+        "[prop.four]": "fourth"
+    streams:
+      properties:
+        "[prop.five]": "fifth"</code></pre></div>
+    </div>
+
+    <p>Cách trên thiết lập thuộc tính chung <code>prop.one</code> của Kafka thành <code>first</code> (áp dụng cho producers, consumers, admins, và streams), thuộc tính <code>prop.two</code> của admin thành <code>second</code>, thuộc tính <code>prop.three</code> của consumer thành <code>third</code>, thuộc tính <code>prop.four</code> của producer thành <code>fourth</code>, và thuộc tính <code>prop.five</code> của streams thành <code>fifth</code>.</p>
+
+    <p>Bạn cũng có thể cấu hình <code>JsonDeserializer</code> của Spring Kafka như sau:</p>
+
+    <div class="code-block-wrapper">
+      <div class="code-tabs"><button class="code-tab active">Properties</button><button class="code-tab">YAML</button></div>
+      <div class="code-tab-content active"><pre><code>spring.kafka.consumer.value-deserializer=org.springframework.kafka.support.serializer.JsonDeserializer
+spring.kafka.consumer.properties[spring.json.value.default.type]=com.example.Invoice
+spring.kafka.consumer.properties[spring.json.trusted.packages]=com.example.main,com.example.another</code></pre></div>
+      <div class="code-tab-content"><pre><code>spring:
+  kafka:
+    consumer:
+      value-deserializer: "org.springframework.kafka.support.serializer.JsonDeserializer"
+      properties:
+        "[spring.json.value.default.type]": "com.example.Invoice"
+        "[spring.json.trusted.packages]": "com.example.main,com.example.another"</code></pre></div>
+    </div>
+
+    <p>Tương tự, bạn có thể vô hiệu hóa hành vi mặc định của <code>JsonSerializer</code> trong việc gửi thông tin kiểu (type information) trong headers:</p>
+
+    <div class="code-block-wrapper">
+      <div class="code-tabs"><button class="code-tab active">Properties</button><button class="code-tab">YAML</button></div>
+      <div class="code-tab-content active"><pre><code>spring.kafka.producer.value-serializer=org.springframework.kafka.support.serializer.JsonSerializer
+spring.kafka.producer.properties[spring.json.add.type.headers]=false</code></pre></div>
+      <div class="code-tab-content"><pre><code>spring:
+  kafka:
+    producer:
+      value-serializer: "org.springframework.kafka.support.serializer.JsonSerializer"
+      properties:
+        "[spring.json.add.type.headers]": false</code></pre></div>
+    </div>
+
+    <div class="admonition warn">
+      <div class="admonition-title">LƯU Ý QUAN TRỌNG</div>
+      <p>Các thuộc tính được thiết lập theo cách này sẽ override (ghi đè) bất kỳ mục cấu hình nào mà Spring Boot hỗ trợ một cách tường minh.</p>
+    </div>
+
+    <h2 id="testing-with-embedded-kafka">Testing with Embedded Kafka (Kiểm thử với Embedded Kafka)</h2>
+
+    <p>Spring for Apache Kafka cung cấp một cách tiện lợi để test (kiểm thử) các project bằng cách sử dụng một broker Apache Kafka nhúng (embedded). Để sử dụng tính năng này, hãy annotate một test class với <code>@EmbeddedKafka</code> từ module <code>spring-kafka-test</code>. Để biết thêm thông tin, vui lòng xem phần Spring for Apache Kafka <a href="https://docs.spring.io/spring-kafka/reference/3.3/testing.html#ekb">tài liệu tham khảo</a>.</p>
+
+    <p>Để khiến Spring Boot auto-configuration hoạt động được với broker Apache Kafka nhúng nói trên, bạn cần ánh xạ thuộc tính system property cho các địa chỉ broker nhúng (được điền bởi <code>EmbeddedKafkaBroker</code>) sang thuộc tính cấu hình Spring Boot cho Apache Kafka. Có một vài cách để thực hiện việc này:</p>
+
+    <ul>
+      <li>Cung cấp một system property để ánh xạ địa chỉ broker nhúng sang <code>spring.kafka.bootstrap-servers</code> trong test class:</li>
+    </ul>
+
+    <div class="code-block-wrapper">
+      <div class="code-tabs"><button class="code-tab active">Java</button><button class="code-tab">Kotlin</button></div>
+      <div class="code-tab-content active"><pre><code>static {
+	System.setProperty(EmbeddedKafkaBroker.BROKER_LIST_PROPERTY, "spring.kafka.bootstrap-servers");
+}</code></pre></div>
+      <div class="code-tab-content"><pre><code>init {
+	System.setProperty(EmbeddedKafkaBroker.BROKER_LIST_PROPERTY, "spring.kafka.bootstrap-servers")
+}</code></pre></div>
+    </div>
+
+    <ul>
+      <li>Cấu hình thuộc tính tên trên annotation <code>@EmbeddedKafka</code>:</li>
+    </ul>
+
+    <div class="code-block-wrapper">
+      <div class="code-tabs"><button class="code-tab active">Java</button><button class="code-tab">Kotlin</button></div>
+      <div class="code-tab-content active"><pre><code>import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.kafka.test.context.EmbeddedKafka;
+
+@SpringBootTest
+@EmbeddedKafka(topics = "someTopic", bootstrapServersProperty = "spring.kafka.bootstrap-servers")
+class MyTest {
+
+	// ...
+
+}</code></pre></div>
+      <div class="code-tab-content"><pre><code>import org.springframework.boot.test.context.SpringBootTest
+import org.springframework.kafka.test.context.EmbeddedKafka
+
+@SpringBootTest
+@EmbeddedKafka(topics = ["someTopic"], bootstrapServersProperty = "spring.kafka.bootstrap-servers")
+class MyTest {
+
+	// ...
+
+}</code></pre></div>
+    </div>
+
+    <ul>
+      <li>Sử dụng placeholder trong cấu hình:</li>
+    </ul>
+
+    <div class="code-block-wrapper">
+      <div class="code-tabs"><button class="code-tab active">Properties</button><button class="code-tab">YAML</button></div>
+      <div class="code-tab-content active"><pre><code>spring.kafka.bootstrap-servers=${spring.embedded.kafka.brokers}</code></pre></div>
+      <div class="code-tab-content"><pre><code>spring:
+  kafka:
+    bootstrap-servers: "${spring.embedded.kafka.brokers}"</code></pre></div>
+    </div>
+
+    <nav id="page-nav" class="page-nav" aria-label="Điều hướng trang"></nav>
+  </main>
+</div>
+
+<footer id="site-footer" class="site-footer"></footer>
+
+</body>
+</html>

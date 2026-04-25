@@ -1,0 +1,737 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Packaging OCI Images - Gradle Plugin - Spring Boot 3.5.14 (Tiếng Việt)</title>
+<meta name="description" content="Bản dịch tiếng Việt của tài liệu Spring Boot 3.5.14 - Gradle Plugin: Packaging OCI Images">
+<link rel="stylesheet" href="../../styles.css">
+<script src="../../nav.js" defer></script>
+<script src="../../app.js" defer></script>
+</head>
+<body data-page="build-tool-plugins/gradle-plugin/packaging-oci-image.html">
+
+<header id="site-header" class="site-header"></header>
+
+<div class="layout">
+  <aside id="sidebar" class="sidebar" aria-label="Mục lục"></aside>
+
+  <main class="main">
+    <h1>Packaging OCI Images</h1>
+
+    <p>Plugin có thể tạo một <a href="https://github.com/opencontainers/image-spec" target="_blank" rel="noopener">OCI image</a> từ file jar hoặc war bằng cách sử dụng <a href="https://buildpacks.io" target="_blank" rel="noopener">Cloud Native Buildpacks</a> (CNB). Image được build bằng task <code>bootBuildImage</code>.</p>
+
+    <div class="admonition note">
+      <p><strong>Ghi chú:</strong> Vì lý do bảo mật, image được build và chạy dưới quyền non-root user (người dùng không phải root). Xem <a href="https://buildpacks.io/docs/reference/spec/platform-api/#users" target="_blank" rel="noopener">CNB specification</a> để biết thêm chi tiết.</p>
+    </div>
+
+    <p>Task này được tự động tạo khi plugin <code>java</code> hoặc <code>war</code> được áp dụng và là một instance của <a href="https://docs.spring.io/spring-boot/3.5.14/api/java/org/springframework/boot/gradle/tasks/bundling/BootBuildImage.html" target="_blank" rel="noopener"><code>BootBuildImage</code></a>.</p>
+
+    <h2 id="docker-daemon">Docker Daemon</h2>
+
+    <p>Task <code>bootBuildImage</code> cần truy cập tới một Docker daemon. Task sẽ kiểm tra các <a href="https://docs.docker.com/engine/reference/commandline/cli/#configuration-files" target="_blank" rel="noopener">file cấu hình</a> Docker CLI cục bộ để xác định <a href="https://docs.docker.com/engine/context/working-with-contexts/" target="_blank" rel="noopener">context</a> hiện tại và sử dụng thông tin kết nối của context để giao tiếp với Docker daemon. Nếu không thể xác định được context hiện tại hoặc context không có thông tin kết nối, task sẽ sử dụng kết nối local mặc định. Cách này hoạt động với <a href="https://docs.docker.com/install/" target="_blank" rel="noopener">Docker Engine</a> trên tất cả các nền tảng được hỗ trợ mà không cần cấu hình.</p>
+
+    <p>Có thể đặt các biến môi trường để cấu hình task <code>bootBuildImage</code> sử dụng kết nối thay thế.</p>
+
+    <p>Bảng sau cho thấy các biến môi trường và giá trị của chúng:</p>
+
+    <table>
+      <thead>
+        <tr><th>Biến môi trường</th><th>Mô tả</th></tr>
+      </thead>
+      <tbody>
+        <tr><td><code>DOCKER_CONFIG</code></td><td>Vị trí của các file cấu hình Docker CLI dùng để xác định context (mặc định là <code>$HOME/.docker</code>)</td></tr>
+        <tr><td><code>DOCKER_CONTEXT</code></td><td>Tên của context dùng để lấy thông tin host (sẽ ghi đè <code>DOCKER_HOST</code>)</td></tr>
+        <tr><td><code>DOCKER_HOST</code></td><td>URL chứa host và port của Docker daemon (ví dụ <code>tcp://192.168.99.100:2376</code>)</td></tr>
+        <tr><td><code>DOCKER_TLS_VERIFY</code></td><td>Bật giao thức HTTPS bảo mật khi đặt giá trị <code>1</code> (tùy chọn)</td></tr>
+        <tr><td><code>DOCKER_CERT_PATH</code></td><td>Đường dẫn tới các file certificate và key cho HTTPS (bắt buộc nếu <code>DOCKER_TLS_VERIFY=1</code>, bị bỏ qua nếu trống)</td></tr>
+      </tbody>
+    </table>
+
+    <p>Cấu hình Docker daemon cũng có thể được cung cấp thông qua các property <code>docker</code> trong cấu hình của plugin. Bảng sau tóm tắt các property có sẵn:</p>
+
+    <table>
+      <thead>
+        <tr><th>Property</th><th>Mô tả</th></tr>
+      </thead>
+      <tbody>
+        <tr><td><code>context</code></td><td>Tên của context dùng để lấy thông tin host từ các file cấu hình Docker CLI</td></tr>
+        <tr><td><code>host</code></td><td>URL chứa host và port của Docker daemon — ví dụ <code>tcp://192.168.99.100:2376</code></td></tr>
+        <tr><td><code>tlsVerify</code></td><td>Bật giao thức HTTPS bảo mật khi đặt giá trị <code>true</code> (tùy chọn)</td></tr>
+        <tr><td><code>certPath</code></td><td>Đường dẫn tới các file certificate và key cho HTTPS (bắt buộc nếu <code>tlsVerify</code> là <code>true</code>)</td></tr>
+        <tr><td><code>bindHostToBuilder</code></td><td>Khi đặt là <code>true</code>, giá trị của property <code>host</code> sẽ được cung cấp cho container builder thông qua biến môi trường <code>DOCKER_HOST</code> (tùy chọn)</td></tr>
+      </tbody>
+    </table>
+
+    <p>Để biết thêm chi tiết, xem thêm <a href="#docker-examples">ví dụ</a>.</p>
+
+    <h2 id="docker-registry">Docker Registry</h2>
+
+    <p>Nếu các Docker image được chỉ định bởi các property <code>builder</code> hoặc <code>runImage</code> được lưu trữ trong một Docker image registry yêu cầu xác thực (authentication), thông tin xác thực có thể được cung cấp bằng các property <code>docker.builderRegistry</code> như được trình bày trong ví dụ sau:</p>
+
+    <p><strong>Groovy:</strong></p>
+<pre><code>tasks.named("bootBuildImage") {
+    docker {
+        builderRegistry {
+            username = "user"
+            password = "secret"
+            url = "https://docker.example.com/v1/"
+            email = "user@example.com"
+        }
+    }
+}
+</code></pre>
+
+    <p><strong>Kotlin:</strong></p>
+<pre><code>tasks.named&lt;BootBuildImage&gt;("bootBuildImage") {
+    docker {
+        builderRegistry {
+            username.set("user")
+            password.set("secret")
+            url.set("https://docker.example.com/v1/")
+            email.set("user@example.com")
+        }
+    }
+}
+</code></pre>
+
+    <p>Nếu builder hoặc run image được lưu trữ trong một private registry hỗ trợ token authentication, giá trị token có thể được cung cấp bằng các property <code>docker.builderRegistry</code> như được trình bày trong ví dụ sau:</p>
+
+    <p><strong>Groovy:</strong></p>
+<pre><code>tasks.named("bootBuildImage") {
+    docker {
+        builderRegistry {
+            token = "9cbaf023786cd7..."
+        }
+    }
+}
+</code></pre>
+
+    <p><strong>Kotlin:</strong></p>
+<pre><code>tasks.named&lt;BootBuildImage&gt;("bootBuildImage") {
+    docker {
+        builderRegistry {
+            token.set("9cbaf023786cd7...")
+        }
+    }
+}
+</code></pre>
+
+    <p>Nếu image đã build sẽ được publish lên một Docker image registry, thông tin xác thực có thể được cung cấp bằng các property <code>docker.publishRegistry</code> như được trình bày trong ví dụ sau:</p>
+
+    <p><strong>Groovy:</strong></p>
+<pre><code>tasks.named("bootBuildImage") {
+    docker {
+        publishRegistry {
+            username = "user"
+            password = "secret"
+            url = "https://docker.example.com/v1/"
+            email = "user@example.com"
+        }
+    }
+}
+</code></pre>
+
+    <p><strong>Kotlin:</strong></p>
+<pre><code>tasks.named&lt;BootBuildImage&gt;("bootBuildImage") {
+    docker {
+        publishRegistry {
+            username.set("user")
+            password.set("secret")
+            url.set("https://docker.example.com/v1/")
+            email.set("user@example.com")
+        }
+    }
+}
+</code></pre>
+
+    <p>Bảng sau tóm tắt các property có sẵn cho <code>docker.builderRegistry</code> và <code>docker.publishRegistry</code>:</p>
+
+    <table>
+      <thead>
+        <tr><th>Property</th><th>Mô tả</th></tr>
+      </thead>
+      <tbody>
+        <tr><td><code>username</code></td><td>Username dùng để xác thực bằng tài khoản người dùng đối với registry. Bắt buộc cho user authentication.</td></tr>
+        <tr><td><code>password</code></td><td>Password dùng để xác thực bằng tài khoản người dùng đối với registry. Bắt buộc cho user authentication.</td></tr>
+        <tr><td><code>url</code></td><td>Địa chỉ của Docker registry. Tùy chọn cho user authentication.</td></tr>
+        <tr><td><code>email</code></td><td>Địa chỉ email của user đối với registry. Tùy chọn cho user authentication.</td></tr>
+        <tr><td><code>token</code></td><td>Identity token dùng để xác thực bằng token đối với registry. Bắt buộc cho token authentication.</td></tr>
+      </tbody>
+    </table>
+
+    <p>Plugin cũng đọc các file cấu hình Docker và hỗ trợ các phương pháp xác thực sau:</p>
+    <ul>
+      <li><strong>Credential Helpers</strong>: Các tool ngoài (ví dụ <code>osxkeychain</code>, <code>ecr-login</code>)</li>
+      <li><strong>Credential Store</strong>: Phương án dự phòng mặc định (ví dụ <code>desktop</code> cho Docker Desktop)</li>
+      <li><strong>Static Credentials</strong>: Thông tin được lưu trực tiếp trong file cấu hình Docker dưới mục <code>auths</code></li>
+    </ul>
+
+    <h2 id="customization">Image Customization</h2>
+
+    <p>Plugin gọi một <a href="https://buildpacks.io/docs/concepts/components/builder/" target="_blank" rel="noopener">builder</a> để dàn xếp việc tạo image. Builder bao gồm nhiều <a href="https://buildpacks.io/docs/concepts/components/buildpack/" target="_blank" rel="noopener">buildpack</a> có thể kiểm tra ứng dụng để gây ảnh hưởng tới image được tạo. Theo mặc định, plugin chọn một builder và một tập các buildpack cụ thể. Các buildpack mặc định có thể được tùy chỉnh bằng các property của task.</p>
+
+    <p>Bảng sau tóm tắt các property có sẵn của task và giá trị mặc định của chúng:</p>
+
+    <table>
+      <thead>
+        <tr><th>Property</th><th>Tùy chọn dòng lệnh</th><th>Mô tả</th><th>Mặc định</th></tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><code>builder</code></td>
+          <td><code>--builder</code></td>
+          <td>Tên của image dùng làm builder.</td>
+          <td><code>paketobuildpacks/builder-noble-java-tiny:latest</code></td>
+        </tr>
+        <tr>
+          <td><code>trustBuilder</code></td>
+          <td><code>--trustBuilder</code></td>
+          <td>Có nên xem builder là đáng tin cậy hay không.</td>
+          <td><code>true</code> nếu <code>builder</code> là một trong <code>paketobuildpacks/builder-noble-java-tiny</code>, <code>paketobuildpacks/builder-jammy-java-tiny</code>, <code>paketobuildpacks/builder-jammy-tiny</code>, <code>paketobuildpacks/builder-jammy-base</code>, <code>paketobuildpacks/builder-jammy-full</code>, <code>paketobuildpacks/builder-jammy-buildpackless-tiny</code>, <code>paketobuildpacks/builder-jammy-buildpackless-base</code>, <code>paketobuildpacks/builder-jammy-buildpackless-full</code>, <code>gcr.io/buildpacks/builder</code>, hoặc <code>heroku/builder</code>; <code>false</code> trong các trường hợp khác.</td>
+        </tr>
+        <tr>
+          <td><code>runImage</code></td>
+          <td><code>--runImage</code></td>
+          <td>Tên của image dùng làm cơ sở cho image ứng dụng.</td>
+          <td>Không có giá trị mặc định, biểu thị run image được chỉ định trong metadata của Builder nên được sử dụng.</td>
+        </tr>
+        <tr>
+          <td><code>imageName</code></td>
+          <td><code>--imageName</code></td>
+          <td><a href="https://docs.docker.com/engine/reference/commandline/tag/" target="_blank" rel="noopener">Image name</a> cho image được tạo.</td>
+          <td><code>docker.io/library/${project.name}:${project.version}</code></td>
+        </tr>
+        <tr>
+          <td><code>imagePlatform</code></td>
+          <td><code>--imagePlatform</code></td>
+          <td>Platform (hệ điều hành và kiến trúc) của bất kỳ builder, run, và buildpack image nào được pull về. Phải có dạng <code>OS[/architecture[/variant]]</code>, chẳng hạn <code>linux/amd64</code>, <code>linux/arm64</code>, hoặc <code>linux/arm/v5</code>. Tham khảo tài liệu của builder đang sử dụng để xác định các tùy chọn về OS và architecture có sẵn.</td>
+          <td>Không có giá trị mặc định, biểu thị nên sử dụng platform của host machine.</td>
+        </tr>
+        <tr>
+          <td><code>pullPolicy</code></td>
+          <td><code>--pullPolicy</code></td>
+          <td><a href="https://docs.docker.com/engine/reference/commandline/pull/" target="_blank" rel="noopener">Policy</a> dùng để xác định khi nào pull builder và run image từ registry. Các giá trị được chấp nhận là <code>ALWAYS</code>, <code>NEVER</code>, và <code>IF_NOT_PRESENT</code>.</td>
+          <td><code>ALWAYS</code></td>
+        </tr>
+        <tr>
+          <td><code>environment</code></td>
+          <td></td>
+          <td>Các biến môi trường nên được truyền vào builder.</td>
+          <td>Trống</td>
+        </tr>
+        <tr>
+          <td><code>buildpacks</code></td>
+          <td></td>
+          <td>Các buildpack mà builder nên sử dụng khi build image. Chỉ những buildpack được chỉ định mới được sử dụng, ghi đè lên các buildpack mặc định có trong builder. Các tham chiếu buildpack phải có một trong các dạng được liệt kê <a href="#buildpacks-formats">bên dưới</a>.</td>
+          <td>Không, biểu thị builder nên sử dụng các buildpack được tích hợp sẵn.</td>
+        </tr>
+        <tr>
+          <td><code>bindings</code></td>
+          <td></td>
+          <td>Các <a href="https://docs.docker.com/storage/bind-mounts/" target="_blank" rel="noopener">volume bind mount</a> nên được mount vào container builder khi build image. Bindings sẽ được truyền tới Docker không qua phân tích cú pháp và không kiểm tra hợp lệ khi tạo container builder. Bindings phải có một trong các dạng được liệt kê <a href="#bindings-formats">bên dưới</a>.</td>
+          <td></td>
+        </tr>
+        <tr>
+          <td><code>network</code></td>
+          <td><code>--network</code></td>
+          <td><a href="https://docs.docker.com/network/#network-drivers" target="_blank" rel="noopener">Network driver</a> mà container builder sẽ được cấu hình để sử dụng. Giá trị được cung cấp sẽ được truyền tới Docker mà không kiểm tra hợp lệ khi tạo container builder.</td>
+          <td></td>
+        </tr>
+        <tr>
+          <td><code>cleanCache</code></td>
+          <td><code>--cleanCache</code></td>
+          <td>Có nên dọn cache trước khi build hay không.</td>
+          <td><code>false</code></td>
+        </tr>
+        <tr>
+          <td><code>verboseLogging</code></td>
+          <td></td>
+          <td>Bật ghi log chi tiết của các hoạt động của builder.</td>
+          <td><code>false</code></td>
+        </tr>
+        <tr>
+          <td><code>publish</code></td>
+          <td><code>--publishImage</code></td>
+          <td>Có nên publish image đã tạo lên một Docker registry hay không.</td>
+          <td><code>false</code></td>
+        </tr>
+        <tr>
+          <td><code>tags</code></td>
+          <td></td>
+          <td>Một danh sách <code>tag</code>s sẽ được áp dụng cho image đã tạo. Các giá trị được cung cấp cho tùy chọn <code>tags</code> phải là image reference <strong>đầy đủ</strong>. Xem <a href="#tags-format">bên dưới</a> để biết định dạng được chấp nhận.</td>
+          <td></td>
+        </tr>
+        <tr>
+          <td><code>buildWorkspace</code></td>
+          <td></td>
+          <td>Một workspace tạm thời mà builder và buildpack sẽ sử dụng. Có thể là một <a href="https://docs.docker.com/storage/volumes/" target="_blank" rel="noopener">named volume</a> hoặc một <a href="https://docs.docker.com/storage/bind-mounts/" target="_blank" rel="noopener">bind mount</a>.</td>
+          <td>Một named volume có tên được lấy từ tên image.</td>
+        </tr>
+        <tr>
+          <td><code>buildCache</code></td>
+          <td></td>
+          <td>Một cache chứa các layer được tạo bởi các buildpack và được sử dụng bởi tiến trình build image. Có thể là một <a href="https://docs.docker.com/storage/volumes/" target="_blank" rel="noopener">named volume</a> hoặc một <a href="https://docs.docker.com/storage/bind-mounts/" target="_blank" rel="noopener">bind mount</a>.</td>
+          <td>Một named volume có tên được lấy từ tên image.</td>
+        </tr>
+        <tr>
+          <td><code>launchCache</code></td>
+          <td></td>
+          <td>Một cache chứa các layer được tạo bởi các buildpack và được sử dụng bởi tiến trình launch image. Có thể là một <a href="https://docs.docker.com/storage/volumes/" target="_blank" rel="noopener">named volume</a> hoặc một <a href="https://docs.docker.com/storage/bind-mounts/" target="_blank" rel="noopener">bind mount</a>.</td>
+          <td>Một named volume có tên được lấy từ tên image.</td>
+        </tr>
+        <tr>
+          <td><code>createdDate</code></td>
+          <td><code>--createdDate</code></td>
+          <td>Một ngày sẽ được dùng để đặt trường <code>Created</code> trong metadata của image đã tạo. Giá trị phải là chuỗi ở định dạng instant ISO 8601, hoặc <code>now</code> để dùng ngày giờ hiện tại.</td>
+          <td>Một ngày cố định cho phép <a href="https://buildpacks.io/docs/for-app-developers/concepts/reproducibility/" target="_blank" rel="noopener">build reproducibility</a> (khả năng tái tạo bản build).</td>
+        </tr>
+        <tr>
+          <td><code>applicationDirectory</code></td>
+          <td><code>--applicationDirectory</code></td>
+          <td>Đường dẫn tới một thư mục mà nội dung ứng dụng sẽ được upload tới trong builder image. Nội dung ứng dụng cũng sẽ ở vị trí này trong image được tạo.</td>
+          <td><code>/workspace</code></td>
+        </tr>
+        <tr>
+          <td><code>securityOptions</code></td>
+          <td><code>--securityOptions</code></td>
+          <td><a href="https://docs.docker.com/reference/cli/docker/container/run/#security-opt" target="_blank" rel="noopener">Security options</a> sẽ được áp dụng cho container builder, được cung cấp dưới dạng một mảng các giá trị chuỗi.</td>
+          <td><code>["label=disable"]</code> trên Linux và macOS, <code>[]</code> trên Windows</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <div class="admonition note">
+      <p><strong>Ghi chú:</strong> Plugin phát hiện target Java compatibility của project bằng property <code>targetCompatibility</code> của <code>JavaPlugin</code>. Khi sử dụng builder và buildpack mặc định của Paketo, plugin sẽ chỉ thị cho buildpack cài đặt cùng phiên bản Java. Bạn có thể ghi đè hành vi này như được trình bày trong các ví dụ <a href="#examples-builder-configuration">cấu hình builder</a>.</p>
+    </div>
+
+    <h2 id="examples">Ví dụ</h2>
+
+    <h3 id="examples-custom-image-builder">Custom Image Builder và Run Image</h3>
+
+    <p>Nếu bạn cần tùy chỉnh builder dùng để tạo image hoặc run image dùng để launch image đã build, hãy cấu hình task như được trình bày trong ví dụ sau:</p>
+
+    <p><strong>Groovy:</strong></p>
+<pre><code>tasks.named("bootBuildImage") {
+    builder = "mine/java-cnb-builder"
+    runImage = "mine/java-cnb-run"
+}
+</code></pre>
+
+    <p><strong>Kotlin:</strong></p>
+<pre><code>tasks.named&lt;BootBuildImage&gt;("bootBuildImage") {
+    builder.set("mine/java-cnb-builder")
+    runImage.set("mine/java-cnb-run")
+}
+</code></pre>
+
+    <p>Cấu hình này sẽ sử dụng một builder image với tên <code>mine/java-cnb-builder</code> và tag <code>latest</code>, và run image có tên <code>mine/java-cnb-run</code> và tag <code>latest</code>.</p>
+
+    <p>Builder và run image cũng có thể được chỉ định trên dòng lệnh, như được trình bày trong ví dụ sau:</p>
+
+<pre><code>$ gradle bootBuildImage --builder=mine/java-cnb-builder --runImage=mine/java-cnb-run
+</code></pre>
+
+    <div class="admonition note">
+      <p><strong>Ghi chú:</strong> Builder mặc định <code>paketobuildpacks/builder-noble-java-tiny:latest</code> chứa một tập rút gọn các thư viện hệ thống và không bao gồm shell. Các ứng dụng cần shell để chạy start script — như có thể xảy ra khi <a href="https://docs.gradle.org/current/userguide/application_plugin.html" target="_blank" rel="noopener"><code>application</code> plugin</a> được áp dụng để tạo distribution zip archive — hoặc phụ thuộc vào một thư viện hệ thống không có sẵn, nên ghi đè cấu hình <code>runImage</code> để dùng một image có chứa shell và một tập rộng hơn các thư viện hệ thống, chẳng hạn <code>paketobuildpacks/ubuntu-noble-run:latest</code>.</p>
+    </div>
+
+    <h3 id="examples-builder-configuration">Cấu hình Builder</h3>
+
+    <p>Nếu builder hiển thị các tùy chọn cấu hình, các tùy chọn đó có thể được đặt bằng các property <code>environment</code>.</p>
+
+    <p>Ví dụ sau đây cấu hình <a href="https://paketo.io/docs/buildpacks/language-family-buildpacks/java/#configuring-the-jvm-version" target="_blank" rel="noopener">JVM version</a> được dùng bởi Paketo Java buildpacks lúc build time:</p>
+
+    <p><strong>Groovy:</strong></p>
+<pre><code>tasks.named("bootBuildImage") {
+    environment["BP_JVM_VERSION"] = "17"
+}
+</code></pre>
+
+    <p><strong>Kotlin:</strong></p>
+<pre><code>tasks.named&lt;BootBuildImage&gt;("bootBuildImage") {
+    environment.put("BP_JVM_VERSION", "17")
+}
+</code></pre>
+
+    <p>Nếu Docker daemon mà builder kết nối yêu cầu HTTP proxy để truy cập internet, cấu hình có thể được cung cấp bằng các biến môi trường <code>HTTPS_PROXY</code> và/hoặc <code>HTTP_PROXY</code>. Ví dụ sau đặt các biến môi trường này:</p>
+
+    <p><strong>Groovy:</strong></p>
+<pre><code>tasks.named("bootBuildImage") {
+    environment["HTTP_PROXY"] = "http://proxy.example.com"
+    environment["HTTPS_PROXY"] = "https://proxy.example.com"
+}
+</code></pre>
+
+    <p><strong>Kotlin:</strong></p>
+<pre><code>tasks.named&lt;BootBuildImage&gt;("bootBuildImage") {
+    environment.putAll(mapOf(
+        "HTTP_PROXY" to "http://proxy.example.com",
+        "HTTPS_PROXY" to "https://proxy.example.com"
+    ))
+}
+</code></pre>
+
+    <h3 id="examples-runtime-jvm-configuration">Cấu hình Runtime JVM</h3>
+
+    <p>Paketo Java buildpacks cấu hình JVM runtime bằng cách đặt biến môi trường <code>JAVA_TOOL_OPTIONS</code>. Buildpack cung cấp một giá trị mặc định cho biến môi trường <code>JAVA_TOOL_OPTIONS</code> nhằm cấu hình JVM khi ứng dụng được khởi chạy trong container. Để sửa đổi cài đặt mặc định này hoặc thêm cài đặt khác cho biến môi trường <code>JAVA_TOOL_OPTIONS</code>, các giá trị nên được đặt làm thuộc tính của Image. Plugin sẽ thêm các thuộc tính được chỉ định vào image, đảm bảo chúng được áp dụng cho JVM khi ứng dụng được khởi chạy. Ví dụ sau cấu hình các tùy chọn JVM bằng cách thêm <code>-XX:+HeapDumpOnOutOfMemoryError</code> vào giá trị mặc định của biến môi trường <code>JAVA_TOOL_OPTIONS</code> do buildpack cung cấp:</p>
+
+    <p><strong>Groovy:</strong></p>
+<pre><code>tasks.named("bootBuildImage") {
+    environment["BPE_DELIM_JAVA_TOOL_OPTIONS"] = " "
+    environment["BPE_APPEND_JAVA_TOOL_OPTIONS"] = "-XX:+HeapDumpOnOutOfMemoryError"
+}
+</code></pre>
+
+    <p><strong>Kotlin:</strong></p>
+<pre><code>tasks.named&lt;BootBuildImage&gt;("bootBuildImage") {
+    environment.putAll(mapOf(
+        "BPE_DELIM_JAVA_TOOL_OPTIONS" to " ",
+        "BPE_APPEND_JAVA_TOOL_OPTIONS" to "-XX:+HeapDumpOnOutOfMemoryError"
+    ))
+}
+</code></pre>
+
+    <p>Xem <a href="https://paketo.io/docs/buildpacks/language-family-buildpacks/java/#runtime-jvm-configuration" target="_blank" rel="noopener">Paketo documentation</a> để biết thêm thông tin về biến môi trường <code>BPE_*</code> được sử dụng để cấu hình runtime của ứng dụng.</p>
+
+    <h3 id="examples-custom-image-name">Custom Image Name</h3>
+
+    <p>Theo mặc định, image name được lấy từ <code>project.name</code> và <code>project.version</code> của project đang được build, dạng đại loại như <code>docker.io/library/${project.name}:${project.version}</code>. Bạn có thể chỉ định image name khác bằng cách đặt property của task, như được trình bày trong ví dụ sau:</p>
+
+    <p><strong>Groovy:</strong></p>
+<pre><code>tasks.named("bootBuildImage") {
+    imageName = "example.com/library/${project.name}"
+}
+</code></pre>
+
+    <p><strong>Kotlin:</strong></p>
+<pre><code>tasks.named&lt;BootBuildImage&gt;("bootBuildImage") {
+    imageName.set("example.com/library/${project.name}")
+}
+</code></pre>
+
+    <div class="admonition note">
+      <p><strong>Ghi chú:</strong> Lưu ý rằng cấu hình này không cung cấp tag rõ ràng, do đó <code>latest</code> được sử dụng. Cũng có thể chỉ định một tag, dùng <code>${project.version}</code>, một property nào đó có sẵn trong build, hoặc một version cố định.</p>
+    </div>
+
+    <p>Image name có thể được chỉ định trên dòng lệnh, như được trình bày trong ví dụ sau:</p>
+
+<pre><code>$ gradle bootBuildImage --imageName=example.com/library/my-app:v1
+</code></pre>
+
+    <h3 id="examples-buildpacks">Buildpacks</h3>
+
+    <p>Theo mặc định, builder sẽ sử dụng các buildpack được tích hợp sẵn để build ứng dụng. Một tập các buildpack thay thế có thể được cung cấp cho builder bằng cách sử dụng property <code>buildpacks</code> như được trình bày trong ví dụ sau:</p>
+
+    <p><strong>Groovy:</strong></p>
+<pre><code>tasks.named("bootBuildImage") {
+    buildpacks = ["file:///path/to/example-buildpack.tgz", "urn:cnb:builder:paketo-buildpacks/java"]
+}
+</code></pre>
+
+    <p><strong>Kotlin:</strong></p>
+<pre><code>tasks.named&lt;BootBuildImage&gt;("bootBuildImage") {
+    buildpacks.set(listOf("file:///path/to/example-buildpack.tgz", "urn:cnb:builder:paketo-buildpacks/java"))
+}
+</code></pre>
+
+    <p id="buildpacks-formats">Buildpack có thể được chỉ định ở bất kỳ dạng nào trong các dạng sau:</p>
+
+    <p>Một buildpack trong builder — <code>[urn:cnb:builder:]&lt;buildpack ID&gt;[@&lt;version&gt;]</code>. Các ví dụ:</p>
+    <ul>
+      <li><code>urn:cnb:builder:paketo-buildpacks/java</code></li>
+      <li><code>urn:cnb:builder:paketo-buildpacks/java@7.0.0</code></li>
+      <li><code>paketo-buildpacks/java</code></li>
+      <li><code>paketo-buildpacks/java@7.0.0</code></li>
+    </ul>
+
+    <p>Một buildpack trong một thư mục trên hệ thống file (không hỗ trợ trên Windows) — <code>[file://]&lt;path&gt;</code>. Các ví dụ:</p>
+    <ul>
+      <li><code>file:///path/to/buildpack/</code></li>
+      <li><code>/path/to/buildpack/</code></li>
+    </ul>
+
+    <p>Một buildpack trong file gzipped tar (<code>.tgz</code>) trên hệ thống file — <code>[file://]&lt;path&gt;</code>. Các ví dụ:</p>
+    <ul>
+      <li><code>file:///path/to/buildpack.tgz</code></li>
+      <li><code>/path/to/buildpack.tgz</code></li>
+    </ul>
+
+    <p>Một buildpack trong một <a href="https://buildpacks.io/docs/for-buildpack-authors/how-to/distribute-buildpacks/package-buildpack/" target="_blank" rel="noopener">OCI image</a> — <code>[docker://]&lt;host&gt;/&lt;path&gt;[:&lt;tag&gt;][@&lt;digest&gt;]</code>. Các ví dụ:</p>
+    <ul>
+      <li><code>docker://example/buildpack</code></li>
+      <li><code>docker://example/buildpack:latest</code></li>
+      <li><code>docker://example/buildpack@sha256:45b23dee08af5e43a7fea6c4cf9c25ccf345...</code></li>
+      <li><code>example/buildpack</code></li>
+      <li><code>example/buildpack:latest</code></li>
+      <li><code>example/buildpack@sha256:45b23dee08af5e43a7fea6c4cf9c25ccf345...</code></li>
+    </ul>
+
+    <h3 id="examples-image-publish">Image Publishing</h3>
+
+    <p>Image đã tạo có thể được publish lên một Docker registry bằng cách bật một tùy chọn <code>publish</code> và cấu hình thông tin xác thực cho registry bằng các property <code>docker.publishRegistry</code>.</p>
+
+    <p><strong>Groovy:</strong></p>
+<pre><code>tasks.named("bootBuildImage") {
+    imageName = "docker.example.com/library/${project.name}"
+    publish = true
+    docker {
+        publishRegistry {
+            username = "user"
+            password = "secret"
+        }
+    }
+}
+</code></pre>
+
+    <p><strong>Kotlin:</strong></p>
+<pre><code>tasks.named&lt;BootBuildImage&gt;("bootBuildImage") {
+    imageName.set("docker.example.com/library/${project.name}")
+    publish.set(true)
+    docker {
+        publishRegistry {
+            username.set("user")
+            password.set("secret")
+        }
+    }
+}
+</code></pre>
+
+    <p>Tùy chọn <code>publish</code> cũng có thể được chỉ định trên dòng lệnh, như được trình bày trong ví dụ sau:</p>
+
+<pre><code>$ gradle bootBuildImage --imageName=docker.example.com/library/my-app:v1 --publishImage
+</code></pre>
+
+    <h3 id="examples-builder-bindings">Builder Volume Bindings</h3>
+
+    <p>Khi build image, có thể cần phải cung cấp builder container quyền truy cập vào nội dung không có trong file jar của project. Hãy bật giao tiếp giữa builder và nội dung như vậy bằng các bind mount.</p>
+
+    <p>Có thể cấu hình các <a href="https://docs.docker.com/storage/bind-mounts/" target="_blank" rel="noopener">volume bind mount</a> như được trình bày trong ví dụ sau:</p>
+
+    <p><strong>Groovy:</strong></p>
+<pre><code>tasks.named("bootBuildImage") {
+    bindings = [
+        "/host/src/path:/container/dest/path:ro",
+        "volume-name:/container/dest/path:rw"
+    ]
+}
+</code></pre>
+
+    <p><strong>Kotlin:</strong></p>
+<pre><code>tasks.named&lt;BootBuildImage&gt;("bootBuildImage") {
+    bindings.set(listOf(
+        "/host/src/path:/container/dest/path:ro",
+        "volume-name:/container/dest/path:rw"
+    ))
+}
+</code></pre>
+
+    <p id="bindings-formats">Bindings phải có một trong các dạng sau:</p>
+    <ul>
+      <li><code>&lt;host source path&gt;:&lt;container destination path&gt;[:&lt;options&gt;]</code></li>
+      <li><code>&lt;host volume name&gt;:&lt;container destination path&gt;[:&lt;options&gt;]</code></li>
+    </ul>
+
+    <p>Trong đó <code>&lt;options&gt;</code> có thể chứa:</p>
+    <ul>
+      <li><code>ro</code> để mount volume dưới dạng chỉ đọc (read-only) trong container</li>
+      <li><code>rw</code> để mount volume dưới dạng có thể đọc và ghi (read-write) trong container</li>
+      <li><code>volume-opt=key=value</code> để chỉ định các cặp key-value gồm tên tùy chọn và giá trị của nó</li>
+    </ul>
+
+    <div class="admonition warn">
+      <p><strong>Cảnh báo:</strong> Hãy xem tài liệu của bất kỳ buildpack nào đang được sử dụng để xác định các đường dẫn được kỳ vọng và bất kỳ yêu cầu nào khác về bind mount.</p>
+    </div>
+
+    <h3 id="examples-network">Network Driver</h3>
+
+    <p>Builder container có thể được cấu hình để dùng một network driver cụ thể. Giá trị được cung cấp sẽ được truyền tới Docker mà không kiểm tra hợp lệ khi tạo container builder. Ví dụ sau cấu hình builder dùng network driver <code>host</code>:</p>
+
+    <p><strong>Groovy:</strong></p>
+<pre><code>tasks.named("bootBuildImage") {
+    network = "host"
+}
+</code></pre>
+
+    <p><strong>Kotlin:</strong></p>
+<pre><code>tasks.named&lt;BootBuildImage&gt;("bootBuildImage") {
+    network.set("host")
+}
+</code></pre>
+
+    <h3 id="examples-caches">Custom Image Build Workspace và Caches</h3>
+
+    <p>Builder và buildpacks cần một workspace để lưu trữ các file trong khi build image. Theo mặc định, plugin sử dụng các named volume Docker tạm thời, có tên được lấy từ image name. Có thể cấu hình một workspace khác, ví dụ một bind mount hoặc một named volume cụ thể.</p>
+
+    <p>Builder và buildpacks lưu trữ các file đã tải xuống và trích xuất trong một build cache, và các file metadata về ứng dụng trong một launch cache. Theo mặc định, các cache là named volume Docker tạm thời, có tên được lấy từ image name. Nếu image name thay đổi thường xuyên, ví dụ khi version của project được dùng làm tag trong image name, thì các cache có thể bị invalidate (vô hiệu hóa) thường xuyên. Có thể cấu hình các cache thay thế để cho phép sử dụng cache lâu dài hơn. Có thể cấu hình một named volume cụ thể hoặc một bind mount, như được trình bày trong các ví dụ sau:</p>
+
+    <p><strong>Groovy:</strong></p>
+<pre><code>tasks.named("bootBuildImage") {
+    buildCache {
+        volume {
+            name = "cache-${rootProject.name}.build"
+        }
+    }
+    launchCache {
+        volume {
+            name = "cache-${rootProject.name}.launch"
+        }
+    }
+}
+</code></pre>
+
+    <p><strong>Kotlin:</strong></p>
+<pre><code>tasks.named&lt;BootBuildImage&gt;("bootBuildImage") {
+    buildCache {
+        volume {
+            name.set("cache-${rootProject.name}.build")
+        }
+    }
+    launchCache {
+        volume {
+            name.set("cache-${rootProject.name}.launch")
+        }
+    }
+}
+</code></pre>
+
+    <p><strong>Groovy:</strong></p>
+<pre><code>tasks.named("bootBuildImage") {
+    buildWorkspace {
+        bind {
+            source = "/tmp/cache-${rootProject.name}.work"
+        }
+    }
+    buildCache {
+        bind {
+            source = "/tmp/cache-${rootProject.name}.build"
+        }
+    }
+    launchCache {
+        bind {
+            source = "/tmp/cache-${rootProject.name}.launch"
+        }
+    }
+}
+</code></pre>
+
+    <p><strong>Kotlin:</strong></p>
+<pre><code>tasks.named&lt;BootBuildImage&gt;("bootBuildImage") {
+    buildWorkspace {
+        bind {
+            source.set("/tmp/cache-${rootProject.name}.work")
+        }
+    }
+    buildCache {
+        bind {
+            source.set("/tmp/cache-${rootProject.name}.build")
+        }
+    }
+    launchCache {
+        bind {
+            source.set("/tmp/cache-${rootProject.name}.launch")
+        }
+    }
+}
+</code></pre>
+
+    <h3 id="docker-examples">Docker Configuration</h3>
+
+    <h4 id="docker-examples-minikube">Docker Configuration cho minikube</h4>
+
+    <p>Plugin có thể giao tiếp với <a href="https://minikube.sigs.k8s.io/docs/tasks/docker_daemon/" target="_blank" rel="noopener">Docker daemon được cung cấp bởi minikube</a> thay vì daemon Docker Engine cài cục bộ mặc định. Trên Linux và macOS, có thể đặt các biến môi trường bằng lệnh <code>eval $(minikube docker-env)</code> sau khi minikube đã được khởi động.</p>
+
+    <p>Plugin cũng có thể được cấu hình để dùng minikube daemon bằng cách cung cấp các property <code>docker</code> như được trình bày trong ví dụ sau:</p>
+
+    <p><strong>Groovy:</strong></p>
+<pre><code>tasks.named("bootBuildImage") {
+    docker {
+        host = "tcp://192.168.99.100:2376"
+        tlsVerify = true
+        certPath = "/home/user/.minikube/certs"
+    }
+}
+</code></pre>
+
+    <p><strong>Kotlin:</strong></p>
+<pre><code>tasks.named&lt;BootBuildImage&gt;("bootBuildImage") {
+    docker {
+        host.set("tcp://192.168.99.100:2376")
+        tlsVerify.set(true)
+        certPath.set("/home/user/.minikube/certs")
+    }
+}
+</code></pre>
+
+    <h4 id="docker-examples-podman">Docker Configuration cho podman</h4>
+
+    <p>Plugin có thể giao tiếp với <a href="https://podman.io/" target="_blank" rel="noopener">podman container engine</a>. Plugin có thể được cấu hình để dùng podman local connection bằng cách cung cấp các property <code>docker</code> như được trình bày trong ví dụ sau:</p>
+
+    <p><strong>Groovy:</strong></p>
+<pre><code>tasks.named("bootBuildImage") {
+    docker {
+        host = "unix:///run/user/1000/podman/podman.sock"
+        bindHostToBuilder = true
+    }
+}
+</code></pre>
+
+    <p><strong>Kotlin:</strong></p>
+<pre><code>tasks.named&lt;BootBuildImage&gt;("bootBuildImage") {
+    docker {
+        host.set("unix:///run/user/1000/podman/podman.sock")
+        bindHostToBuilder.set(true)
+    }
+}
+</code></pre>
+
+    <div class="admonition tip">
+      <p><strong>Mẹo:</strong> Với podman được cài đặt, lệnh <code>podman info --format='{{.Host.RemoteSocket.Path}}'</code> có thể được dùng để lấy giá trị cho property <code>docker.host</code> được trình bày ở trên.</p>
+    </div>
+
+    <h4 id="docker-examples-colima">Docker Configuration cho Colima</h4>
+
+    <p>Plugin có thể giao tiếp với Docker daemon được cung cấp bởi <a href="https://github.com/abiosoft/colima" target="_blank" rel="noopener">Colima</a>. Có thể đặt biến môi trường <code>DOCKER_HOST</code> bằng lệnh:</p>
+
+<pre><code>$ export DOCKER_HOST=$(docker context inspect colima -f '{{.Endpoints.docker.Host}}')
+</code></pre>
+
+    <p>Plugin cũng có thể được cấu hình để dùng Colima daemon bằng cách cung cấp các property <code>docker</code> như được trình bày trong ví dụ sau:</p>
+
+    <p><strong>Groovy:</strong></p>
+<pre><code>tasks.named("bootBuildImage") {
+    docker {
+        host = "unix://${System.properties['user.home']}/.colima/docker.sock"
+    }
+}
+</code></pre>
+
+    <p><strong>Kotlin:</strong></p>
+<pre><code>tasks.named&lt;BootBuildImage&gt;("bootBuildImage") {
+    docker {
+        host.set("unix://${System.getProperty("user.home")}/.colima/docker.sock")
+    }
+}
+</code></pre>
+
+    <h3 id="tags-format">Tags Format</h3>
+
+    <p>Các giá trị được cung cấp cho tùy chọn <code>tags</code> phải là image reference <strong>đầy đủ</strong>. Định dạng được chấp nhận là <code>[domainHost:port/][path/]name[:tag][@digest]</code>.</p>
+
+    <p>Nếu domain bị thiếu, nó mặc định là <code>docker.io</code>. Nếu path bị thiếu, nó mặc định là <code>library</code>. Nếu tag bị thiếu, nó mặc định là <code>latest</code>.</p>
+
+    <p>Một số ví dụ:</p>
+    <ul>
+      <li><code>my-image</code> dẫn đến image reference <code>docker.io/library/my-image:latest</code></li>
+      <li><code>my-repository/my-image</code> dẫn đến <code>docker.io/my-repository/my-image:latest</code></li>
+      <li><code>example.com/my-repository/my-image:1.0.0</code> sẽ được sử dụng nguyên trạng</li>
+    </ul>
+
+    <nav id="page-nav" class="page-nav" aria-label="Điều hướng trang"></nav>
+  </main>
+</div>
+
+<footer id="site-footer" class="site-footer"></footer>
+
+</body>
+</html>

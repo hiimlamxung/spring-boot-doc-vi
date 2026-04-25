@@ -1,0 +1,1638 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Working with NoSQL Technologies - Spring Boot 3.5.14 (Tiếng Việt)</title>
+<meta name="description" content="Bản dịch tiếng Việt của tài liệu Spring Boot 3.5.14 - Working with NoSQL Technologies">
+<link rel="stylesheet" href="../../styles.css">
+<script src="../../nav.js" defer></script>
+<script src="../../app.js" defer></script>
+</head>
+<body data-page="reference/data/nosql.html">
+
+<header id="site-header" class="site-header"></header>
+
+<div class="layout">
+  <aside id="sidebar" class="sidebar" aria-label="Mục lục"></aside>
+
+  <main class="main">
+    <h1>Working with NoSQL Technologies (Làm việc với các công nghệ NoSQL)</h1>
+
+    <p>
+      Spring Data cung cấp các project bổ sung giúp bạn truy cập nhiều công nghệ NoSQL khác nhau, bao gồm:
+    </p>
+
+    <ul>
+      <li><a href="https://spring.io/projects/spring-data-cassandra" target="_blank" rel="noopener">Cassandra</a></li>
+      <li><a href="https://spring.io/projects/spring-data-couchbase" target="_blank" rel="noopener">Couchbase</a></li>
+      <li><a href="https://spring.io/projects/spring-data-elasticsearch" target="_blank" rel="noopener">Elasticsearch</a></li>
+      <li><a href="https://spring.io/projects/spring-data-geode" target="_blank" rel="noopener">Geode</a></li>
+      <li><a href="https://spring.io/projects/spring-data-ldap" target="_blank" rel="noopener">LDAP</a></li>
+      <li><a href="https://spring.io/projects/spring-data-mongodb" target="_blank" rel="noopener">MongoDB</a></li>
+      <li><a href="https://spring.io/projects/spring-data-neo4j" target="_blank" rel="noopener">Neo4J</a></li>
+      <li><a href="https://spring.io/projects/spring-data-redis" target="_blank" rel="noopener">Redis</a></li>
+    </ul>
+
+    <p>
+      Trong số đó, Spring Boot cung cấp <em>auto-configuration</em> cho Cassandra, Couchbase, Elasticsearch, LDAP, MongoDB, Neo4J và Redis.
+      Ngoài ra, <a href="https://github.com/spring-projects/spring-boot-data-geode" target="_blank" rel="noopener">Spring Boot for Apache Geode</a>
+      cung cấp <a href="https://docs.spring.io/spring-boot-data-geode-build/2.0.x/reference/html5#geode-repositories" target="_blank" rel="noopener">auto-configuration cho Apache Geode</a>.
+      Bạn có thể sử dụng các project khác, nhưng phải tự cấu hình chúng. Xem tài liệu tham khảo phù hợp tại
+      <a href="https://spring.io/projects/spring-data" target="_blank" rel="noopener">spring.io/projects/spring-data</a>.
+    </p>
+
+    <p>
+      Spring Boot cũng cung cấp auto-configuration cho client InfluxDB, nhưng nó đã bị
+      <em>deprecated</em> (không khuyến khích dùng) để chuyển sang
+      <a href="https://github.com/influxdata/influxdb-client-java" target="_blank" rel="noopener">InfluxDB Java client mới</a>
+      (vốn cung cấp tích hợp Spring Boot riêng).
+    </p>
+
+    <hr>
+
+    <h2 id="redis">Redis</h2>
+
+    <p>
+      <a href="https://redis.io/" target="_blank" rel="noopener">Redis</a> là một <em>cache</em>, <em>message broker</em>,
+      và một <em>key-value store</em> giàu tính năng. Spring Boot cung cấp auto-configuration cơ bản cho các thư viện
+      client <a href="https://github.com/redis/lettuce/" target="_blank" rel="noopener">Lettuce</a> và
+      <a href="https://github.com/redis/jedis/" target="_blank" rel="noopener">Jedis</a> cùng các lớp trừu tượng phía trên
+      được cung cấp bởi <a href="https://github.com/spring-projects/spring-data-redis" target="_blank" rel="noopener">Spring Data Redis</a>.
+    </p>
+
+    <p>
+      Có một starter <code>spring-boot-starter-data-redis</code> giúp gom các <em>dependency</em> một cách thuận tiện.
+      Mặc định, nó dùng <a href="https://github.com/redis/lettuce/" target="_blank" rel="noopener">Lettuce</a>. Starter
+      này hỗ trợ cả ứng dụng truyền thống lẫn ứng dụng <em>reactive</em>.
+    </p>
+
+    <p>
+      Chúng tôi cũng cung cấp một starter <code>spring-boot-starter-data-redis-reactive</code> để đảm bảo tính nhất quán
+      với các <em>store</em> khác có hỗ trợ reactive.
+    </p>
+
+    <h3 id="redis.connecting-to-redis">Connecting to Redis (Kết nối tới Redis)</h3>
+
+    <p>
+      Bạn có thể inject một instance <a href="https://docs.spring.io/spring-data/redis/docs/3.5.x/api/org/springframework/data/redis/connection/RedisConnectionFactory.html" target="_blank" rel="noopener"><code>RedisConnectionFactory</code></a>,
+      <a href="https://docs.spring.io/spring-data/redis/docs/3.5.x/api/org/springframework/data/redis/core/StringRedisTemplate.html" target="_blank" rel="noopener"><code>StringRedisTemplate</code></a>,
+      hoặc <a href="https://docs.spring.io/spring-data/redis/docs/3.5.x/api/org/springframework/data/redis/core/RedisTemplate.html" target="_blank" rel="noopener"><code>RedisTemplate</code></a>
+      đã được auto-configure như với bất kỳ Spring Bean nào khác. Ví dụ sau cho thấy một bean như vậy:
+    </p>
+
+    <div class="code-block-wrapper">
+      <div class="code-tabs"><button class="code-tab active">Java</button><button class="code-tab">Kotlin</button></div>
+      <div class="code-tab-content active"><pre><code>import org.springframework.data.redis.core.StringRedisTemplate;
+import org.springframework.stereotype.Component;
+
+@Component
+public class MyBean {
+
+	private final StringRedisTemplate template;
+
+	public MyBean(StringRedisTemplate template) {
+		this.template = template;
+	}
+
+	// ...
+
+	public Boolean someMethod() {
+		return this.template.hasKey("spring");
+	}
+
+}</code></pre></div>
+      <div class="code-tab-content"><pre><code>import org.springframework.data.redis.core.StringRedisTemplate
+import org.springframework.stereotype.Component
+
+@Component
+class MyBean(private val template: StringRedisTemplate) {
+
+	// ...
+
+	fun someMethod(): Boolean {
+		return template.hasKey("spring")
+	}
+
+}</code></pre></div>
+    </div>
+
+    <p>
+      Mặc định, instance này thử kết nối tới một Redis server tại <code>localhost:6379</code>. Bạn có thể chỉ định thông
+      tin kết nối tùy chỉnh bằng các thuộc tính <code>spring.data.redis.*</code>, như trong ví dụ sau:
+    </p>
+
+    <div class="code-block-wrapper">
+      <div class="code-tabs"><button class="code-tab active">Properties</button><button class="code-tab">YAML</button></div>
+      <div class="code-tab-content active"><pre><code>spring.data.redis.host=localhost
+spring.data.redis.port=6379
+spring.data.redis.database=0
+spring.data.redis.username=user
+spring.data.redis.password=secret</code></pre></div>
+      <div class="code-tab-content"><pre><code>spring:
+  data:
+    redis:
+      host: "localhost"
+      port: 6379
+      database: 0
+      username: "user"
+      password: "secret"</code></pre></div>
+    </div>
+
+    <p>
+      Bạn cũng có thể chỉ định trực tiếp URL của Redis server. Khi đặt URL, các thuộc tính <code>host</code>,
+      <code>port</code>, <code>username</code> và <code>password</code> sẽ bị bỏ qua. Điều này được minh họa trong ví dụ sau:
+    </p>
+
+    <div class="code-block-wrapper">
+      <div class="code-tabs"><button class="code-tab active">Properties</button><button class="code-tab">YAML</button></div>
+      <div class="code-tab-content active"><pre><code>spring.data.redis.url=redis://user:secret@localhost:6379
+spring.data.redis.database=0</code></pre></div>
+      <div class="code-tab-content"><pre><code>spring:
+  data:
+    redis:
+      url: "redis://user:secret@localhost:6379"
+      database: 0</code></pre></div>
+    </div>
+
+    <p>
+      Bạn cũng có thể đăng ký một số lượng tùy ý các bean implement
+      <a href="https://docs.spring.io/spring-boot/3.5.14/api/java/org/springframework/boot/autoconfigure/data/redis/LettuceClientConfigurationBuilderCustomizer.html" target="_blank" rel="noopener"><code>LettuceClientConfigurationBuilderCustomizer</code></a>
+      để tùy biến nâng cao hơn.
+      <a href="https://javadoc.io/doc/io.lettuce/lettuce-core/6.6.0.RELEASE/io/lettuce/core/resource/ClientResources.html" target="_blank" rel="noopener"><code>ClientResources</code></a>
+      cũng có thể được tùy biến bằng
+      <a href="https://docs.spring.io/spring-boot/3.5.14/api/java/org/springframework/boot/autoconfigure/data/redis/ClientResourcesBuilderCustomizer.html" target="_blank" rel="noopener"><code>ClientResourcesBuilderCustomizer</code></a>.
+      Nếu bạn dùng Jedis, thì
+      <a href="https://docs.spring.io/spring-boot/3.5.14/api/java/org/springframework/boot/autoconfigure/data/redis/JedisClientConfigurationBuilderCustomizer.html" target="_blank" rel="noopener"><code>JedisClientConfigurationBuilderCustomizer</code></a>
+      cũng có sẵn. Hoặc bạn có thể đăng ký một bean kiểu
+      <a href="https://docs.spring.io/spring-data/redis/docs/3.5.x/api/org/springframework/data/redis/connection/RedisStandaloneConfiguration.html" target="_blank" rel="noopener"><code>RedisStandaloneConfiguration</code></a>,
+      <a href="https://docs.spring.io/spring-data/redis/docs/3.5.x/api/org/springframework/data/redis/connection/RedisSentinelConfiguration.html" target="_blank" rel="noopener"><code>RedisSentinelConfiguration</code></a>,
+      hoặc <a href="https://docs.spring.io/spring-data/redis/docs/3.5.x/api/org/springframework/data/redis/connection/RedisClusterConfiguration.html" target="_blank" rel="noopener"><code>RedisClusterConfiguration</code></a>
+      để toàn quyền kiểm soát cấu hình.
+    </p>
+
+    <p>
+      Nếu bạn thêm <a href="https://docs.spring.io/spring-framework/docs/6.2.x/javadoc-api/org/springframework/context/annotation/Bean.html" target="_blank" rel="noopener"><code>@Bean</code></a>
+      của riêng bạn cho bất kỳ kiểu nào trong số đã được auto-configure, nó sẽ thay thế bean mặc định
+      (ngoại trừ trường hợp <a href="https://docs.spring.io/spring-data/redis/docs/3.5.x/api/org/springframework/data/redis/core/RedisTemplate.html" target="_blank" rel="noopener"><code>RedisTemplate</code></a>,
+      khi việc loại trừ dựa trên tên bean — <code>redisTemplate</code> — chứ không phải kiểu của nó).
+    </p>
+
+    <p>
+      Mặc định, một <em>pooled connection factory</em> sẽ được auto-configure nếu <code>commons-pool2</code> có trên classpath.
+    </p>
+
+    <p>
+      <a href="https://docs.spring.io/spring-data/redis/docs/3.5.x/api/org/springframework/data/redis/connection/RedisConnectionFactory.html" target="_blank" rel="noopener"><code>RedisConnectionFactory</code></a>
+      đã được auto-configure có thể được cấu hình để dùng SSL khi giao tiếp với server bằng cách đặt các thuộc tính như
+      ví dụ sau:
+    </p>
+
+    <div class="code-block-wrapper">
+      <div class="code-tabs"><button class="code-tab active">Properties</button><button class="code-tab">YAML</button></div>
+      <div class="code-tab-content active"><pre><code>spring.data.redis.ssl.enabled=true</code></pre></div>
+      <div class="code-tab-content"><pre><code>spring:
+  data:
+    redis:
+      ssl:
+        enabled: true</code></pre></div>
+    </div>
+
+    <p>
+      <em>Trust material</em> SSL tùy chỉnh có thể được cấu hình trong một
+      <a href="../core-features/ssl.html">SSL bundle</a> và áp dụng cho
+      <a href="https://docs.spring.io/spring-data/redis/docs/3.5.x/api/org/springframework/data/redis/connection/RedisConnectionFactory.html" target="_blank" rel="noopener"><code>RedisConnectionFactory</code></a>
+      như ví dụ sau:
+    </p>
+
+    <div class="code-block-wrapper">
+      <div class="code-tabs"><button class="code-tab active">Properties</button><button class="code-tab">YAML</button></div>
+      <div class="code-tab-content active"><pre><code>spring.data.redis.ssl.bundle=example</code></pre></div>
+      <div class="code-tab-content"><pre><code>spring:
+  data:
+    redis:
+      ssl:
+        bundle: "example"</code></pre></div>
+    </div>
+
+    <hr>
+
+    <h2 id="mongodb">MongoDB</h2>
+
+    <p>
+      <a href="https://www.mongodb.com/" target="_blank" rel="noopener">MongoDB</a> là một <em>NoSQL document database</em>
+      mã nguồn mở sử dụng schema dạng JSON thay cho các <em>relational data</em> truyền thống dựa trên bảng. Spring Boot
+      cung cấp một số tiện ích để làm việc với MongoDB, bao gồm các starter <code>spring-boot-starter-data-mongodb</code>
+      và <code>spring-boot-starter-data-mongodb-reactive</code>.
+    </p>
+
+    <h3 id="mongodb.connecting-to-mongodb">Connecting to a MongoDB Database (Kết nối tới MongoDB Database)</h3>
+
+    <p>
+      Để truy cập database MongoDB, bạn có thể inject một
+      <a href="https://docs.spring.io/spring-data/mongodb/docs/4.5.x/api/org/springframework/data/mongodb/MongoDatabaseFactory.html" target="_blank" rel="noopener"><code>MongoDatabaseFactory</code></a>
+      đã được auto-configure. Mặc định, instance này thử kết nối tới MongoDB server tại <code>mongodb://localhost/test</code>.
+      Ví dụ sau cho thấy cách kết nối tới một database MongoDB:
+    </p>
+
+    <div class="code-block-wrapper">
+      <div class="code-tabs"><button class="code-tab active">Java</button><button class="code-tab">Kotlin</button></div>
+      <div class="code-tab-content active"><pre><code>import com.mongodb.client.MongoCollection;
+import com.mongodb.client.MongoDatabase;
+import org.bson.Document;
+
+import org.springframework.data.mongodb.MongoDatabaseFactory;
+import org.springframework.stereotype.Component;
+
+@Component
+public class MyBean {
+
+	private final MongoDatabaseFactory mongo;
+
+	public MyBean(MongoDatabaseFactory mongo) {
+		this.mongo = mongo;
+	}
+
+	// ...
+
+	public MongoCollection&lt;Document&gt; someMethod() {
+		MongoDatabase db = this.mongo.getMongoDatabase();
+		return db.getCollection("users");
+	}
+
+}</code></pre></div>
+      <div class="code-tab-content"><pre><code>import com.mongodb.client.MongoCollection
+import org.bson.Document
+import org.springframework.data.mongodb.MongoDatabaseFactory
+import org.springframework.stereotype.Component
+
+@Component
+class MyBean(private val mongo: MongoDatabaseFactory) {
+
+	// ...
+
+	fun someMethod(): MongoCollection&lt;Document&gt; {
+		val db = mongo.mongoDatabase
+		return db.getCollection("users")
+	}
+
+}</code></pre></div>
+    </div>
+
+    <p>
+      Nếu bạn đã định nghĩa
+      <a href="https://mongodb.github.io/mongo-java-driver/5.5/apidocs/mongodb-driver-sync/com/mongodb/client/MongoClient.html" target="_blank" rel="noopener"><code>MongoClient</code></a>
+      của riêng bạn, nó sẽ được dùng để auto-configure một
+      <a href="https://docs.spring.io/spring-data/mongodb/docs/4.5.x/api/org/springframework/data/mongodb/MongoDatabaseFactory.html" target="_blank" rel="noopener"><code>MongoDatabaseFactory</code></a>
+      phù hợp.
+    </p>
+
+    <p>
+      <a href="https://mongodb.github.io/mongo-java-driver/5.5/apidocs/mongodb-driver-sync/com/mongodb/client/MongoClient.html" target="_blank" rel="noopener"><code>MongoClient</code></a>
+      được auto-configure được tạo bằng một bean
+      <a href="https://mongodb.github.io/mongo-java-driver/5.5/apidocs/mongodb-driver-core/com/mongodb/MongoClientSettings.html" target="_blank" rel="noopener"><code>MongoClientSettings</code></a>.
+      Nếu bạn đã định nghĩa
+      <a href="https://mongodb.github.io/mongo-java-driver/5.5/apidocs/mongodb-driver-core/com/mongodb/MongoClientSettings.html" target="_blank" rel="noopener"><code>MongoClientSettings</code></a>
+      của riêng bạn, nó sẽ được dùng nguyên vẹn và các thuộc tính <code>spring.data.mongodb</code> sẽ bị bỏ qua. Nếu không,
+      một <a href="https://mongodb.github.io/mongo-java-driver/5.5/apidocs/mongodb-driver-core/com/mongodb/MongoClientSettings.html" target="_blank" rel="noopener"><code>MongoClientSettings</code></a>
+      sẽ được auto-configure và các thuộc tính <code>spring.data.mongodb</code> sẽ được áp dụng. Trong cả hai trường hợp,
+      bạn có thể khai báo một hoặc nhiều bean
+      <a href="https://docs.spring.io/spring-boot/3.5.14/api/java/org/springframework/boot/autoconfigure/mongo/MongoClientSettingsBuilderCustomizer.html" target="_blank" rel="noopener"><code>MongoClientSettingsBuilderCustomizer</code></a>
+      để tinh chỉnh cấu hình
+      <a href="https://mongodb.github.io/mongo-java-driver/5.5/apidocs/mongodb-driver-core/com/mongodb/MongoClientSettings.html" target="_blank" rel="noopener"><code>MongoClientSettings</code></a>.
+      Mỗi customizer sẽ được gọi tuần tự với
+      <a href="https://mongodb.github.io/mongo-java-driver/5.5/apidocs/mongodb-driver-core/com/mongodb/MongoClientSettings.Builder.html" target="_blank" rel="noopener"><code>MongoClientSettings.Builder</code></a>
+      được dùng để build
+      <a href="https://mongodb.github.io/mongo-java-driver/5.5/apidocs/mongodb-driver-core/com/mongodb/MongoClientSettings.html" target="_blank" rel="noopener"><code>MongoClientSettings</code></a>.
+    </p>
+
+    <p>
+      Bạn có thể đặt thuộc tính <code>spring.data.mongodb.uri</code> để thay đổi URL và cấu hình thêm các thiết lập khác
+      như <em>replica set</em>, như trong ví dụ sau:
+    </p>
+
+    <div class="code-block-wrapper">
+      <div class="code-tabs"><button class="code-tab active">Properties</button><button class="code-tab">YAML</button></div>
+      <div class="code-tab-content active"><pre><code>spring.data.mongodb.uri=mongodb://user:secret@mongoserver1.example.com:27017,mongoserver2.example.com:23456/test</code></pre></div>
+      <div class="code-tab-content"><pre><code>spring:
+  data:
+    mongodb:
+      uri: "mongodb://user:secret@mongoserver1.example.com:27017,mongoserver2.example.com:23456/test"</code></pre></div>
+    </div>
+
+    <p>
+      Hoặc bạn có thể chỉ định thông tin kết nối bằng các thuộc tính riêng lẻ. Ví dụ, bạn có thể khai báo các thiết lập
+      sau trong <code>application.properties</code>:
+    </p>
+
+    <div class="code-block-wrapper">
+      <div class="code-tabs"><button class="code-tab active">Properties</button><button class="code-tab">YAML</button></div>
+      <div class="code-tab-content active"><pre><code>spring.data.mongodb.host=mongoserver1.example.com
+spring.data.mongodb.port=27017
+spring.data.mongodb.additional-hosts[0]=mongoserver2.example.com:23456
+spring.data.mongodb.database=test
+spring.data.mongodb.username=user
+spring.data.mongodb.password=secret</code></pre></div>
+      <div class="code-tab-content"><pre><code>spring:
+  data:
+    mongodb:
+      host: "mongoserver1.example.com"
+      port: 27017
+      additional-hosts:
+      - "mongoserver2.example.com:23456"
+      database: "test"
+      username: "user"
+      password: "secret"</code></pre></div>
+    </div>
+
+    <p>
+      <a href="https://mongodb.github.io/mongo-java-driver/5.5/apidocs/mongodb-driver-sync/com/mongodb/client/MongoClient.html" target="_blank" rel="noopener"><code>MongoClient</code></a>
+      được auto-configure có thể được cấu hình để dùng SSL khi giao tiếp với server bằng cách đặt các thuộc tính như ví dụ sau:
+    </p>
+
+    <div class="code-block-wrapper">
+      <div class="code-tabs"><button class="code-tab active">Properties</button><button class="code-tab">YAML</button></div>
+      <div class="code-tab-content active"><pre><code>spring.data.mongodb.uri=mongodb://user:secret@mongoserver1.example.com:27017,mongoserver2.example.com:23456/test
+spring.data.mongodb.ssl.enabled=true</code></pre></div>
+      <div class="code-tab-content"><pre><code>spring:
+  data:
+    mongodb:
+      uri: "mongodb://user:secret@mongoserver1.example.com:27017,mongoserver2.example.com:23456/test"
+      ssl:
+        enabled: true</code></pre></div>
+    </div>
+
+    <p>
+      <em>Trust material</em> SSL tùy chỉnh có thể được cấu hình trong một
+      <a href="../core-features/ssl.html">SSL bundle</a> và áp dụng cho
+      <a href="https://mongodb.github.io/mongo-java-driver/5.5/apidocs/mongodb-driver-sync/com/mongodb/client/MongoClient.html" target="_blank" rel="noopener"><code>MongoClient</code></a>
+      như ví dụ sau:
+    </p>
+
+    <div class="code-block-wrapper">
+      <div class="code-tabs"><button class="code-tab active">Properties</button><button class="code-tab">YAML</button></div>
+      <div class="code-tab-content active"><pre><code>spring.data.mongodb.uri=mongodb://user:secret@mongoserver1.example.com:27017,mongoserver2.example.com:23456/test
+spring.data.mongodb.ssl.bundle=example</code></pre></div>
+      <div class="code-tab-content"><pre><code>spring:
+  data:
+    mongodb:
+      uri: "mongodb://user:secret@mongoserver1.example.com:27017,mongoserver2.example.com:23456/test"
+      ssl:
+        bundle: "example"</code></pre></div>
+    </div>
+
+    <p>
+      Nếu <code>spring.data.mongodb.port</code> không được chỉ định, port mặc định <code>27017</code> sẽ được dùng. Bạn
+      có thể xóa dòng đó khỏi ví dụ ở trên.
+    </p>
+
+    <p>
+      Bạn cũng có thể chỉ định port như một phần của địa chỉ host bằng cú pháp <code>host:port</code>. Định dạng này nên
+      được dùng nếu bạn cần thay đổi port của một <em>entry</em> <code>additional-hosts</code>.
+    </p>
+
+    <p>
+      Nếu bạn không dùng Spring Data MongoDB, bạn có thể inject một bean
+      <a href="https://mongodb.github.io/mongo-java-driver/5.5/apidocs/mongodb-driver-sync/com/mongodb/client/MongoClient.html" target="_blank" rel="noopener"><code>MongoClient</code></a>
+      thay vì dùng
+      <a href="https://docs.spring.io/spring-data/mongodb/docs/4.5.x/api/org/springframework/data/mongodb/MongoDatabaseFactory.html" target="_blank" rel="noopener"><code>MongoDatabaseFactory</code></a>.
+      Nếu bạn muốn toàn quyền kiểm soát việc thiết lập kết nối MongoDB, bạn cũng có thể khai báo
+      <a href="https://docs.spring.io/spring-data/mongodb/docs/4.5.x/api/org/springframework/data/mongodb/MongoDatabaseFactory.html" target="_blank" rel="noopener"><code>MongoDatabaseFactory</code></a>
+      hoặc bean
+      <a href="https://mongodb.github.io/mongo-java-driver/5.5/apidocs/mongodb-driver-sync/com/mongodb/client/MongoClient.html" target="_blank" rel="noopener"><code>MongoClient</code></a>
+      của riêng bạn.
+    </p>
+
+    <div class="admonition note">
+      <div class="admonition-title">LƯU Ý</div>
+      <p>
+        Nếu bạn đang dùng <em>reactive driver</em>, Netty là bắt buộc để dùng SSL. Auto-configuration sẽ tự động cấu hình
+        factory này nếu Netty có sẵn và factory đang dùng chưa được tùy biến.
+      </p>
+    </div>
+
+    <h3 id="mongodb.mongotemplate">MongoTemplate</h3>
+
+    <p>
+      <a href="https://spring.io/projects/spring-data-mongodb" target="_blank" rel="noopener">Spring Data MongoDB</a>
+      cung cấp lớp
+      <a href="https://docs.spring.io/spring-data/mongodb/docs/4.5.x/api/org/springframework/data/mongodb/core/MongoTemplate.html" target="_blank" rel="noopener"><code>MongoTemplate</code></a>
+      có thiết kế rất giống
+      <a href="https://docs.spring.io/spring-framework/docs/6.2.x/javadoc-api/org/springframework/jdbc/core/JdbcTemplate.html" target="_blank" rel="noopener"><code>JdbcTemplate</code></a>
+      của Spring. Tương tự
+      <a href="https://docs.spring.io/spring-framework/docs/6.2.x/javadoc-api/org/springframework/jdbc/core/JdbcTemplate.html" target="_blank" rel="noopener"><code>JdbcTemplate</code></a>,
+      Spring Boot auto-configure một bean để bạn có thể inject template, như sau:
+    </p>
+
+    <div class="code-block-wrapper">
+      <div class="code-tabs"><button class="code-tab active">Java</button><button class="code-tab">Kotlin</button></div>
+      <div class="code-tab-content active"><pre><code>import com.mongodb.client.MongoCollection;
+import org.bson.Document;
+
+import org.springframework.data.mongodb.core.MongoTemplate;
+import org.springframework.stereotype.Component;
+
+@Component
+public class MyBean {
+
+	private final MongoTemplate mongoTemplate;
+
+	public MyBean(MongoTemplate mongoTemplate) {
+		this.mongoTemplate = mongoTemplate;
+	}
+
+	// ...
+
+	public MongoCollection&lt;Document&gt; someMethod() {
+		return this.mongoTemplate.getCollection("users");
+	}
+
+}</code></pre></div>
+      <div class="code-tab-content"><pre><code>import com.mongodb.client.MongoCollection
+import org.bson.Document
+import org.springframework.data.mongodb.core.MongoTemplate
+import org.springframework.stereotype.Component
+
+@Component
+class MyBean(private val mongoTemplate: MongoTemplate) {
+
+	// ...
+
+	fun someMethod(): MongoCollection&lt;Document&gt; {
+		return mongoTemplate.getCollection("users")
+	}
+
+}</code></pre></div>
+    </div>
+
+    <p>
+      Xem tài liệu API
+      <a href="https://docs.spring.io/spring-data/mongodb/docs/4.5.x/api/org/springframework/data/mongodb/core/MongoOperations.html" target="_blank" rel="noopener"><code>MongoOperations</code></a>
+      để biết chi tiết đầy đủ.
+    </p>
+
+    <h3 id="mongodb.repositories">Spring Data MongoDB Repositories</h3>
+
+    <p>
+      Spring Data bao gồm hỗ trợ <em>repository</em> cho MongoDB. Tương tự các JPA repository đã đề cập trước đó,
+      nguyên tắc cơ bản là các <em>query</em> được tự động xây dựng dựa trên tên của method.
+    </p>
+
+    <p>
+      Trên thực tế, cả Spring Data JPA và Spring Data MongoDB chia sẻ cùng một hạ tầng chung. Bạn có thể lấy ví dụ JPA
+      ở phần trước và, giả định <code>City</code> bây giờ là một class dữ liệu MongoDB thay vì một
+      <a href="https://jakarta.ee/specifications/persistence/3.1/apidocs/jakarta.persistence/jakarta/persistence/Entity.html" target="_blank" rel="noopener"><code>@Entity</code></a>
+      JPA, nó hoạt động tương tự như sau:
+    </p>
+
+    <div class="code-block-wrapper">
+      <div class="code-tabs"><button class="code-tab active">Java</button><button class="code-tab">Kotlin</button></div>
+      <div class="code-tab-content active"><pre><code>import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.repository.Repository;
+
+public interface CityRepository extends Repository&lt;City, Long&gt; {
+
+	Page&lt;City&gt; findAll(Pageable pageable);
+
+	City findByNameAndStateAllIgnoringCase(String name, String state);
+
+}</code></pre></div>
+      <div class="code-tab-content"><pre><code>import org.springframework.data.domain.Page
+import org.springframework.data.domain.Pageable
+import org.springframework.data.repository.Repository
+
+interface CityRepository :
+	Repository&lt;City?, Long?&gt; {
+	fun findAll(pageable: Pageable?): Page&lt;City?&gt;?
+	fun findByNameAndStateAllIgnoringCase(name: String?, state: String?): City?
+}</code></pre></div>
+    </div>
+
+    <div class="admonition tip">
+      <div class="admonition-title">MẸO</div>
+      <p>
+        Repository và document được tìm thấy thông qua việc <em>scan</em>. Mặc định, các
+        <a href="../using/auto-configuration.html#using.auto-configuration.packages">auto-configuration package</a>
+        sẽ được scan. Bạn có thể tùy biến vị trí tìm kiếm repository và document bằng
+        <a href="https://docs.spring.io/spring-data/mongodb/docs/4.5.x/api/org/springframework/data/mongodb/repository/config/EnableMongoRepositories.html" target="_blank" rel="noopener"><code>@EnableMongoRepositories</code></a>
+        và
+        <a href="https://docs.spring.io/spring-boot/3.5.14/api/java/org/springframework/boot/autoconfigure/domain/EntityScan.html" target="_blank" rel="noopener"><code>@EntityScan</code></a>
+        tương ứng.
+      </p>
+    </div>
+
+    <p>
+      Để biết chi tiết đầy đủ về Spring Data MongoDB, bao gồm các công nghệ <em>object mapping</em> phong phú của nó,
+      xem <a href="https://docs.spring.io/spring-data/mongodb/reference/4.5" target="_blank" rel="noopener">tài liệu tham khảo</a>.
+    </p>
+
+    <hr>
+
+    <h2 id="neo4j">Neo4j</h2>
+
+    <p>
+      <a href="https://neo4j.com/" target="_blank" rel="noopener">Neo4j</a> là một <em>NoSQL graph database</em> mã nguồn mở
+      sử dụng mô hình dữ liệu phong phú gồm các <em>node</em> được liên kết bằng các quan hệ <em>first class</em>, vốn
+      phù hợp hơn với <em>connected big data</em> so với cách tiếp cận RDBMS truyền thống. Spring Boot cung cấp một số
+      tiện ích để làm việc với Neo4j, bao gồm starter <code>spring-boot-starter-data-neo4j</code>.
+    </p>
+
+    <h3 id="neo4j.connecting-to-neo4j">Connecting to a Neo4j Database (Kết nối tới Neo4j Database)</h3>
+
+    <p>
+      Để truy cập một Neo4j server, bạn có thể inject một
+      <a href="https://javadoc.io/doc/org.neo4j.driver/neo4j-java-driver/5.28.13/org/neo4j/driver/Driver.html" target="_blank" rel="noopener"><code>Driver</code></a>
+      đã được auto-configure. Mặc định, instance này thử kết nối tới Neo4j server tại <code>localhost:7687</code> bằng
+      giao thức Bolt. Ví dụ sau cho thấy cách inject một
+      <a href="https://javadoc.io/doc/org.neo4j.driver/neo4j-java-driver/5.28.13/org/neo4j/driver/Driver.html" target="_blank" rel="noopener"><code>Driver</code></a>
+      Neo4j giúp bạn truy cập, trong số những thứ khác, tới một
+      <a href="https://javadoc.io/doc/org.neo4j.driver/neo4j-java-driver/5.28.13/org/neo4j/driver/Session.html" target="_blank" rel="noopener"><code>Session</code></a>:
+    </p>
+
+    <div class="code-block-wrapper">
+      <div class="code-tabs"><button class="code-tab active">Java</button><button class="code-tab">Kotlin</button></div>
+      <div class="code-tab-content active"><pre><code>import org.neo4j.driver.Driver;
+import org.neo4j.driver.Session;
+import org.neo4j.driver.Values;
+
+import org.springframework.stereotype.Component;
+
+@Component
+public class MyBean {
+
+	private final Driver driver;
+
+	public MyBean(Driver driver) {
+		this.driver = driver;
+	}
+
+	// ...
+
+	public String someMethod(String message) {
+		try (Session session = this.driver.session()) {
+			return session.executeWrite(
+					(transaction) -&gt; transaction
+						.run("CREATE (a:Greeting) SET a.message = $message RETURN a.message + ', from node ' + id(a)",
+								Values.parameters("message", message))
+						.single()
+						.get(0)
+						.asString());
+		}
+	}
+
+}</code></pre></div>
+      <div class="code-tab-content"><pre><code>import org.neo4j.driver.Driver
+import org.neo4j.driver.TransactionContext
+import org.neo4j.driver.Values
+import org.springframework.stereotype.Component
+
+@Component
+class MyBean(private val driver: Driver) {
+	// ...
+	fun someMethod(message: String?): String {
+		driver.session().use { session -&gt;
+			return@someMethod session.executeWrite { transaction: TransactionContext -&gt;
+				transaction
+					.run(
+						"CREATE (a:Greeting) SET a.message = \$message RETURN a.message + ', from node ' + id(a)",
+						Values.parameters("message", message)
+					)
+					.single()[0].asString()
+			}
+		}
+	}
+}</code></pre></div>
+    </div>
+
+    <p>
+      Bạn có thể cấu hình nhiều khía cạnh khác nhau của driver bằng các thuộc tính <code>spring.neo4j.*</code>. Ví dụ
+      sau cho thấy cách cấu hình URI và thông tin xác thực để dùng:
+    </p>
+
+    <div class="code-block-wrapper">
+      <div class="code-tabs"><button class="code-tab active">Properties</button><button class="code-tab">YAML</button></div>
+      <div class="code-tab-content active"><pre><code>spring.neo4j.uri=bolt://my-server:7687
+spring.neo4j.authentication.username=neo4j
+spring.neo4j.authentication.password=secret</code></pre></div>
+      <div class="code-tab-content"><pre><code>spring:
+  neo4j:
+    uri: "bolt://my-server:7687"
+    authentication:
+      username: "neo4j"
+      password: "secret"</code></pre></div>
+    </div>
+
+    <p>
+      <a href="https://javadoc.io/doc/org.neo4j.driver/neo4j-java-driver/5.28.13/org/neo4j/driver/Driver.html" target="_blank" rel="noopener"><code>Driver</code></a>
+      được auto-configure được tạo bằng <code>org.neo4j.driver.Config$ConfigBuilder</code>. Để tinh chỉnh cấu hình của
+      nó, hãy khai báo một hoặc nhiều bean
+      <a href="https://docs.spring.io/spring-boot/3.5.14/api/java/org/springframework/boot/autoconfigure/neo4j/ConfigBuilderCustomizer.html" target="_blank" rel="noopener"><code>ConfigBuilderCustomizer</code></a>.
+      Mỗi customizer sẽ được gọi tuần tự với <code>org.neo4j.driver.Config$ConfigBuilder</code> được dùng để build
+      <a href="https://javadoc.io/doc/org.neo4j.driver/neo4j-java-driver/5.28.13/org/neo4j/driver/Driver.html" target="_blank" rel="noopener"><code>Driver</code></a>.
+    </p>
+
+    <h3 id="neo4j.repositories">Spring Data Neo4j Repositories</h3>
+
+    <p>
+      Spring Data bao gồm hỗ trợ repository cho Neo4j. Để biết chi tiết đầy đủ về Spring Data Neo4j, xem
+      <a href="https://docs.spring.io/spring-data/neo4j/reference/7.5" target="_blank" rel="noopener">tài liệu tham khảo</a>.
+    </p>
+
+    <p>
+      Spring Data Neo4j chia sẻ hạ tầng chung với Spring Data JPA giống như nhiều module Spring Data khác. Bạn có thể
+      lấy ví dụ JPA ở trên và định nghĩa <code>City</code> như một
+      <a href="https://docs.spring.io/spring-data/neo4j/docs/7.5.x/api/org/springframework/data/neo4j/core/schema/Node.html" target="_blank" rel="noopener"><code>@Node</code></a>
+      của Spring Data Neo4j thay vì
+      <a href="https://jakarta.ee/specifications/persistence/3.1/apidocs/jakarta.persistence/jakarta/persistence/Entity.html" target="_blank" rel="noopener"><code>@Entity</code></a>
+      của JPA, và lớp trừu tượng repository sẽ hoạt động theo cách tương tự, như trong ví dụ sau:
+    </p>
+
+    <div class="code-block-wrapper">
+      <div class="code-tabs"><button class="code-tab active">Java</button><button class="code-tab">Kotlin</button></div>
+      <div class="code-tab-content active"><pre><code>import java.util.Optional;
+
+import org.springframework.data.neo4j.repository.Neo4jRepository;
+
+public interface CityRepository extends Neo4jRepository&lt;City, Long&gt; {
+
+	Optional&lt;City&gt; findOneByNameAndState(String name, String state);
+
+}</code></pre></div>
+      <div class="code-tab-content"><pre><code>import org.springframework.data.neo4j.repository.Neo4jRepository
+import java.util.Optional
+
+interface CityRepository : Neo4jRepository&lt;City?, Long?&gt; {
+
+	fun findOneByNameAndState(name: String?, state: String?): Optional&lt;City?&gt;?
+
+}</code></pre></div>
+    </div>
+
+    <p>
+      Starter <code>spring-boot-starter-data-neo4j</code> kích hoạt hỗ trợ repository cũng như <em>transaction management</em>.
+      Spring Boot hỗ trợ cả Neo4j repositories cổ điển lẫn reactive, sử dụng các bean
+      <a href="https://docs.spring.io/spring-data/neo4j/docs/7.5.x/api/org/springframework/data/neo4j/core/Neo4jTemplate.html" target="_blank" rel="noopener"><code>Neo4jTemplate</code></a>
+      hoặc
+      <a href="https://docs.spring.io/spring-data/neo4j/docs/7.5.x/api/org/springframework/data/neo4j/core/ReactiveNeo4jTemplate.html" target="_blank" rel="noopener"><code>ReactiveNeo4jTemplate</code></a>.
+      Khi Project Reactor có sẵn trên classpath, kiểu reactive cũng sẽ được auto-configure.
+    </p>
+
+    <div class="admonition tip">
+      <div class="admonition-title">MẸO</div>
+      <p>
+        Repository và entity được tìm thấy thông qua việc scan. Mặc định, các
+        <a href="../using/auto-configuration.html#using.auto-configuration.packages">auto-configuration package</a>
+        sẽ được scan. Bạn có thể tùy biến vị trí tìm kiếm repository và entity bằng
+        <a href="https://docs.spring.io/spring-data/neo4j/docs/7.5.x/api/org/springframework/data/neo4j/repository/config/EnableNeo4jRepositories.html" target="_blank" rel="noopener"><code>@EnableNeo4jRepositories</code></a>
+        và
+        <a href="https://docs.spring.io/spring-boot/3.5.14/api/java/org/springframework/boot/autoconfigure/domain/EntityScan.html" target="_blank" rel="noopener"><code>@EntityScan</code></a>
+        tương ứng.
+      </p>
+    </div>
+
+    <p>
+      Trong một ứng dụng dùng kiểu reactive, một
+      <a href="https://docs.spring.io/spring-framework/docs/6.2.x/javadoc-api/org/springframework/transaction/ReactiveTransactionManager.html" target="_blank" rel="noopener"><code>ReactiveTransactionManager</code></a>
+      sẽ <em>không</em> được auto-configure. Để bật <em>transaction management</em>, bean sau phải được định nghĩa trong
+      cấu hình của bạn:
+    </p>
+
+    <div class="code-block-wrapper">
+      <div class="code-tabs"><button class="code-tab active">Java</button><button class="code-tab">Kotlin</button></div>
+      <div class="code-tab-content active"><pre><code>import org.neo4j.driver.Driver;
+
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Configuration;
+import org.springframework.data.neo4j.core.ReactiveDatabaseSelectionProvider;
+import org.springframework.data.neo4j.core.transaction.ReactiveNeo4jTransactionManager;
+
+@Configuration(proxyBeanMethods = false)
+public class MyNeo4jConfiguration {
+
+	@Bean
+	public ReactiveNeo4jTransactionManager reactiveTransactionManager(Driver driver,
+			ReactiveDatabaseSelectionProvider databaseNameProvider) {
+		return new ReactiveNeo4jTransactionManager(driver, databaseNameProvider);
+	}
+
+}</code></pre></div>
+      <div class="code-tab-content"><pre><code>import org.neo4j.driver.Driver
+import org.springframework.context.annotation.Bean
+import org.springframework.context.annotation.Configuration
+import org.springframework.data.neo4j.core.ReactiveDatabaseSelectionProvider
+import org.springframework.data.neo4j.core.transaction.ReactiveNeo4jTransactionManager
+
+@Configuration(proxyBeanMethods = false)
+class MyNeo4jConfiguration {
+
+	@Bean
+	fun reactiveTransactionManager(driver: Driver,
+			databaseNameProvider: ReactiveDatabaseSelectionProvider): ReactiveNeo4jTransactionManager {
+		return ReactiveNeo4jTransactionManager(driver, databaseNameProvider)
+	}
+}</code></pre></div>
+    </div>
+
+    <hr>
+
+    <h2 id="elasticsearch">Elasticsearch</h2>
+
+    <p>
+      <a href="https://www.elastic.co/products/elasticsearch" target="_blank" rel="noopener">Elasticsearch</a> là một
+      <em>search and analytics engine</em> phân tán, RESTful, mã nguồn mở. Spring Boot cung cấp auto-configuration cơ
+      bản cho các Elasticsearch client.
+    </p>
+
+    <p>Spring Boot hỗ trợ một số client:</p>
+
+    <ul>
+      <li>REST client cấp thấp (low-level) chính thức</li>
+      <li>Java API client chính thức</li>
+      <li>
+        <a href="https://docs.spring.io/spring-data/elasticsearch/docs/5.5.x/api/org/springframework/data/elasticsearch/client/elc/ReactiveElasticsearchClient.html" target="_blank" rel="noopener"><code>ReactiveElasticsearchClient</code></a>
+        do Spring Data Elasticsearch cung cấp
+      </li>
+    </ul>
+
+    <p>Spring Boot cung cấp một starter dành riêng, <code>spring-boot-starter-data-elasticsearch</code>.</p>
+
+    <h3 id="elasticsearch.connecting-using-rest">Connecting to Elasticsearch Using REST clients (Kết nối Elasticsearch dùng REST clients)</h3>
+
+    <p>
+      Elasticsearch có hai REST client khác nhau mà bạn có thể dùng để truy vấn cluster:
+      <a href="https://www.elastic.co/guide/en/elasticsearch/client/java-api-client/current/java-rest-low.html" target="_blank" rel="noopener">low-level client</a>
+      từ module <code>org.elasticsearch.client:elasticsearch-rest-client</code> và
+      <a href="https://www.elastic.co/guide/en/elasticsearch/client/java-api-client/current/index.html" target="_blank" rel="noopener">Java API client</a>
+      từ module <code>co.elastic.clients:elasticsearch-java</code>. Ngoài ra, Spring Boot cung cấp hỗ trợ cho một
+      <em>reactive client</em> từ module <code>org.springframework.data:spring-data-elasticsearch</code>. Mặc định, các
+      client sẽ trỏ tới <a href="http://localhost:9200" target="_blank" rel="noopener"><code>localhost:9200</code></a>.
+      Bạn có thể dùng các thuộc tính <code>spring.elasticsearch.*</code> để tinh chỉnh thêm cách các client được cấu hình,
+      như ví dụ sau:
+    </p>
+
+    <div class="code-block-wrapper">
+      <div class="code-tabs"><button class="code-tab active">Properties</button><button class="code-tab">YAML</button></div>
+      <div class="code-tab-content active"><pre><code>spring.elasticsearch.uris=https://search.example.com:9200
+spring.elasticsearch.socket-timeout=10s
+spring.elasticsearch.username=user
+spring.elasticsearch.password=secret</code></pre></div>
+      <div class="code-tab-content"><pre><code>spring:
+  elasticsearch:
+    uris: "https://search.example.com:9200"
+    socket-timeout: "10s"
+    username: "user"
+    password: "secret"</code></pre></div>
+    </div>
+
+    <h4 id="elasticsearch.connecting-using-rest.restclient">Connecting to Elasticsearch Using RestClient</h4>
+
+    <p>
+      Nếu bạn có <code>elasticsearch-rest-client</code> trên classpath, Spring Boot sẽ auto-configure và đăng ký một bean
+      <a href="https://docs.spring.io/spring-framework/docs/6.2.x/javadoc-api/org/springframework/web/client/RestClient.html" target="_blank" rel="noopener"><code>RestClient</code></a>.
+      Ngoài các thuộc tính đã được mô tả ở trên, để tinh chỉnh
+      <a href="https://docs.spring.io/spring-framework/docs/6.2.x/javadoc-api/org/springframework/web/client/RestClient.html" target="_blank" rel="noopener"><code>RestClient</code></a>,
+      bạn có thể đăng ký một số lượng tùy ý các bean implement
+      <a href="https://docs.spring.io/spring-boot/3.5.14/api/java/org/springframework/boot/autoconfigure/elasticsearch/RestClientBuilderCustomizer.html" target="_blank" rel="noopener"><code>RestClientBuilderCustomizer</code></a>
+      để tùy biến nâng cao hơn. Để toàn quyền kiểm soát cấu hình client, hãy định nghĩa một bean
+      <a href="https://artifacts.elastic.co/javadoc/org/elasticsearch/client/elasticsearch-rest-client/8.18.8/org/elasticsearch/client/RestClientBuilder.html" target="_blank" rel="noopener"><code>RestClientBuilder</code></a>.
+    </p>
+
+    <p>
+      Ngoài ra, nếu <code>elasticsearch-rest-client-sniffer</code> có trên classpath, một
+      <a href="https://artifacts.elastic.co/javadoc/org/elasticsearch/client/elasticsearch-rest-client-sniffer/8.18.8/org/elasticsearch/client/sniff/Sniffer.html" target="_blank" rel="noopener"><code>Sniffer</code></a>
+      sẽ được auto-configure để tự động khám phá các <em>node</em> từ một cluster Elasticsearch đang chạy và đặt chúng
+      vào bean
+      <a href="https://docs.spring.io/spring-framework/docs/6.2.x/javadoc-api/org/springframework/web/client/RestClient.html" target="_blank" rel="noopener"><code>RestClient</code></a>.
+      Bạn có thể tinh chỉnh cách
+      <a href="https://artifacts.elastic.co/javadoc/org/elasticsearch/client/elasticsearch-rest-client-sniffer/8.18.8/org/elasticsearch/client/sniff/Sniffer.html" target="_blank" rel="noopener"><code>Sniffer</code></a>
+      được cấu hình, như ví dụ sau:
+    </p>
+
+    <div class="code-block-wrapper">
+      <div class="code-tabs"><button class="code-tab active">Properties</button><button class="code-tab">YAML</button></div>
+      <div class="code-tab-content active"><pre><code>spring.elasticsearch.restclient.sniffer.interval=10m
+spring.elasticsearch.restclient.sniffer.delay-after-failure=30s</code></pre></div>
+      <div class="code-tab-content"><pre><code>spring:
+  elasticsearch:
+    restclient:
+      sniffer:
+        interval: "10m"
+        delay-after-failure: "30s"</code></pre></div>
+    </div>
+
+    <h4 id="elasticsearch.connecting-using-rest.javaclient">Connecting to Elasticsearch Using ElasticsearchClient</h4>
+
+    <p>
+      Nếu bạn có <code>co.elastic.clients:elasticsearch-java</code> trên classpath, Spring Boot sẽ auto-configure và đăng
+      ký một bean
+      <a href="https://artifacts.elastic.co/javadoc/co/elastic/clients/elasticsearch-java/8.18.8/co/elastic/clients/elasticsearch/ElasticsearchClient.html" target="_blank" rel="noopener"><code>ElasticsearchClient</code></a>.
+    </p>
+
+    <p>
+      <a href="https://artifacts.elastic.co/javadoc/co/elastic/clients/elasticsearch-java/8.18.8/co/elastic/clients/elasticsearch/ElasticsearchClient.html" target="_blank" rel="noopener"><code>ElasticsearchClient</code></a>
+      sử dụng một <em>transport</em> phụ thuộc vào
+      <a href="https://docs.spring.io/spring-framework/docs/6.2.x/javadoc-api/org/springframework/web/client/RestClient.html" target="_blank" rel="noopener"><code>RestClient</code></a>
+      đã mô tả ở phần trước. Do đó, các thuộc tính đã được mô tả ở trên có thể được dùng để cấu hình
+      <a href="https://artifacts.elastic.co/javadoc/co/elastic/clients/elasticsearch-java/8.18.8/co/elastic/clients/elasticsearch/ElasticsearchClient.html" target="_blank" rel="noopener"><code>ElasticsearchClient</code></a>.
+      Hơn nữa, bạn có thể định nghĩa một bean
+      <a href="https://artifacts.elastic.co/javadoc/co/elastic/clients/elasticsearch-java/8.18.8/co/elastic/clients/transport/rest_client/RestClientOptions.html" target="_blank" rel="noopener"><code>RestClientOptions</code></a>
+      để kiểm soát thêm hành vi của transport.
+    </p>
+
+    <h4 id="elasticsearch.connecting-using-rest.reactiveclient">Connecting to Elasticsearch using ReactiveElasticsearchClient</h4>
+
+    <p>
+      <a href="https://spring.io/projects/spring-data-elasticsearch" target="_blank" rel="noopener">Spring Data Elasticsearch</a>
+      cung cấp
+      <a href="https://docs.spring.io/spring-data/elasticsearch/docs/5.5.x/api/org/springframework/data/elasticsearch/client/elc/ReactiveElasticsearchClient.html" target="_blank" rel="noopener"><code>ReactiveElasticsearchClient</code></a>
+      để truy vấn các Elasticsearch instance theo phong cách reactive. Nếu bạn có Spring Data Elasticsearch và Reactor
+      trên classpath, Spring Boot sẽ auto-configure và đăng ký một
+      <a href="https://docs.spring.io/spring-data/elasticsearch/docs/5.5.x/api/org/springframework/data/elasticsearch/client/elc/ReactiveElasticsearchClient.html" target="_blank" rel="noopener"><code>ReactiveElasticsearchClient</code></a>.
+    </p>
+
+    <p>
+      <a href="https://docs.spring.io/spring-data/elasticsearch/docs/5.5.x/api/org/springframework/data/elasticsearch/client/elc/ReactiveElasticsearchClient.html" target="_blank" rel="noopener"><code>ReactiveElasticsearchClient</code></a>
+      sử dụng một transport phụ thuộc vào
+      <a href="https://docs.spring.io/spring-framework/docs/6.2.x/javadoc-api/org/springframework/web/client/RestClient.html" target="_blank" rel="noopener"><code>RestClient</code></a>
+      đã được mô tả trước đó. Do đó, các thuộc tính đã được mô tả ở trên có thể được dùng để cấu hình
+      <a href="https://docs.spring.io/spring-data/elasticsearch/docs/5.5.x/api/org/springframework/data/elasticsearch/client/elc/ReactiveElasticsearchClient.html" target="_blank" rel="noopener"><code>ReactiveElasticsearchClient</code></a>.
+      Hơn nữa, bạn có thể định nghĩa một bean
+      <a href="https://artifacts.elastic.co/javadoc/co/elastic/clients/elasticsearch-java/8.18.8/co/elastic/clients/transport/rest_client/RestClientOptions.html" target="_blank" rel="noopener"><code>RestClientOptions</code></a>
+      để kiểm soát thêm hành vi của transport.
+    </p>
+
+    <h3 id="elasticsearch.connecting-using-spring-data">Connecting to Elasticsearch by Using Spring Data</h3>
+
+    <p>
+      Để kết nối tới Elasticsearch, một bean
+      <a href="https://artifacts.elastic.co/javadoc/co/elastic/clients/elasticsearch-java/8.18.8/co/elastic/clients/elasticsearch/ElasticsearchClient.html" target="_blank" rel="noopener"><code>ElasticsearchClient</code></a>
+      phải được định nghĩa, do Spring Boot auto-configure hoặc do ứng dụng cung cấp thủ công (xem các phần trước). Với
+      cấu hình này tại chỗ, một
+      <a href="https://docs.spring.io/spring-data/elasticsearch/docs/5.5.x/api/org/springframework/data/elasticsearch/client/elc/ElasticsearchTemplate.html" target="_blank" rel="noopener"><code>ElasticsearchTemplate</code></a>
+      có thể được inject như bất kỳ Spring bean nào khác, như trong ví dụ sau:
+    </p>
+
+    <div class="code-block-wrapper">
+      <div class="code-tabs"><button class="code-tab active">Java</button><button class="code-tab">Kotlin</button></div>
+      <div class="code-tab-content active"><pre><code>import org.springframework.data.elasticsearch.client.elc.ElasticsearchTemplate;
+import org.springframework.stereotype.Component;
+
+@Component
+public class MyBean {
+
+	private final ElasticsearchTemplate template;
+
+	public MyBean(ElasticsearchTemplate template) {
+		this.template = template;
+	}
+
+	// ...
+
+	public boolean someMethod(String id) {
+		return this.template.exists(id, User.class);
+	}
+
+}</code></pre></div>
+      <div class="code-tab-content"><pre><code>import org.springframework.stereotype.Component
+
+@Component
+class MyBean(private val template: org.springframework.data.elasticsearch.client.elc.ElasticsearchTemplate ) {
+
+	// ...
+
+	fun someMethod(id: String): Boolean {
+		return template.exists(id, User::class.java)
+	}
+
+}</code></pre></div>
+    </div>
+
+    <p>
+      Nếu có sẵn <code>spring-data-elasticsearch</code> và Reactor, Spring Boot cũng có thể auto-configure một
+      <a href="#elasticsearch.connecting-using-rest.reactiveclient"><code>ReactiveElasticsearchClient</code></a>
+      và một
+      <a href="https://docs.spring.io/spring-data/elasticsearch/docs/5.5.x/api/org/springframework/data/elasticsearch/client/elc/ReactiveElasticsearchTemplate.html" target="_blank" rel="noopener"><code>ReactiveElasticsearchTemplate</code></a>
+      như các bean. Chúng là phiên bản reactive tương đương của các REST client khác.
+    </p>
+
+    <h3 id="elasticsearch.repositories">Spring Data Elasticsearch Repositories</h3>
+
+    <p>
+      Spring Data bao gồm hỗ trợ repository cho Elasticsearch. Tương tự các JPA repository đã đề cập trước đó, nguyên
+      tắc cơ bản là các query được tự động xây dựng cho bạn dựa trên tên của method.
+    </p>
+
+    <p>
+      Trên thực tế, cả Spring Data JPA và Spring Data Elasticsearch chia sẻ cùng một hạ tầng chung. Bạn có thể lấy ví dụ
+      JPA ở phần trước và, giả định <code>City</code> bây giờ là một class
+      <a href="https://docs.spring.io/spring-data/elasticsearch/docs/5.5.x/api/org/springframework/data/elasticsearch/annotations/Document.html" target="_blank" rel="noopener"><code>@Document</code></a>
+      của Elasticsearch thay vì một
+      <a href="https://jakarta.ee/specifications/persistence/3.1/apidocs/jakarta.persistence/jakarta/persistence/Entity.html" target="_blank" rel="noopener"><code>@Entity</code></a>
+      JPA, nó hoạt động theo cách tương tự.
+    </p>
+
+    <div class="admonition tip">
+      <div class="admonition-title">MẸO</div>
+      <p>
+        Repository và document được tìm thấy thông qua việc scan. Mặc định, các
+        <a href="../using/auto-configuration.html#using.auto-configuration.packages">auto-configuration package</a>
+        sẽ được scan. Bạn có thể tùy biến vị trí tìm kiếm repository và document bằng
+        <a href="https://docs.spring.io/spring-data/elasticsearch/docs/5.5.x/api/org/springframework/data/elasticsearch/repository/config/EnableElasticsearchRepositories.html" target="_blank" rel="noopener"><code>@EnableElasticsearchRepositories</code></a>
+        và
+        <a href="https://docs.spring.io/spring-boot/3.5.14/api/java/org/springframework/boot/autoconfigure/domain/EntityScan.html" target="_blank" rel="noopener"><code>@EntityScan</code></a>
+        tương ứng.
+      </p>
+    </div>
+
+    <p>
+      Để biết chi tiết đầy đủ về Spring Data Elasticsearch, xem
+      <a href="https://docs.spring.io/spring-data/elasticsearch/reference/5.5" target="_blank" rel="noopener">tài liệu tham khảo</a>.
+    </p>
+
+    <p>
+      Spring Boot hỗ trợ cả Elasticsearch repository cổ điển lẫn reactive, sử dụng các bean
+      <a href="https://docs.spring.io/spring-data/elasticsearch/docs/5.5.x/api/org/springframework/data/elasticsearch/client/elc/ElasticsearchTemplate.html" target="_blank" rel="noopener"><code>ElasticsearchTemplate</code></a>
+      hoặc
+      <a href="https://docs.spring.io/spring-data/elasticsearch/docs/5.5.x/api/org/springframework/data/elasticsearch/client/elc/ReactiveElasticsearchTemplate.html" target="_blank" rel="noopener"><code>ReactiveElasticsearchTemplate</code></a>.
+      Rất có khả năng các bean đó được Spring Boot auto-configure khi các <em>dependency</em> bắt buộc đã có mặt.
+    </p>
+
+    <p>
+      Nếu bạn muốn dùng template của riêng mình để hỗ trợ các Elasticsearch repository, bạn có thể thêm
+      <a href="https://docs.spring.io/spring-data/elasticsearch/docs/5.5.x/api/org/springframework/data/elasticsearch/client/elc/ElasticsearchTemplate.html" target="_blank" rel="noopener"><code>ElasticsearchTemplate</code></a>
+      hoặc
+      <a href="https://docs.spring.io/spring-data/elasticsearch/docs/5.5.x/api/org/springframework/data/elasticsearch/core/ElasticsearchOperations.html" target="_blank" rel="noopener"><code>ElasticsearchOperations</code></a>
+      <a href="https://docs.spring.io/spring-framework/docs/6.2.x/javadoc-api/org/springframework/context/annotation/Bean.html" target="_blank" rel="noopener"><code>@Bean</code></a>
+      của riêng bạn, miễn là nó được đặt tên là <code>"elasticsearchTemplate"</code>. Điều tương tự cũng áp dụng cho
+      <a href="https://docs.spring.io/spring-data/elasticsearch/docs/5.5.x/api/org/springframework/data/elasticsearch/client/elc/ReactiveElasticsearchTemplate.html" target="_blank" rel="noopener"><code>ReactiveElasticsearchTemplate</code></a>
+      và
+      <a href="https://docs.spring.io/spring-data/elasticsearch/docs/5.5.x/api/org/springframework/data/elasticsearch/core/ReactiveElasticsearchOperations.html" target="_blank" rel="noopener"><code>ReactiveElasticsearchOperations</code></a>,
+      với tên bean là <code>"reactiveElasticsearchTemplate"</code>.
+    </p>
+
+    <p>Bạn có thể chọn tắt hỗ trợ repository bằng thuộc tính sau:</p>
+
+    <div class="code-block-wrapper">
+      <div class="code-tabs"><button class="code-tab active">Properties</button><button class="code-tab">YAML</button></div>
+      <div class="code-tab-content active"><pre><code>spring.data.elasticsearch.repositories.enabled=false</code></pre></div>
+      <div class="code-tab-content"><pre><code>spring:
+  data:
+    elasticsearch:
+      repositories:
+        enabled: false</code></pre></div>
+    </div>
+
+    <hr>
+
+    <h2 id="cassandra">Cassandra</h2>
+
+    <p>
+      <a href="https://cassandra.apache.org/" target="_blank" rel="noopener">Cassandra</a> là một hệ quản trị cơ sở dữ
+      liệu phân tán, mã nguồn mở, được thiết kế để xử lý lượng lớn dữ liệu trên nhiều <em>commodity server</em>. Spring Boot
+      cung cấp auto-configuration cho Cassandra và các lớp trừu tượng phía trên do
+      <a href="https://spring.io/projects/spring-data-cassandra" target="_blank" rel="noopener">Spring Data Cassandra</a>
+      cung cấp. Có một starter <code>spring-boot-starter-data-cassandra</code> giúp gom các dependency một cách thuận tiện.
+    </p>
+
+    <h3 id="cassandra.connecting-to-cassandra">Connecting to Cassandra (Kết nối tới Cassandra)</h3>
+
+    <p>
+      Bạn có thể inject một
+      <a href="https://docs.spring.io/spring-data/cassandra/docs/4.5.x/api/org/springframework/data/cassandra/core/cql/CqlTemplate.html" target="_blank" rel="noopener"><code>CqlTemplate</code></a>,
+      <a href="https://docs.spring.io/spring-data/cassandra/docs/4.5.x/api/org/springframework/data/cassandra/core/CassandraTemplate.html" target="_blank" rel="noopener"><code>CassandraTemplate</code></a>,
+      hoặc một instance Cassandra <code>CqlSession</code> đã được auto-configure như bạn vẫn làm với bất kỳ Spring Bean
+      nào khác. Các thuộc tính <code>spring.cassandra.*</code> có thể được dùng để tùy biến kết nối. Thông thường, bạn
+      cung cấp <code>keyspace-name</code> và <code>contact-points</code> cũng như tên của <em>local datacenter</em>, như
+      trong ví dụ sau:
+    </p>
+
+    <div class="code-block-wrapper">
+      <div class="code-tabs"><button class="code-tab active">Properties</button><button class="code-tab">YAML</button></div>
+      <div class="code-tab-content active"><pre><code>spring.cassandra.keyspace-name=mykeyspace
+spring.cassandra.contact-points=cassandrahost1:9042,cassandrahost2:9042
+spring.cassandra.local-datacenter=datacenter1</code></pre></div>
+      <div class="code-tab-content"><pre><code>spring:
+  cassandra:
+    keyspace-name: "mykeyspace"
+    contact-points: "cassandrahost1:9042,cassandrahost2:9042"
+    local-datacenter: "datacenter1"</code></pre></div>
+    </div>
+
+    <p>
+      Nếu port giống nhau cho tất cả các <em>contact point</em>, bạn có thể dùng cú pháp rút gọn và chỉ chỉ định tên
+      host, như trong ví dụ sau:
+    </p>
+
+    <div class="code-block-wrapper">
+      <div class="code-tabs"><button class="code-tab active">Properties</button><button class="code-tab">YAML</button></div>
+      <div class="code-tab-content active"><pre><code>spring.cassandra.keyspace-name=mykeyspace
+spring.cassandra.contact-points=cassandrahost1,cassandrahost2
+spring.cassandra.local-datacenter=datacenter1</code></pre></div>
+      <div class="code-tab-content"><pre><code>spring:
+  cassandra:
+    keyspace-name: "mykeyspace"
+    contact-points: "cassandrahost1,cassandrahost2"
+    local-datacenter: "datacenter1"</code></pre></div>
+    </div>
+
+    <div class="admonition note">
+      <div class="admonition-title">LƯU Ý</div>
+      <p>
+        Hai ví dụ trên là tương đương vì port mặc định là <code>9042</code>. Nếu bạn cần cấu hình port, hãy dùng
+        <code>spring.cassandra.port</code>.
+      </p>
+    </div>
+
+    <p>
+      <code>CqlSession</code> được auto-configure có thể được cấu hình để dùng SSL khi giao tiếp với server bằng cách
+      đặt các thuộc tính như ví dụ sau:
+    </p>
+
+    <div class="code-block-wrapper">
+      <div class="code-tabs"><button class="code-tab active">Properties</button><button class="code-tab">YAML</button></div>
+      <div class="code-tab-content active"><pre><code>spring.cassandra.keyspace-name=mykeyspace
+spring.cassandra.contact-points=cassandrahost1,cassandrahost2
+spring.cassandra.local-datacenter=datacenter1
+spring.cassandra.ssl.enabled=true</code></pre></div>
+      <div class="code-tab-content"><pre><code>spring:
+  cassandra:
+    keyspace-name: "mykeyspace"
+    contact-points: "cassandrahost1,cassandrahost2"
+    local-datacenter: "datacenter1"
+    ssl:
+      enabled: true</code></pre></div>
+    </div>
+
+    <p>
+      <em>Trust material</em> SSL tùy chỉnh có thể được cấu hình trong một
+      <a href="../core-features/ssl.html">SSL bundle</a> và áp dụng cho <code>CqlSession</code> như ví dụ sau:
+    </p>
+
+    <div class="code-block-wrapper">
+      <div class="code-tabs"><button class="code-tab active">Properties</button><button class="code-tab">YAML</button></div>
+      <div class="code-tab-content active"><pre><code>spring.cassandra.keyspace-name=mykeyspace
+spring.cassandra.contact-points=cassandrahost1,cassandrahost2
+spring.cassandra.local-datacenter=datacenter1
+spring.cassandra.ssl.bundle=example</code></pre></div>
+      <div class="code-tab-content"><pre><code>spring:
+  cassandra:
+    keyspace-name: "mykeyspace"
+    contact-points: "cassandrahost1,cassandrahost2"
+    local-datacenter: "datacenter1"
+    ssl:
+      bundle: "example"</code></pre></div>
+    </div>
+
+    <p>
+      Driver Cassandra có hạ tầng cấu hình riêng tải một <code>application.conf</code> ở gốc của classpath.
+    </p>
+
+    <p>
+      Spring Boot không tìm file đó theo mặc định nhưng có thể tải một file bằng <code>spring.cassandra.config</code>.
+      Nếu một thuộc tính có cả trong <code>spring.cassandra.*</code> và file cấu hình, giá trị trong
+      <code>spring.cassandra.*</code> sẽ được ưu tiên.
+    </p>
+
+    <p>
+      Để tùy biến driver nâng cao hơn, bạn có thể đăng ký một số lượng tùy ý các bean implement
+      <a href="https://docs.spring.io/spring-boot/3.5.14/api/java/org/springframework/boot/autoconfigure/cassandra/DriverConfigLoaderBuilderCustomizer.html" target="_blank" rel="noopener"><code>DriverConfigLoaderBuilderCustomizer</code></a>.
+      <code>CqlSession</code> có thể được tùy biến bằng một bean kiểu
+      <a href="https://docs.spring.io/spring-boot/3.5.14/api/java/org/springframework/boot/autoconfigure/cassandra/CqlSessionBuilderCustomizer.html" target="_blank" rel="noopener"><code>CqlSessionBuilderCustomizer</code></a>.
+    </p>
+
+    <div class="admonition note">
+      <div class="admonition-title">LƯU Ý</div>
+      <p>
+        Nếu bạn dùng <code>CqlSessionBuilder</code> để tạo nhiều bean <code>CqlSession</code>, hãy nhớ rằng builder là
+        <em>mutable</em> nên hãy đảm bảo inject một bản sao mới (<em>fresh copy</em>) cho mỗi session.
+      </p>
+    </div>
+
+    <p>Đoạn mã sau cho thấy cách inject một bean Cassandra:</p>
+
+    <div class="code-block-wrapper">
+      <div class="code-tabs"><button class="code-tab active">Java</button><button class="code-tab">Kotlin</button></div>
+      <div class="code-tab-content active"><pre><code>import org.springframework.data.cassandra.core.CassandraTemplate;
+import org.springframework.stereotype.Component;
+
+@Component
+public class MyBean {
+
+	private final CassandraTemplate template;
+
+	public MyBean(CassandraTemplate template) {
+		this.template = template;
+	}
+
+	// ...
+
+	public long someMethod() {
+		return this.template.count(User.class);
+	}
+
+}</code></pre></div>
+      <div class="code-tab-content"><pre><code>import org.springframework.data.cassandra.core.CassandraTemplate
+import org.springframework.stereotype.Component
+
+@Component
+class MyBean(private val template: CassandraTemplate) {
+
+	// ...
+
+	fun someMethod(): Long {
+		return template.count(User::class.java)
+	}
+
+}</code></pre></div>
+    </div>
+
+    <p>
+      Nếu bạn thêm
+      <a href="https://docs.spring.io/spring-framework/docs/6.2.x/javadoc-api/org/springframework/context/annotation/Bean.html" target="_blank" rel="noopener"><code>@Bean</code></a>
+      của riêng bạn kiểu
+      <a href="https://docs.spring.io/spring-data/cassandra/docs/4.5.x/api/org/springframework/data/cassandra/core/CassandraTemplate.html" target="_blank" rel="noopener"><code>CassandraTemplate</code></a>,
+      nó sẽ thay thế bean mặc định.
+    </p>
+
+    <h3 id="cassandra.repositories">Spring Data Cassandra Repositories</h3>
+
+    <p>
+      Spring Data bao gồm hỗ trợ repository cơ bản cho Cassandra. Hiện tại, hỗ trợ này hạn chế hơn so với các JPA
+      repository đã đề cập ở phần trước và cần các method <em>finder</em> được chú thích bằng
+      <a href="https://docs.spring.io/spring-data/cassandra/docs/4.5.x/api/org/springframework/data/cassandra/repository/Query.html" target="_blank" rel="noopener"><code>@Query</code></a>.
+    </p>
+
+    <div class="admonition tip">
+      <div class="admonition-title">MẸO</div>
+      <p>
+        Repository và entity được tìm thấy thông qua việc scan. Mặc định, các
+        <a href="../using/auto-configuration.html#using.auto-configuration.packages">auto-configuration package</a>
+        sẽ được scan. Bạn có thể tùy biến vị trí tìm kiếm repository và entity bằng
+        <a href="https://docs.spring.io/spring-data/cassandra/docs/4.5.x/api/org/springframework/data/cassandra/repository/config/EnableCassandraRepositories.html" target="_blank" rel="noopener"><code>@EnableCassandraRepositories</code></a>
+        và
+        <a href="https://docs.spring.io/spring-boot/3.5.14/api/java/org/springframework/boot/autoconfigure/domain/EntityScan.html" target="_blank" rel="noopener"><code>@EntityScan</code></a>
+        tương ứng.
+      </p>
+    </div>
+
+    <p>
+      Để biết chi tiết đầy đủ về Spring Data Cassandra, xem
+      <a href="https://docs.spring.io/spring-data/cassandra/reference/4.5" target="_blank" rel="noopener">tài liệu tham khảo</a>.
+    </p>
+
+    <hr>
+
+    <h2 id="couchbase">Couchbase</h2>
+
+    <p>
+      <a href="https://www.couchbase.com/" target="_blank" rel="noopener">Couchbase</a> là một <em>NoSQL document-oriented
+      database</em> mã nguồn mở, phân tán, đa mô hình, được tối ưu cho các ứng dụng tương tác. Spring Boot cung cấp
+      auto-configuration cho Couchbase và các lớp trừu tượng phía trên do
+      <a href="https://github.com/spring-projects/spring-data-couchbase" target="_blank" rel="noopener">Spring Data Couchbase</a>
+      cung cấp. Có các starter <code>spring-boot-starter-data-couchbase</code> và
+      <code>spring-boot-starter-data-couchbase-reactive</code> giúp gom các dependency một cách thuận tiện.
+    </p>
+
+    <h3 id="couchbase.connecting-to-couchbase">Connecting to Couchbase (Kết nối tới Couchbase)</h3>
+
+    <p>
+      Bạn có thể lấy một
+      <a href="https://javadoc.io/doc/com.couchbase.client/java-client/3.8.3/com/couchbase/client/java/Cluster.html" target="_blank" rel="noopener"><code>Cluster</code></a>
+      bằng cách thêm Couchbase SDK và một số cấu hình. Các thuộc tính <code>spring.couchbase.*</code> có thể được dùng
+      để tùy biến kết nối. Thông thường, bạn cung cấp
+      <a href="https://docs.couchbase.com/dotnet-sdk/current/howtos/managing-connections.html" target="_blank" rel="noopener">connection string</a>
+      và <em>credentials</em> để xác thực. Xác thực cơ bản với username và password có thể được cấu hình như ví dụ sau:
+    </p>
+
+    <div class="code-block-wrapper">
+      <div class="code-tabs"><button class="code-tab active">Properties</button><button class="code-tab">YAML</button></div>
+      <div class="code-tab-content active"><pre><code>spring.couchbase.connection-string=couchbase://192.168.1.123
+spring.couchbase.username=user
+spring.couchbase.password=secret</code></pre></div>
+      <div class="code-tab-content"><pre><code>spring:
+  couchbase:
+    connection-string: "couchbase://192.168.1.123"
+    username: "user"
+    password: "secret"</code></pre></div>
+    </div>
+
+    <p>
+      <a href="https://docs.couchbase.com/server/current/manage/manage-security/configure-client-certificates.html" target="_blank" rel="noopener">Client certificate</a>
+      có thể được dùng để xác thực thay cho username và password. Vị trí và mật khẩu của một Java KeyStore chứa client
+      certificate có thể được cấu hình như ví dụ sau:
+    </p>
+
+    <div class="code-block-wrapper">
+      <div class="code-tabs"><button class="code-tab active">Properties</button><button class="code-tab">YAML</button></div>
+      <div class="code-tab-content active"><pre><code>spring.couchbase.connection-string=couchbase://192.168.1.123
+spring.couchbase.env.ssl.enabled=true
+spring.couchbase.authentication.jks.location=classpath:client.p12
+spring.couchbase.authentication.jks.password=secret</code></pre></div>
+      <div class="code-tab-content"><pre><code>spring:
+  couchbase:
+    connection-string: "couchbase://192.168.1.123"
+    env:
+      ssl:
+        enabled: true
+    authentication:
+      jks:
+        location: "classpath:client.p12"
+        password: "secret"</code></pre></div>
+    </div>
+
+    <p>
+      Chứng chỉ mã hóa PEM cùng một <em>private key</em> có thể được cấu hình như ví dụ sau:
+    </p>
+
+    <div class="code-block-wrapper">
+      <div class="code-tabs"><button class="code-tab active">Properties</button><button class="code-tab">YAML</button></div>
+      <div class="code-tab-content active"><pre><code>spring.couchbase.connection-string=couchbase://192.168.1.123
+spring.couchbase.env.ssl.enabled=true
+spring.couchbase.authentication.pem.certificates=classpath:client.crt
+spring.couchbase.authentication.pem.private-key=classpath:client.key</code></pre></div>
+      <div class="code-tab-content"><pre><code>spring:
+  couchbase:
+    connection-string: "couchbase://192.168.1.123"
+    env:
+      ssl:
+        enabled: true
+    authentication:
+      pem:
+        certificates: "classpath:client.crt"
+        private-key: "classpath:client.key"</code></pre></div>
+    </div>
+
+    <p>
+      Cũng có thể tùy biến một số thiết lập của
+      <a href="https://javadoc.io/doc/com.couchbase.client/java-client/3.8.3/com/couchbase/client/java/env/ClusterEnvironment.html" target="_blank" rel="noopener"><code>ClusterEnvironment</code></a>.
+      Ví dụ, cấu hình sau thay đổi <em>timeout</em> để mở một
+      <a href="https://javadoc.io/doc/com.couchbase.client/java-client/3.8.3/com/couchbase/client/java/Bucket.html" target="_blank" rel="noopener"><code>Bucket</code></a>
+      mới và bật hỗ trợ SSL với tham chiếu tới một
+      <a href="../core-features/ssl.html">SSL bundle</a> đã cấu hình:
+    </p>
+
+    <div class="code-block-wrapper">
+      <div class="code-tabs"><button class="code-tab active">Properties</button><button class="code-tab">YAML</button></div>
+      <div class="code-tab-content active"><pre><code>spring.couchbase.env.timeouts.connect=3s
+spring.couchbase.env.ssl.bundle=example</code></pre></div>
+      <div class="code-tab-content"><pre><code>spring:
+  couchbase:
+    env:
+      timeouts:
+        connect: "3s"
+      ssl:
+        bundle: "example"</code></pre></div>
+    </div>
+
+    <p>
+      Kiểm tra các thuộc tính <code>spring.couchbase.env.*</code> để biết thêm chi tiết. Để có thêm quyền kiểm soát, có
+      thể dùng một hoặc nhiều bean
+      <a href="https://docs.spring.io/spring-boot/3.5.14/api/java/org/springframework/boot/autoconfigure/couchbase/ClusterEnvironmentBuilderCustomizer.html" target="_blank" rel="noopener"><code>ClusterEnvironmentBuilderCustomizer</code></a>.
+    </p>
+
+    <h3 id="couchbase.repositories">Spring Data Couchbase Repositories</h3>
+
+    <p>Spring Data bao gồm hỗ trợ repository cho Couchbase.</p>
+
+    <div class="admonition tip">
+      <div class="admonition-title">MẸO</div>
+      <p>
+        Repository và document được tìm thấy thông qua việc scan. Mặc định, các
+        <a href="../using/auto-configuration.html#using.auto-configuration.packages">auto-configuration package</a>
+        sẽ được scan. Bạn có thể tùy biến vị trí tìm kiếm repository và document bằng
+        <a href="https://docs.spring.io/spring-data/couchbase/docs/5.5.x/api/org/springframework/data/couchbase/repository/config/EnableCouchbaseRepositories.html" target="_blank" rel="noopener"><code>@EnableCouchbaseRepositories</code></a>
+        và
+        <a href="https://docs.spring.io/spring-boot/3.5.14/api/java/org/springframework/boot/autoconfigure/domain/EntityScan.html" target="_blank" rel="noopener"><code>@EntityScan</code></a>
+        tương ứng.
+      </p>
+    </div>
+
+    <p>
+      Để biết chi tiết đầy đủ về Spring Data Couchbase, xem
+      <a href="https://docs.spring.io/spring-data/couchbase/reference/5.5" target="_blank" rel="noopener">tài liệu tham khảo</a>.
+    </p>
+
+    <p>
+      Bạn có thể inject một instance
+      <a href="https://docs.spring.io/spring-data/couchbase/docs/5.5.x/api/org/springframework/data/couchbase/core/CouchbaseTemplate.html" target="_blank" rel="noopener"><code>CouchbaseTemplate</code></a>
+      đã được auto-configure như với bất kỳ Spring Bean nào khác, miễn là có sẵn một bean
+      <a href="https://docs.spring.io/spring-data/couchbase/docs/5.5.x/api/org/springframework/data/couchbase/CouchbaseClientFactory.html" target="_blank" rel="noopener"><code>CouchbaseClientFactory</code></a>.
+      Điều này xảy ra khi một
+      <a href="https://javadoc.io/doc/com.couchbase.client/java-client/3.8.3/com/couchbase/client/java/Cluster.html" target="_blank" rel="noopener"><code>Cluster</code></a>
+      có sẵn, như được mô tả ở trên, và một <em>bucket name</em> đã được chỉ định:
+    </p>
+
+    <div class="code-block-wrapper">
+      <div class="code-tabs"><button class="code-tab active">Properties</button><button class="code-tab">YAML</button></div>
+      <div class="code-tab-content active"><pre><code>spring.data.couchbase.bucket-name=my-bucket</code></pre></div>
+      <div class="code-tab-content"><pre><code>spring:
+  data:
+    couchbase:
+      bucket-name: "my-bucket"</code></pre></div>
+    </div>
+
+    <p>
+      Ví dụ sau cho thấy cách inject một bean
+      <a href="https://docs.spring.io/spring-data/couchbase/docs/5.5.x/api/org/springframework/data/couchbase/core/CouchbaseTemplate.html" target="_blank" rel="noopener"><code>CouchbaseTemplate</code></a>:
+    </p>
+
+    <div class="code-block-wrapper">
+      <div class="code-tabs"><button class="code-tab active">Java</button><button class="code-tab">Kotlin</button></div>
+      <div class="code-tab-content active"><pre><code>import org.springframework.data.couchbase.core.CouchbaseTemplate;
+import org.springframework.stereotype.Component;
+
+@Component
+public class MyBean {
+
+	private final CouchbaseTemplate template;
+
+	public MyBean(CouchbaseTemplate template) {
+		this.template = template;
+	}
+
+	// ...
+
+	public String someMethod() {
+		return this.template.getBucketName();
+	}
+
+}</code></pre></div>
+      <div class="code-tab-content"><pre><code>import org.springframework.data.couchbase.core.CouchbaseTemplate
+import org.springframework.stereotype.Component
+
+@Component
+class MyBean(private val template: CouchbaseTemplate) {
+
+	// ...
+
+	fun someMethod(): String {
+		return template.bucketName
+	}
+
+}</code></pre></div>
+    </div>
+
+    <p>
+      Có một vài bean mà bạn có thể định nghĩa trong cấu hình của riêng mình để override những bean được cung cấp bởi
+      auto-configuration:
+    </p>
+
+    <ul>
+      <li>
+        Một
+        <a href="https://docs.spring.io/spring-data/couchbase/docs/5.5.x/api/org/springframework/data/couchbase/core/mapping/CouchbaseMappingContext.html" target="_blank" rel="noopener"><code>CouchbaseMappingContext</code></a>
+        <a href="https://docs.spring.io/spring-framework/docs/6.2.x/javadoc-api/org/springframework/context/annotation/Bean.html" target="_blank" rel="noopener"><code>@Bean</code></a>
+        với tên <code>couchbaseMappingContext</code>.
+      </li>
+      <li>
+        Một
+        <a href="https://docs.spring.io/spring-data/commons/docs/3.5.x/api/org/springframework/data/convert/CustomConversions.html" target="_blank" rel="noopener"><code>CustomConversions</code></a>
+        <a href="https://docs.spring.io/spring-framework/docs/6.2.x/javadoc-api/org/springframework/context/annotation/Bean.html" target="_blank" rel="noopener"><code>@Bean</code></a>
+        với tên <code>couchbaseCustomConversions</code>.
+      </li>
+      <li>
+        Một
+        <a href="https://docs.spring.io/spring-data/couchbase/docs/5.5.x/api/org/springframework/data/couchbase/core/CouchbaseTemplate.html" target="_blank" rel="noopener"><code>CouchbaseTemplate</code></a>
+        <a href="https://docs.spring.io/spring-framework/docs/6.2.x/javadoc-api/org/springframework/context/annotation/Bean.html" target="_blank" rel="noopener"><code>@Bean</code></a>
+        với tên <code>couchbaseTemplate</code>.
+      </li>
+    </ul>
+
+    <p>
+      Để tránh hard-code các tên đó trong cấu hình của bạn, bạn có thể tái sử dụng
+      <a href="https://docs.spring.io/spring-data/couchbase/docs/5.5.x/api/org/springframework/data/couchbase/config/BeanNames.html" target="_blank" rel="noopener"><code>BeanNames</code></a>
+      do Spring Data Couchbase cung cấp. Ví dụ, bạn có thể tùy biến các <em>converter</em> sẽ dùng, như sau:
+    </p>
+
+    <div class="code-block-wrapper">
+      <div class="code-tabs"><button class="code-tab active">Java</button><button class="code-tab">Kotlin</button></div>
+      <div class="code-tab-content active"><pre><code>import org.assertj.core.util.Arrays;
+
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Configuration;
+import org.springframework.data.couchbase.config.BeanNames;
+import org.springframework.data.couchbase.core.convert.CouchbaseCustomConversions;
+
+@Configuration(proxyBeanMethods = false)
+public class MyCouchbaseConfiguration {
+
+	@Bean(BeanNames.COUCHBASE_CUSTOM_CONVERSIONS)
+	public CouchbaseCustomConversions myCustomConversions() {
+		return new CouchbaseCustomConversions(Arrays.asList(new MyConverter()));
+	}
+
+}</code></pre></div>
+      <div class="code-tab-content"><pre><code>import org.assertj.core.util.Arrays
+import org.springframework.context.annotation.Bean
+import org.springframework.context.annotation.Configuration
+import org.springframework.data.couchbase.config.BeanNames
+import org.springframework.data.couchbase.core.convert.CouchbaseCustomConversions
+
+@Configuration(proxyBeanMethods = false)
+class MyCouchbaseConfiguration {
+
+	@Bean(BeanNames.COUCHBASE_CUSTOM_CONVERSIONS)
+	fun myCustomConversions(): CouchbaseCustomConversions {
+		return CouchbaseCustomConversions(Arrays.asList(MyConverter()))
+	}
+
+}</code></pre></div>
+    </div>
+
+    <hr>
+
+    <h2 id="ldap">LDAP</h2>
+
+    <p>
+      <a href="https://en.wikipedia.org/wiki/Lightweight_Directory_Access_Protocol" target="_blank" rel="noopener">LDAP</a>
+      (Lightweight Directory Access Protocol) là một giao thức ứng dụng mở, trung lập với nhà cung cấp, và là chuẩn công
+      nghiệp để truy cập và duy trì các dịch vụ thông tin thư mục phân tán trên một mạng IP. Spring Boot cung cấp
+      auto-configuration cho bất kỳ máy chủ LDAP tuân thủ chuẩn nào cũng như hỗ trợ máy chủ LDAP nhúng <em>in-memory</em>
+      từ <a href="https://ldap.com/unboundid-ldap-sdk-for-java/" target="_blank" rel="noopener">UnboundID</a>.
+    </p>
+
+    <p>
+      Các lớp trừu tượng LDAP được cung cấp bởi
+      <a href="https://github.com/spring-projects/spring-data-ldap" target="_blank" rel="noopener">Spring Data LDAP</a>.
+      Có một starter <code>spring-boot-starter-data-ldap</code> giúp gom các dependency một cách thuận tiện.
+    </p>
+
+    <h3 id="ldap.connecting-to-ldap">Connecting to an LDAP Server (Kết nối tới một LDAP Server)</h3>
+
+    <p>
+      Để kết nối tới một LDAP server, hãy chắc chắn bạn khai báo một dependency tới starter
+      <code>spring-boot-starter-data-ldap</code> hoặc <code>spring-ldap-core</code> và sau đó khai báo các URL của server
+      của bạn trong <code>application.properties</code>, như trong ví dụ sau:
+    </p>
+
+    <div class="code-block-wrapper">
+      <div class="code-tabs"><button class="code-tab active">Properties</button><button class="code-tab">YAML</button></div>
+      <div class="code-tab-content active"><pre><code>spring.ldap.urls=ldap://myserver:1235
+spring.ldap.username=admin
+spring.ldap.password=secret</code></pre></div>
+      <div class="code-tab-content"><pre><code>spring:
+  ldap:
+    urls: "ldap://myserver:1235"
+    username: "admin"
+    password: "secret"</code></pre></div>
+    </div>
+
+    <p>
+      Nếu bạn cần tùy biến các thiết lập kết nối, bạn có thể dùng các thuộc tính <code>spring.ldap.base</code> và
+      <code>spring.ldap.base-environment</code>.
+    </p>
+
+    <p>
+      Một
+      <a href="https://docs.spring.io/spring-ldap/docs/3.3.x/api/org/springframework/ldap/core/support/LdapContextSource.html" target="_blank" rel="noopener"><code>LdapContextSource</code></a>
+      sẽ được auto-configure dựa trên các thiết lập này. Nếu một bean
+      <a href="https://docs.spring.io/spring-ldap/docs/3.3.x/api/org/springframework/ldap/core/support/DirContextAuthenticationStrategy.html" target="_blank" rel="noopener"><code>DirContextAuthenticationStrategy</code></a>
+      có sẵn, nó sẽ được liên kết với
+      <a href="https://docs.spring.io/spring-ldap/docs/3.3.x/api/org/springframework/ldap/core/support/LdapContextSource.html" target="_blank" rel="noopener"><code>LdapContextSource</code></a>
+      đã được auto-configure. Nếu bạn cần tùy biến nó, ví dụ để dùng một
+      <a href="https://docs.spring.io/spring-ldap/docs/3.3.x/api/org/springframework/ldap/pool2/factory/PooledContextSource.html" target="_blank" rel="noopener"><code>PooledContextSource</code></a>,
+      bạn vẫn có thể inject
+      <a href="https://docs.spring.io/spring-ldap/docs/3.3.x/api/org/springframework/ldap/core/support/LdapContextSource.html" target="_blank" rel="noopener"><code>LdapContextSource</code></a>
+      đã được auto-configure. Hãy chắc chắn đánh dấu
+      <a href="https://docs.spring.io/spring-ldap/docs/3.3.x/api/org/springframework/ldap/core/ContextSource.html" target="_blank" rel="noopener"><code>ContextSource</code></a>
+      tùy biến của bạn là
+      <a href="https://docs.spring.io/spring-framework/docs/6.2.x/javadoc-api/org/springframework/context/annotation/Primary.html" target="_blank" rel="noopener"><code>@Primary</code></a>
+      để
+      <a href="https://docs.spring.io/spring-ldap/docs/3.3.x/api/org/springframework/ldap/core/LdapTemplate.html" target="_blank" rel="noopener"><code>LdapTemplate</code></a>
+      đã được auto-configure sẽ dùng nó.
+    </p>
+
+    <h3 id="ldap.repositories">Spring Data LDAP Repositories</h3>
+
+    <p>Spring Data bao gồm hỗ trợ repository cho LDAP.</p>
+
+    <div class="admonition tip">
+      <div class="admonition-title">MẸO</div>
+      <p>
+        Repository và document được tìm thấy thông qua việc scan. Mặc định, các
+        <a href="../using/auto-configuration.html#using.auto-configuration.packages">auto-configuration package</a>
+        sẽ được scan. Bạn có thể tùy biến vị trí tìm kiếm repository và document bằng
+        <a href="https://docs.spring.io/spring-data/ldap/docs/3.5.x/api/org/springframework/data/ldap/repository/config/EnableLdapRepositories.html" target="_blank" rel="noopener"><code>@EnableLdapRepositories</code></a>
+        và
+        <a href="https://docs.spring.io/spring-boot/3.5.14/api/java/org/springframework/boot/autoconfigure/domain/EntityScan.html" target="_blank" rel="noopener"><code>@EntityScan</code></a>
+        tương ứng.
+      </p>
+    </div>
+
+    <p>
+      Để biết chi tiết đầy đủ về Spring Data LDAP, xem
+      <a href="https://docs.spring.io/spring-data/ldap/reference/3.5" target="_blank" rel="noopener">tài liệu tham khảo</a>.
+    </p>
+
+    <p>
+      Bạn cũng có thể inject một instance
+      <a href="https://docs.spring.io/spring-ldap/docs/3.3.x/api/org/springframework/ldap/core/LdapTemplate.html" target="_blank" rel="noopener"><code>LdapTemplate</code></a>
+      đã được auto-configure như với bất kỳ Spring Bean nào khác, như trong ví dụ sau:
+    </p>
+
+    <div class="code-block-wrapper">
+      <div class="code-tabs"><button class="code-tab active">Java</button><button class="code-tab">Kotlin</button></div>
+      <div class="code-tab-content active"><pre><code>import java.util.List;
+
+import org.springframework.ldap.core.LdapTemplate;
+import org.springframework.stereotype.Component;
+
+@Component
+public class MyBean {
+
+	private final LdapTemplate template;
+
+	public MyBean(LdapTemplate template) {
+		this.template = template;
+	}
+
+	// ...
+
+	public List&lt;User&gt; someMethod() {
+		return this.template.findAll(User.class);
+	}
+
+}</code></pre></div>
+      <div class="code-tab-content"><pre><code>import org.springframework.ldap.core.LdapTemplate
+import org.springframework.stereotype.Component
+
+@Component
+class MyBean(private val template: LdapTemplate) {
+
+	// ...
+
+	fun someMethod(): List&lt;User&gt; {
+		return template.findAll(User::class.java)
+	}
+
+}</code></pre></div>
+    </div>
+
+    <h3 id="ldap.embedded">Embedded In-memory LDAP Server (LDAP Server nhúng trong bộ nhớ)</h3>
+
+    <p>
+      Cho mục đích testing, Spring Boot hỗ trợ auto-configuration một LDAP server <em>in-memory</em> từ
+      <a href="https://ldap.com/unboundid-ldap-sdk-for-java/" target="_blank" rel="noopener">UnboundID</a>. Để cấu hình
+      server, hãy thêm dependency tới <code>com.unboundid:unboundid-ldapsdk</code> và khai báo thuộc tính
+      <code>spring.ldap.embedded.base-dn</code>, như sau:
+    </p>
+
+    <div class="code-block-wrapper">
+      <div class="code-tabs"><button class="code-tab active">Properties</button><button class="code-tab">YAML</button></div>
+      <div class="code-tab-content active"><pre><code>spring.ldap.embedded.base-dn=dc=spring,dc=io</code></pre></div>
+      <div class="code-tab-content"><pre><code>spring:
+  ldap:
+    embedded:
+      base-dn: "dc=spring,dc=io"</code></pre></div>
+    </div>
+
+    <div class="admonition note">
+      <div class="admonition-title">LƯU Ý</div>
+      <p>
+        Có thể định nghĩa nhiều giá trị <code>base-dn</code>, tuy nhiên do <em>distinguished name</em> thường chứa dấu
+        phẩy, chúng phải được định nghĩa bằng cách viết đúng cú pháp.
+      </p>
+      <p>
+        Trong file YAML, bạn có thể dùng cú pháp danh sách của YAML. Trong file properties, bạn phải bao gồm chỉ số
+        (index) như là một phần của tên thuộc tính:
+      </p>
+      <div class="code-block-wrapper">
+        <div class="code-tabs"><button class="code-tab active">Properties</button><button class="code-tab">YAML</button></div>
+        <div class="code-tab-content active"><pre><code>spring.ldap.embedded.base-dn[0]=dc=spring,dc=io
+spring.ldap.embedded.base-dn[1]=dc=vmware,dc=com</code></pre></div>
+        <div class="code-tab-content"><pre><code>spring:
+  ldap:
+    embedded:
+      base-dn:
+      - "dc=spring,dc=io"
+      - "dc=vmware,dc=com"</code></pre></div>
+      </div>
+    </div>
+
+    <p>
+      Mặc định, server sẽ khởi động trên một port ngẫu nhiên và kích hoạt hỗ trợ LDAP thông thường. Không cần phải chỉ
+      định thuộc tính <code>spring.ldap.urls</code>.
+    </p>
+
+    <p>
+      Nếu có một file <code>schema.ldif</code> trên classpath của bạn, nó sẽ được dùng để khởi tạo server. Nếu bạn muốn
+      tải script khởi tạo từ một <em>resource</em> khác, bạn cũng có thể dùng thuộc tính
+      <code>spring.ldap.embedded.ldif</code>.
+    </p>
+
+    <p>
+      Mặc định, một <em>schema</em> tiêu chuẩn được dùng để xác thực các file <code>LDIF</code>. Bạn có thể tắt hoàn
+      toàn việc xác thực bằng cách đặt thuộc tính <code>spring.ldap.embedded.validation.enabled</code>. Nếu bạn có các
+      <em>custom attribute</em>, bạn có thể dùng <code>spring.ldap.embedded.validation.schema</code> để định nghĩa các
+      kiểu thuộc tính tùy biến hoặc các <em>object class</em> tùy biến.
+    </p>
+
+    <nav id="page-nav" class="page-nav" aria-label="Điều hướng trang"></nav>
+  </main>
+</div>
+
+<footer id="site-footer" class="site-footer"></footer>
+
+</body>
+</html>

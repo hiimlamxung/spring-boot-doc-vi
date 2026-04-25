@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Spring HATEOAS - Spring Boot 3.5.14 (Tiếng Việt)</title>
+<meta name="description" content="Bản dịch tiếng Việt của tài liệu Spring Boot 3.5.14 - Spring HATEOAS">
+<link rel="stylesheet" href="../../styles.css">
+<script src="../../nav.js" defer></script>
+<script src="../../app.js" defer></script>
+</head>
+<body data-page="reference/web/spring-hateoas.html">
+
+<header id="site-header" class="site-header"></header>
+
+<div class="layout">
+  <aside id="sidebar" class="sidebar" aria-label="Mục lục"></aside>
+
+  <main class="main">
+    <h1>Spring HATEOAS</h1>
+
+    <p>
+      Nếu bạn phát triển một RESTful API có sử dụng <em>hypermedia</em>, Spring Boot cung cấp
+      <em>auto-configuration</em> cho Spring HATEOAS hoạt động tốt với hầu hết các ứng dụng.
+      Auto-configuration thay thế nhu cầu sử dụng <code>@EnableHypermediaSupport</code> và
+      đăng ký một số bean để giúp việc xây dựng các ứng dụng dựa trên hypermedia trở nên dễ dàng,
+      bao gồm một <code>LinkDiscoverers</code> (dành cho hỗ trợ phía client) và một
+      <code>ObjectMapper</code> được cấu hình để <em>marshal</em> (chuyển đổi) response một cách
+      chính xác sang dạng biểu diễn (representation) mong muốn. <code>ObjectMapper</code> được
+      tùy biến bằng cách thiết lập các thuộc tính <code>spring.jackson.*</code>, hoặc nếu tồn tại
+      một bean <code>Jackson2ObjectMapperBuilder</code> thì sẽ dùng bean đó.
+    </p>
+
+    <p>
+      Bạn có thể kiểm soát cấu hình của Spring HATEOAS bằng cách sử dụng
+      <code>@EnableHypermediaSupport</code>. Lưu ý rằng làm như vậy sẽ vô hiệu hóa phần
+      tùy biến <code>ObjectMapper</code> đã mô tả ở trên.
+    </p>
+
+    <p>
+      <code>spring-boot-starter-hateoas</code> là dành riêng cho Spring MVC và không nên kết hợp
+      với Spring WebFlux. Để sử dụng Spring HATEOAS với Spring WebFlux, bạn có thể thêm phụ thuộc
+      trực tiếp vào <code>org.springframework.hateoas:spring-hateoas</code> cùng với
+      <code>spring-boot-starter-webflux</code>.
+    </p>
+
+    <p>
+      Theo mặc định, các request chấp nhận (<code>Accept</code>) <code>application/json</code>
+      sẽ nhận được response <code>application/hal+json</code>. Để tắt hành vi này, hãy đặt
+      <code>spring.hateoas.use-hal-as-default-json-media-type</code> thành <code>false</code>
+      và định nghĩa một <code>HypermediaMappingInformation</code> hoặc
+      <code>HalConfiguration</code> để cấu hình Spring HATEOAS phù hợp với nhu cầu của ứng dụng
+      và các client của nó.
+    </p>
+
+    <nav id="page-nav" class="page-nav" aria-label="Điều hướng trang"></nav>
+  </main>
+</div>
+
+<footer id="site-footer" class="site-footer"></footer>
+
+</body>
+</html>

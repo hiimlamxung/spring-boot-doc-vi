@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Audit Events (auditevents) - Actuator REST APIs - Spring Boot 3.5.14 (Tiếng Việt)</title>
+<meta name="description" content="Bản dịch tiếng Việt của tài liệu Spring Boot 3.5.14 - Actuator endpoint: Audit Events">
+<link rel="stylesheet" href="../styles.css">
+<script src="../nav.js" defer></script>
+<script src="../app.js" defer></script>
+</head>
+<body data-page="rest-api/auditevents.html">
+
+<header id="site-header" class="site-header"></header>
+
+<div class="layout">
+  <aside id="sidebar" class="sidebar" aria-label="Mục lục"></aside>
+
+  <main class="main">
+    <h1>Audit Events (auditevents)</h1>
+
+    <p>
+      Endpoint <code>auditevents</code> cung cấp thông tin về các audit event (sự kiện kiểm toán) của ứng dụng.
+    </p>
+
+    <section id="retrieving-audit-events">
+      <h2>Truy xuất Audit Events</h2>
+      <p>
+        Để truy xuất các audit event, hãy thực hiện một request <code>GET</code> tới <code>/actuator/auditevents</code>,
+        như được minh họa trong ví dụ curl bên dưới:
+      </p>
+
+      <pre><code>$ curl 'http://localhost:8080/actuator/auditevents?principal=alice&amp;after=2017-11-07T09%3A37Z&amp;type=logout' -i -X GET
+</code></pre>
+
+      <p>
+        Ví dụ trên truy xuất các sự kiện <code>logout</code> đối với principal (chủ thể) <code>alice</code>
+        đã xảy ra sau 09:37 ngày 7 tháng 11 năm 2017 theo múi giờ UTC. Ví dụ tạo ra một response (phản hồi) tương tự như sau:
+      </p>
+
+      <pre><code>HTTP/1.1 200 OK
+Content-Type: application/vnd.spring-boot.actuator.v3+json
+Content-Length: 117
+
+{
+  "events" : [ {
+    "timestamp" : "2017-11-07T09:38:13Z",
+    "principal" : "alice",
+    "type" : "logout"
+  } ]
+}
+</code></pre>
+
+      <section id="query-parameters">
+        <h3>Query Parameters (Tham số truy vấn)</h3>
+        <p>
+          Endpoint này hỗ trợ các query parameter (tham số truy vấn) sau, dùng để giới hạn các sự kiện được trả về:
+        </p>
+
+        <table>
+          <thead>
+            <tr>
+              <th>Parameter</th>
+              <th>Mô tả</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><code>after</code></td>
+              <td>Giới hạn các sự kiện ở những sự kiện đã xảy ra sau thời điểm đã cho. Tùy chọn (Optional).</td>
+            </tr>
+            <tr>
+              <td><code>principal</code></td>
+              <td>Giới hạn các sự kiện ở những sự kiện có principal (chủ thể) đã cho. Tùy chọn (Optional).</td>
+            </tr>
+            <tr>
+              <td><code>type</code></td>
+              <td>Giới hạn các sự kiện ở những sự kiện có type (kiểu) đã cho. Tùy chọn (Optional).</td>
+            </tr>
+          </tbody>
+        </table>
+      </section>
+
+      <section id="response-structure">
+        <h3>Response Structure (Cấu trúc phản hồi)</h3>
+        <p>
+          Response (phản hồi) chứa thông tin chi tiết về các audit event của ứng dụng. Bảng sau đây mô tả cấu trúc của response:
+        </p>
+
+        <table>
+          <thead>
+            <tr>
+              <th>Path</th>
+              <th>Type</th>
+              <th>Mô tả</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><code>events</code></td>
+              <td><code>Array</code></td>
+              <td>Một mảng các audit event.</td>
+            </tr>
+            <tr>
+              <td><code>events.[].timestamp</code></td>
+              <td><code>String</code></td>
+              <td>Timestamp (mốc thời gian) khi sự kiện xảy ra.</td>
+            </tr>
+            <tr>
+              <td><code>events.[].principal</code></td>
+              <td><code>String</code></td>
+              <td>Principal (chủ thể) đã kích hoạt sự kiện.</td>
+            </tr>
+            <tr>
+              <td><code>events.[].type</code></td>
+              <td><code>String</code></td>
+              <td>Type (kiểu) của sự kiện.</td>
+            </tr>
+          </tbody>
+        </table>
+      </section>
+    </section>
+
+    <nav id="page-nav" class="page-nav" aria-label="Điều hướng trang"></nav>
+  </main>
+</div>
+
+<footer id="site-footer" class="site-footer"></footer>
+
+</body>
+</html>

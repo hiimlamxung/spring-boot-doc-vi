@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Class Data Sharing - Spring Boot 3.5.14 (Tiếng Việt)</title>
+<meta name="description" content="Bản dịch tiếng Việt của tài liệu Spring Boot 3.5.14 - How-to: Class Data Sharing">
+<link rel="stylesheet" href="../styles.css">
+<script src="../nav.js" defer></script>
+<script src="../app.js" defer></script>
+</head>
+<body data-page="how-to-guides/class-data-sharing.html">
+
+<header id="site-header" class="site-header"></header>
+
+<div class="layout">
+  <aside id="sidebar" class="sidebar" aria-label="Mục lục"></aside>
+
+  <main class="main">
+    <h1>Class Data Sharing</h1>
+
+    <p>Hướng dẫn này trình bày cách sử dụng <strong>Class Data Sharing (CDS)</strong> và <strong>AOT Cache</strong> với các ứng dụng Spring Boot. Để biết thông tin nền tảng, vui lòng xem <a href="https://docs.spring.io/spring-boot/3.5/reference/packaging/class-data-sharing.html">tài liệu tham khảo về Class Data Sharing</a>.</p>
+
+    <section id="cds-buildpacks">
+      <h2>Đóng gói ứng dụng sử dụng CDS và Buildpacks</h2>
+
+      <p>Spring Boot tích hợp với <a href="https://docs.spring.io/spring-boot/3.5/reference/packaging/container-images/cloud-native-buildpacks.html">Cloud Native Buildpacks</a>, <a href="https://paketo.io/docs/reference/java-reference">Paketo Java buildpack</a>, và <a href="https://paketo.io/docs/reference/java-reference/#spring-boot-applications">phần hỗ trợ Spring Boot</a> để tạo ra các Docker image với ứng dụng đã được tối ưu bằng CDS.</p>
+
+      <h3>Bật tối ưu hóa CDS</h3>
+
+      <p>Đặt biến môi trường buildpack <code>BP_JVM_CDS_ENABLED</code> thành <code>true</code> khi build image, như được tài liệu hóa trong:</p>
+      <ul>
+        <li><a href="https://docs.spring.io/spring-boot/3.5/maven-plugin/build-image.html#build-image.examples.builder-configuration">Tài liệu build-image của Maven plugin</a></li>
+        <li><a href="https://docs.spring.io/spring-boot/3.5/gradle-plugin/packaging-oci-image.html#build-image.examples.builder-configuration">Tài liệu build-image của Gradle plugin</a></li>
+      </ul>
+
+      <h3>Quá trình này thực hiện những gì</h3>
+      <ul>
+        <li>Thực hiện một lần chạy huấn luyện (training run) của ứng dụng</li>
+        <li>Lưu CDS archive vào trong image</li>
+        <li>Sử dụng CDS archive khi khởi chạy ứng dụng</li>
+      </ul>
+
+      <h3>Cấu hình bổ sung</h3>
+
+      <p><a href="https://github.com/paketo-buildpacks/spring-boot?tab=readme-ov-file#configuration">Tài liệu Paketo Buildpack for Spring Boot</a> cung cấp thêm các biến môi trường có thể cấu hình, ví dụ:</p>
+      <ul>
+        <li><code>CDS_TRAINING_JAVA_TOOL_OPTIONS</code> - Cho phép ghi đè giá trị mặc định của <code>JAVA_TOOL_OPTIONS</code> riêng cho lần chạy huấn luyện CDS</li>
+      </ul>
+    </section>
+
+    <section id="aot-cache-buildpacks">
+      <h2>Đóng gói ứng dụng sử dụng AOT Cache và Buildpacks</h2>
+
+      <p>Spring Boot hỗ trợ tạo Docker image được tối ưu bằng AOT Cache thông qua Cloud Native Buildpacks và Paketo.</p>
+
+      <h3>Yêu cầu</h3>
+      <ul>
+        <li>Java 25 trở lên</li>
+      </ul>
+
+      <h3>Bật AOT Cache</h3>
+
+      <p>Đặt biến môi trường buildpack <code>BP_JVM_AOTCACHE_ENABLED</code> thành <code>true</code> khi build image, như được tài liệu hóa trong:</p>
+      <ul>
+        <li><a href="https://docs.spring.io/spring-boot/3.5/maven-plugin/build-image.html#build-image.examples.builder-configuration">Tài liệu build-image của Maven plugin</a></li>
+        <li><a href="https://docs.spring.io/spring-boot/3.5/gradle-plugin/packaging-oci-image.html#build-image.examples.builder-configuration">Tài liệu build-image của Gradle plugin</a></li>
+      </ul>
+
+      <h3>Quá trình này thực hiện những gì</h3>
+      <ul>
+        <li>Thực hiện một lần chạy huấn luyện (training run) của ứng dụng</li>
+        <li>Lưu AOT Cache vào trong image</li>
+        <li>Sử dụng cache khi khởi chạy ứng dụng</li>
+      </ul>
+
+      <h3>Cấu hình bổ sung</h3>
+
+      <p><a href="https://github.com/paketo-buildpacks/spring-boot?tab=readme-ov-file#configuration">Tài liệu Paketo Buildpack for Spring Boot</a> cung cấp thêm các biến môi trường có thể cấu hình, ví dụ:</p>
+      <ul>
+        <li><code>TRAINING_RUN_JAVA_TOOL_OPTIONS</code> - Cho phép ghi đè giá trị mặc định của <code>JAVA_TOOL_OPTIONS</code> riêng cho lần chạy huấn luyện AOT Cache</li>
+      </ul>
+    </section>
+
+    <section id="cds-dockerfiles">
+      <h2>Đóng gói ứng dụng sử dụng CDS và Dockerfiles</h2>
+
+      <p>Nếu bạn không muốn sử dụng Cloud Native Buildpacks, CDS cũng có thể được dùng cùng với một <code>Dockerfile</code>. Để biết hướng dẫn chi tiết, vui lòng xem <a href="https://docs.spring.io/spring-boot/3.5/reference/packaging/container-images/dockerfiles.html#packaging.container-images.dockerfiles.cds">tài liệu tham khảo về Dockerfiles</a>.</p>
+    </section>
+
+    <section id="aot-cache-dockerfiles">
+      <h2>Đóng gói ứng dụng sử dụng AOT Cache và Dockerfiles</h2>
+
+      <p>Tương tự, AOT Cache cũng có thể được sử dụng với một <code>Dockerfile</code> thay cho Cloud Native Buildpacks. Để biết hướng dẫn chi tiết, vui lòng xem <a href="https://docs.spring.io/spring-boot/3.5/reference/packaging/container-images/dockerfiles.html#packaging.container-images.dockerfiles.aot-cache">tài liệu tham khảo về Dockerfiles</a>.</p>
+    </section>
+
+    <section id="prevent-remote-services">
+      <h2>Ngăn chặn tương tác với các dịch vụ từ xa trong quá trình Training Run</h2>
+
+      <p>Trong quá trình chạy huấn luyện (training run), cấu hình của ứng dụng Spring Boot có thể cần được tùy chỉnh để ngăn các kết nối tới các dịch vụ từ xa có thể xảy ra trước khi vòng đời (lifecycle) Spring bắt đầu. Vấn đề này thường gặp với các tương tác cơ sở dữ liệu.</p>
+
+      <h3>Giải pháp</h3>
+
+      <p>Áp dụng cấu hình để ngăn các tương tác đó, có thể áp dụng toàn cục hoặc chỉ riêng cho lần chạy huấn luyện. Vui lòng tham khảo <a href="https://github.com/spring-projects/spring-lifecycle-smoke-tests/blob/main/README.adoc#training-run-configuration">tài liệu spring-lifecycle-smoke-tests</a> để biết chi tiết triển khai.</p>
+    </section>
+
+    <nav id="page-nav" class="page-nav" aria-label="Điều hướng trang"></nav>
+  </main>
+</div>
+
+<footer id="site-footer" class="site-footer"></footer>
+
+</body>
+</html>

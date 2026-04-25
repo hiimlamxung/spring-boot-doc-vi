@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Managing Dependencies - Gradle Plugin - Spring Boot 3.5.14 (Tiếng Việt)</title>
+<meta name="description" content="Bản dịch tiếng Việt của tài liệu Spring Boot 3.5.14 - Gradle Plugin: Managing Dependencies">
+<link rel="stylesheet" href="../../styles.css">
+<script src="../../nav.js" defer></script>
+<script src="../../app.js" defer></script>
+</head>
+<body data-page="build-tool-plugins/gradle-plugin/managing-dependencies.html">
+
+<header id="site-header" class="site-header"></header>
+
+<div class="layout">
+  <aside id="sidebar" class="sidebar" aria-label="Mục lục"></aside>
+
+  <main class="main">
+    <h1>Managing Dependencies</h1>
+
+    <p>Spring Boot's Gradle plugin cung cấp hai cách tiếp cận để quản lý dependencies (các thư viện phụ thuộc) trong project của bạn:</p>
+
+    <ol>
+      <li><strong>Dependency Management Plugin</strong> (<code>io.spring.dependency-management</code>) — cho phép tùy biến dựa trên các property.</li>
+      <li><strong>Hỗ trợ BOM gốc của Gradle</strong> (Gradle's native BOM support) — thường cho thời gian build nhanh hơn.</li>
+    </ol>
+
+    <p>Trang này mô tả chi tiết cả hai cách để bạn có thể chọn cách phù hợp nhất với project của mình.</p>
+
+    <hr>
+
+    <h2 id="managing-dependencies-with-the-dependency-management-plugin">Quản lý Dependencies với Dependency Management Plugin</h2>
+
+    <p>Khi bạn áp dụng (apply) plugin <a href="https://github.com/spring-gradle-plugins/dependency-management-plugin"><code>io.spring.dependency-management</code></a>, Spring Boot's plugin sẽ tự động import bom <code>spring-boot-dependencies</code>. Điều này cung cấp trải nghiệm tương tự như đối với người dùng Maven, giúp bạn khai báo dependencies mà không cần chỉ định version.</p>
+
+    <h3 id="basic-usage">Cách sử dụng cơ bản</h3>
+
+    <p>Bạn có thể khai báo dependencies mà không cần ghi rõ số version. Version sẽ được lấy tự động từ bom đã được import.</p>
+
+    <p><strong>Groovy DSL:</strong></p>
+<pre><code class="language-groovy">dependencies {
+    implementation('org.springframework.boot:spring-boot-starter-web')
+    implementation('org.springframework.boot:spring-boot-starter-data-jpa')
+}
+</code></pre>
+
+    <p><strong>Kotlin DSL:</strong></p>
+<pre><code class="language-kotlin">dependencies {
+    implementation("org.springframework.boot:spring-boot-starter-web")
+    implementation("org.springframework.boot:spring-boot-starter-data-jpa")
+}
+</code></pre>
+
+    <h3 id="customizing-managed-versions">Tùy biến managed versions</h3>
+
+    <p>Bom <code>spring-boot-dependencies</code> sử dụng các property để điều khiển version của các dependency. Để tùy biến một managed version, bạn chỉ cần đặt giá trị cho property tương ứng.</p>
+
+    <p><strong>Ví dụ: Tùy biến version của SLF4J</strong></p>
+
+    <p><strong>Groovy DSL:</strong></p>
+<pre><code class="language-groovy">ext['slf4j.version'] = '1.7.20'
+</code></pre>
+
+    <p><strong>Kotlin DSL:</strong></p>
+<pre><code class="language-kotlin">extra["slf4j.version"] = "1.7.20"
+</code></pre>
+
+    <div class="admonition warn">
+      <p><strong>Cảnh báo:</strong> Mỗi bản phát hành (release) của Spring Boot đều được thiết kế và kiểm thử (test) dựa trên một tập cụ thể các third-party dependencies. Việc ghi đè (override) các version có thể gây ra vấn đề tương thích (compatibility) và nên được thực hiện một cách cẩn trọng.</p>
+    </div>
+
+    <p>Xem <a href="../appendix/dependency-versions/properties.html">Dependency Versions Properties</a> để biết danh sách đầy đủ các property có sẵn.</p>
+
+    <h3 id="using-spring-boots-dependency-management-in-isolation">Sử dụng Dependency Management của Spring Boot một cách độc lập</h3>
+
+    <p>Dependency management của Spring Boot có thể được sử dụng trong một project mà không cần áp dụng (apply) Spring Boot's plugin cho project đó. Hằng số <code>SpringBootPlugin.BOM_COORDINATES</code> có thể được dùng cho mục đích này — nó cung cấp tọa độ (coordinates) của bom mà không cần phụ thuộc vào một version cụ thể.</p>
+
+    <p><strong>Bước 1: Cấu hình Spring Boot plugin (không apply)</strong></p>
+
+    <p>Để tạo tham chiếu đến <code>SpringBootPlugin.BOM_COORDINATES</code> mà không apply Spring Boot's plugin, plugin phải được thêm vào <code>classpath</code> của <code>buildscript</code>. Cách dễ nhất để làm điều này là sử dụng <code>plugins</code> block, kết hợp với <code>apply false</code>, như trong ví dụ sau:</p>
+
+    <p><strong>Groovy DSL:</strong></p>
+<pre><code class="language-groovy">plugins {
+    id 'org.springframework.boot' version '3.5.14' apply false
+}
+</code></pre>
+
+    <p><strong>Kotlin DSL:</strong></p>
+<pre><code class="language-kotlin">plugins {
+    id("org.springframework.boot") version "3.5.14" apply false
+}
+</code></pre>
+
+    <p><strong>Bước 2: Apply dependency management plugin và import bom của Spring Boot</strong></p>
+
+    <p>Sau khi đã cấu hình Spring Boot plugin, bạn có thể apply dependency management plugin và sử dụng nó để import <code>spring-boot-dependencies</code> bom:</p>
+
+    <p><strong>Groovy DSL:</strong></p>
+<pre><code class="language-groovy">apply plugin: 'io.spring.dependency-management'
+
+dependencyManagement {
+    imports {
+        mavenBom org.springframework.boot.gradle.plugin.SpringBootPlugin.BOM_COORDINATES
+    }
+}
+</code></pre>
+
+    <p><strong>Kotlin DSL:</strong></p>
+<pre><code class="language-kotlin">apply(plugin = "io.spring.dependency-management")
+
+the&lt;DependencyManagementExtension&gt;().apply {
+    imports {
+        mavenBom(org.springframework.boot.gradle.plugin.SpringBootPlugin.BOM_COORDINATES)
+    }
+}
+</code></pre>
+
+    <p>Đoạn code Kotlin ở trên hơi rườm rà do cách <a href="https://docs.gradle.org/current/userguide/plugins.html#sec:plugins_block">plugins DSL</a> hoạt động. Có thể tránh được sự rườm rà này bằng cách apply dependency management plugin trong <code>plugins</code> block thay vì sử dụng <code>apply</code>:</p>
+
+<pre><code class="language-kotlin">plugins {
+    java
+    id("org.springframework.boot") version "3.5.14" apply false
+    id("io.spring.dependency-management") version "1.1.7"
+}
+
+dependencyManagement {
+    imports {
+        mavenBom(org.springframework.boot.gradle.plugin.SpringBootPlugin.BOM_COORDINATES)
+    }
+}
+</code></pre>
+
+    <p>Nhược điểm của cách này là yêu cầu bạn phải biết và chỉ định version của dependency management plugin.</p>
+
+    <h3 id="learning-more-about-dependency-management">Tìm hiểu thêm về Dependency Management</h3>
+
+    <p>Để biết thêm chi tiết về các tính năng của dependency management plugin, vui lòng tham khảo <a href="https://docs.spring.io/dependency-management-plugin/docs/1.1.7/reference/html">tài liệu của plugin</a>.</p>
+
+    <hr>
+
+    <h2 id="managing-dependencies-with-gradles-bom-support">Quản lý Dependencies với hỗ trợ BOM của Gradle</h2>
+
+    <p>Gradle cho phép một bom được dùng để quản lý version của project bằng cách khai báo nó như một <code>platform</code> hoặc <code>enforcedPlatform</code> dependency. Một <code>platform</code> dependency coi các version trong bom là các đề xuất (recommendations) và các version constraint khác cũng như các dependency được khai báo trực tiếp có thể ghi đè chúng. Một <code>enforcedPlatform</code> dependency coi các version trong bom là các yêu cầu (requirements) và chúng sẽ ghi đè bất kỳ version nào khác được tìm thấy trong dependency graph.</p>
+
+    <h3 id="basic-usage-bom">Cách sử dụng cơ bản</h3>
+
+    <p>Hằng số <code>SpringBootPlugin.BOM_COORDINATES</code> có thể được sử dụng để khai báo dependency mà không cần biết group ID, artifact ID, hoặc version của nó, như trong ví dụ sau:</p>
+
+    <p><strong>Groovy DSL:</strong></p>
+<pre><code class="language-groovy">dependencies {
+    implementation platform(org.springframework.boot.gradle.plugin.SpringBootPlugin.BOM_COORDINATES)
+}
+</code></pre>
+
+    <p><strong>Kotlin DSL:</strong></p>
+<pre><code class="language-kotlin">dependencies {
+    implementation(platform(org.springframework.boot.gradle.plugin.SpringBootPlugin.BOM_COORDINATES))
+}
+</code></pre>
+
+    <div class="admonition note">
+      <p><strong>Lưu ý:</strong> Việc khai báo <code>platform</code> hoặc <code>enforced platform</code> sẽ chỉ áp dụng các version constraint trong configuration nơi nó được khai báo hoặc trong configuration kế thừa từ configuration đó. Do vậy, có thể bạn cần phải khai báo cùng một dependency ở nhiều configuration khác nhau.</p>
+    </div>
+
+    <h3 id="customizing-managed-versions-bom">Tùy biến managed versions</h3>
+
+    <p>Khi sử dụng hỗ trợ BOM của Gradle, bạn không thể sử dụng các property của <code>spring-boot-dependencies</code> để điều khiển các version mà nó quản lý. Thay vào đó, bạn phải sử dụng một trong các cơ chế (mechanism) mà Gradle cung cấp. Một cơ chế như vậy là một <a href="https://docs.gradle.org/current/userguide/resolution_rules.html#sec:dependency_resolve_rules">resolution strategy</a>. Các version của SLF4J được điều khiển thông qua property <code>slf4j.version</code> trong <code>spring-boot-dependencies</code>. Có thể đạt được kết quả tương tự khi sử dụng hỗ trợ BOM của Gradle, như trong ví dụ sau:</p>
+
+    <p><strong>Groovy DSL:</strong></p>
+<pre><code class="language-groovy">configurations.all {
+    resolutionStrategy.eachDependency { DependencyResolveDetails details -&gt;
+        if (details.requested.group == 'org.slf4j') {
+            details.useVersion '1.7.20'
+        }
+    }
+}
+</code></pre>
+
+    <p><strong>Kotlin DSL:</strong></p>
+<pre><code class="language-kotlin">configurations.all {
+    resolutionStrategy.eachDependency {
+        if (requested.group == "org.slf4j") {
+            useVersion("1.7.20")
+        }
+    }
+}
+</code></pre>
+
+    <div class="admonition warn">
+      <p><strong>Cảnh báo:</strong> Mỗi bản phát hành (release) của Spring Boot đều được thiết kế và kiểm thử (test) dựa trên một tập cụ thể các third-party dependencies. Việc ghi đè (override) các version có thể gây ra vấn đề tương thích (compatibility) và nên được thực hiện một cách cẩn trọng.</p>
+    </div>
+
+    <nav id="page-nav" class="page-nav" aria-label="Điều hướng trang"></nav>
+  </main>
+</div>
+
+<footer id="site-footer" class="site-footer"></footer>
+
+</body>
+</html>

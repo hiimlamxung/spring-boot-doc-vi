@@ -1,0 +1,227 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Scheduled Tasks (scheduledtasks) - Actuator REST APIs - Spring Boot 3.5.14 (Tiếng Việt)</title>
+<meta name="description" content="Bản dịch tiếng Việt của tài liệu Spring Boot 3.5.14 - Actuator endpoint: Scheduled Tasks">
+<link rel="stylesheet" href="../styles.css">
+<script src="../nav.js" defer></script>
+<script src="../app.js" defer></script>
+</head>
+<body data-page="rest-api/scheduledtasks.html">
+
+<header id="site-header" class="site-header"></header>
+
+<div class="layout">
+  <aside id="sidebar" class="sidebar" aria-label="Mục lục"></aside>
+
+  <main class="main">
+    <h1>Scheduled Tasks (scheduledtasks)</h1>
+
+    <section id="tong-quan">
+      <h2>Tổng quan</h2>
+      <p>Endpoint <code>scheduledtasks</code> cung cấp thông tin về các scheduled task của ứng dụng.</p>
+    </section>
+
+    <section id="truy-xuat-scheduled-tasks">
+      <h2>Truy xuất Scheduled Tasks</h2>
+
+      <h3>Request</h3>
+      <p>Để truy xuất các scheduled task, hãy thực hiện một <code>GET</code> request đến <code>/actuator/scheduledtasks</code>:</p>
+
+      <pre><code>$ curl 'http://localhost:8080/actuator/scheduledtasks' -i -X GET</code></pre>
+
+      <h3>Response</h3>
+
+      <pre><code>HTTP/1.1 200 OK
+Content-Type: application/vnd.spring-boot.actuator.v3+json
+Content-Length: 1221
+
+{
+  "cron" : [ {
+    "runnable" : {
+      "target" : "com.example.Processor.processOrders"
+    },
+    "expression" : "0 0 0/3 1/1 * ?",
+    "nextExecution" : {
+      "time" : "2026-04-23T14:59:59.999426681Z"
+    }
+  } ],
+  "fixedDelay" : [ {
+    "runnable" : {
+      "target" : "com.example.Processor.purge"
+    },
+    "initialDelay" : 0,
+    "interval" : 5000,
+    "nextExecution" : {
+      "time" : "2026-04-23T13:48:29.864076353Z"
+    },
+    "lastExecution" : {
+      "time" : "2026-04-23T13:48:24.852782033Z",
+      "status" : "SUCCESS"
+    }
+  } ],
+  "fixedRate" : [ {
+    "runnable" : {
+      "target" : "com.example.Processor.retrieveIssues"
+    },
+    "initialDelay" : 10000,
+    "interval" : 3000,
+    "nextExecution" : {
+      "time" : "2026-04-23T13:48:34.846937922Z"
+    }
+  } ],
+  "custom" : [ {
+    "runnable" : {
+      "target" : "com.example.Processor$CustomTriggeredRunnable@299f3c2"
+    },
+    "trigger" : "com.example.Processor$CustomTrigger@64fbc914",
+    "lastExecution" : {
+      "exception" : {
+        "message" : "Failed while running custom task",
+        "type" : "java.lang.IllegalStateException"
+      },
+      "time" : "2026-04-23T13:48:24.886842263Z",
+      "status" : "ERROR"
+    }
+  } ]
+}</code></pre>
+    </section>
+
+    <section id="cau-truc-response">
+      <h2>Cấu trúc Response</h2>
+
+      <p>Response chứa thông tin chi tiết về các scheduled task của ứng dụng được tổ chức thành bốn nhóm:</p>
+
+      <table>
+        <thead>
+          <tr>
+            <th>Path</th>
+            <th>Type</th>
+            <th>Mô tả</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><code>cron</code></td>
+            <td><code>Array</code></td>
+            <td>Các cron task, nếu có.</td>
+          </tr>
+          <tr>
+            <td><code>cron.[].runnable.target</code></td>
+            <td><code>String</code></td>
+            <td>Target sẽ được thực thi.</td>
+          </tr>
+          <tr>
+            <td><code>cron.[].nextExecution.time</code></td>
+            <td><code>String</code></td>
+            <td>Thời điểm của lần thực thi (next execution) được lên lịch tiếp theo.</td>
+          </tr>
+          <tr>
+            <td><code>cron.[].expression</code></td>
+            <td><code>String</code></td>
+            <td>Biểu thức cron.</td>
+          </tr>
+          <tr>
+            <td><code>fixedDelay</code></td>
+            <td><code>Array</code></td>
+            <td>Các fixedDelay task, nếu có.</td>
+          </tr>
+          <tr>
+            <td><code>fixedDelay.[].runnable.target</code></td>
+            <td><code>String</code></td>
+            <td>Target sẽ được thực thi.</td>
+          </tr>
+          <tr>
+            <td><code>fixedDelay.[].initialDelay</code></td>
+            <td><code>Number</code></td>
+            <td>Độ trễ, tính bằng mili-giây, trước lần thực thi đầu tiên.</td>
+          </tr>
+          <tr>
+            <td><code>fixedDelay.[].nextExecution.time</code></td>
+            <td><code>String</code></td>
+            <td>Thời điểm của lần thực thi (next execution) được lên lịch tiếp theo, nếu biết.</td>
+          </tr>
+          <tr>
+            <td><code>fixedDelay.[].interval</code></td>
+            <td><code>Number</code></td>
+            <td>Khoảng thời gian, tính bằng mili-giây, giữa thời điểm kết thúc của lần thực thi trước và thời điểm bắt đầu của lần thực thi tiếp theo.</td>
+          </tr>
+          <tr>
+            <td><code>fixedRate</code></td>
+            <td><code>Array</code></td>
+            <td>Các fixedRate task, nếu có.</td>
+          </tr>
+          <tr>
+            <td><code>fixedRate.[].runnable.target</code></td>
+            <td><code>String</code></td>
+            <td>Target sẽ được thực thi.</td>
+          </tr>
+          <tr>
+            <td><code>fixedRate.[].interval</code></td>
+            <td><code>Number</code></td>
+            <td>Khoảng thời gian, tính bằng mili-giây, giữa thời điểm bắt đầu của mỗi lần thực thi.</td>
+          </tr>
+          <tr>
+            <td><code>fixedRate.[].initialDelay</code></td>
+            <td><code>Number</code></td>
+            <td>Độ trễ, tính bằng mili-giây, trước lần thực thi đầu tiên.</td>
+          </tr>
+          <tr>
+            <td><code>fixedRate.[].nextExecution.time</code></td>
+            <td><code>String</code></td>
+            <td>Thời điểm của lần thực thi (next execution) được lên lịch tiếp theo, nếu biết.</td>
+          </tr>
+          <tr>
+            <td><code>custom</code></td>
+            <td><code>Array</code></td>
+            <td>Các task với custom trigger, nếu có.</td>
+          </tr>
+          <tr>
+            <td><code>custom.[].runnable.target</code></td>
+            <td><code>String</code></td>
+            <td>Target sẽ được thực thi.</td>
+          </tr>
+          <tr>
+            <td><code>custom.[].trigger</code></td>
+            <td><code>String</code></td>
+            <td>Trigger cho task.</td>
+          </tr>
+          <tr>
+            <td><code>*.[].lastExecution</code></td>
+            <td><code>Object</code></td>
+            <td>Lần thực thi gần nhất (last execution) của task này, nếu có.</td>
+          </tr>
+          <tr>
+            <td><code>*.[].lastExecution.status</code></td>
+            <td><code>String</code></td>
+            <td>Trạng thái của last execution (STARTED, SUCCESS, ERROR).</td>
+          </tr>
+          <tr>
+            <td><code>*.[].lastExecution.time</code></td>
+            <td><code>String</code></td>
+            <td>Thời điểm của last execution.</td>
+          </tr>
+          <tr>
+            <td><code>*.[].lastExecution.exception.type</code></td>
+            <td><code>String</code></td>
+            <td>Loại exception được ném ra bởi task, nếu có.</td>
+          </tr>
+          <tr>
+            <td><code>*.[].lastExecution.exception.message</code></td>
+            <td><code>String</code></td>
+            <td>Thông điệp của exception được ném ra bởi task, nếu có.</td>
+          </tr>
+        </tbody>
+      </table>
+    </section>
+
+    <nav id="page-nav" class="page-nav" aria-label="Điều hướng trang"></nav>
+  </main>
+</div>
+
+<footer id="site-footer" class="site-footer"></footer>
+
+</body>
+</html>

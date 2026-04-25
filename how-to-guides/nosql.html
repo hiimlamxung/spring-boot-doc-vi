@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>NoSQL - Spring Boot 3.5.14 (Tiếng Việt)</title>
+<meta name="description" content="Bản dịch tiếng Việt của tài liệu Spring Boot 3.5.14 - How-to: NoSQL">
+<link rel="stylesheet" href="../styles.css">
+<script src="../nav.js" defer></script>
+<script src="../app.js" defer></script>
+</head>
+<body data-page="how-to-guides/nosql.html">
+
+<header id="site-header" class="site-header"></header>
+
+<div class="layout">
+  <aside id="sidebar" class="sidebar" aria-label="Mục lục"></aside>
+
+  <main class="main">
+    <h1>NoSQL</h1>
+
+    <p>Spring Boot cung cấp một số starter hỗ trợ các công nghệ NoSQL. Phần này giải đáp các câu hỏi phát sinh khi sử dụng NoSQL với Spring Boot.</p>
+
+    <h2 id="su-dung-jedis-thay-vi-lettuce">Sử Dụng Jedis Thay Vì Lettuce</h2>
+
+    <p>Theo mặc định, Spring Boot starter (<code>spring-boot-starter-data-redis</code>) sử dụng <a href="https://github.com/redis/lettuce/">Lettuce</a>. Bạn cần loại trừ dependency đó và thêm <a href="https://github.com/redis/jedis/">Jedis</a> thay thế. Spring Boot quản lý cả hai dependency này, cho phép bạn chuyển sang Jedis mà không cần chỉ định version.</p>
+
+    <p>Ví dụ sau cho thấy cách thực hiện điều này trong Maven:</p>
+
+    <pre><code>&lt;dependency&gt;
+	&lt;groupId&gt;org.springframework.boot&lt;/groupId&gt;
+	&lt;artifactId&gt;spring-boot-starter-data-redis&lt;/artifactId&gt;
+	&lt;exclusions&gt;
+		&lt;exclusion&gt;
+			&lt;groupId&gt;io.lettuce&lt;/groupId&gt;
+			&lt;artifactId&gt;lettuce-core&lt;/artifactId&gt;
+		&lt;/exclusion&gt;
+	&lt;/exclusions&gt;
+&lt;/dependency&gt;
+&lt;dependency&gt;
+	&lt;groupId&gt;redis.clients&lt;/groupId&gt;
+	&lt;artifactId&gt;jedis&lt;/artifactId&gt;
+&lt;/dependency&gt;</code></pre>
+
+    <p>Ví dụ sau cho thấy cách thực hiện điều này trong Gradle:</p>
+
+    <pre><code>dependencies {
+	implementation('org.springframework.boot:spring-boot-starter-data-redis') {
+	    exclude group: 'io.lettuce', module: 'lettuce-core'
+	}
+	implementation 'redis.clients:jedis'
+	// ...
+}</code></pre>
+
+    <nav id="page-nav" class="page-nav" aria-label="Điều hướng trang"></nav>
+  </main>
+</div>
+
+<footer id="site-footer" class="site-footer"></footer>
+
+</body>
+</html>

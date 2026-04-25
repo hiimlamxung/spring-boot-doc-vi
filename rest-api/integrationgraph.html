@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Spring Integration Graph (integrationgraph) - Actuator REST APIs - Spring Boot 3.5.14 (Tiếng Việt)</title>
+<meta name="description" content="Bản dịch tiếng Việt của tài liệu Spring Boot 3.5.14 - Actuator endpoint: Integration Graph">
+<link rel="stylesheet" href="../styles.css">
+<script src="../nav.js" defer></script>
+<script src="../app.js" defer></script>
+</head>
+<body data-page="rest-api/integrationgraph.html">
+
+<header id="site-header" class="site-header"></header>
+
+<div class="layout">
+  <aside id="sidebar" class="sidebar" aria-label="Mục lục"></aside>
+
+  <main class="main">
+    <h1>Spring Integration Graph (integrationgraph)</h1>
+
+    <p>
+      Endpoint <code>integrationgraph</code> phơi bày (expose) một graph chứa tất cả các component Spring Integration trong ứng dụng của bạn.
+    </p>
+
+    <h2 id="retrieving-the-graph">Truy xuất Spring Integration Graph</h2>
+
+    <p>
+      Để truy xuất thông tin về các component Spring Integration của ứng dụng, hãy gửi một request <code>GET</code> đến <code>/actuator/integrationgraph</code>, như được minh họa bởi ví dụ curl mẫu dưới đây:
+    </p>
+
+    <pre><code>$ curl 'http://localhost:8080/actuator/integrationgraph' -i -X GET</code></pre>
+
+    <p>Response (phản hồi) trả về có dạng như sau:</p>
+
+    <pre><code>HTTP/1.1 200 OK
+Content-Type: application/vnd.spring-boot.actuator.v3+json
+Content-Length: 1033
+
+{
+  "contentDescriptor" : {
+    "providerVersion" : "6.5.8",
+    "providerFormatVersion" : 1.2,
+    "provider" : "spring-integration"
+  },
+  "nodes" : [ {
+    "nodeId" : 1,
+    "componentType" : "null-channel",
+    "integrationPatternType" : "null_channel",
+    "integrationPatternCategory" : "messaging_channel",
+    "properties" : { },
+    "name" : "nullChannel",
+    "observed" : false
+  }, {
+    "nodeId" : 2,
+    "componentType" : "publish-subscribe-channel",
+    "integrationPatternType" : "publish_subscribe_channel",
+    "integrationPatternCategory" : "messaging_channel",
+    "properties" : { },
+    "name" : "errorChannel",
+    "observed" : false
+  }, {
+    "nodeId" : 3,
+    "componentType" : "logging-channel-adapter",
+    "integrationPatternType" : "outbound_channel_adapter",
+    "integrationPatternCategory" : "messaging_endpoint",
+    "properties" : { },
+    "input" : "errorChannel",
+    "name" : "errorLogger",
+    "observed" : false
+  } ],
+  "links" : [ {
+    "from" : 2,
+    "to" : 3,
+    "type" : "input"
+  } ]
+}</code></pre>
+
+    <h3 id="response-structure">Cấu trúc Response</h3>
+
+    <p>Response chứa các thông tin chi tiết về graph của Spring Integration. Bảng sau mô tả cấu trúc của response:</p>
+
+    <table>
+      <thead>
+        <tr>
+          <th>Path (đường dẫn)</th>
+          <th>Type (kiểu)</th>
+          <th>Description (mô tả)</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><code>contentDescriptor</code></td>
+          <td><code>Object</code></td>
+          <td>Metadata mô tả về provider của Spring Integration (bao gồm version và format).</td>
+        </tr>
+        <tr>
+          <td><code>contentDescriptor.provider</code></td>
+          <td><code>String</code></td>
+          <td>Tên của provider đã tạo ra graph.</td>
+        </tr>
+        <tr>
+          <td><code>contentDescriptor.providerVersion</code></td>
+          <td><code>String</code></td>
+          <td>Phiên bản (version) của provider.</td>
+        </tr>
+        <tr>
+          <td><code>contentDescriptor.providerFormatVersion</code></td>
+          <td><code>Number</code></td>
+          <td>Phiên bản của format do provider sử dụng.</td>
+        </tr>
+        <tr>
+          <td><code>nodes</code></td>
+          <td><code>Array</code></td>
+          <td>Danh sách tất cả các component Spring Integration được sử dụng trong ứng dụng.</td>
+        </tr>
+        <tr>
+          <td><code>nodes.[].nodeId</code></td>
+          <td><code>Number</code></td>
+          <td>Định danh duy nhất (unique identifier) của node.</td>
+        </tr>
+        <tr>
+          <td><code>nodes.[].componentType</code></td>
+          <td><code>String</code></td>
+          <td>Loại của component (ví dụ: <code>null-channel</code>, <code>publish-subscribe-channel</code>).</td>
+        </tr>
+        <tr>
+          <td><code>nodes.[].integrationPatternType</code></td>
+          <td><code>String</code></td>
+          <td>Phân loại theo integration pattern type.</td>
+        </tr>
+        <tr>
+          <td><code>nodes.[].integrationPatternCategory</code></td>
+          <td><code>String</code></td>
+          <td>Phân loại theo integration pattern category.</td>
+        </tr>
+        <tr>
+          <td><code>nodes.[].properties</code></td>
+          <td><code>Object</code></td>
+          <td>Các properties (thuộc tính) của component.</td>
+        </tr>
+        <tr>
+          <td><code>nodes.[].name</code></td>
+          <td><code>String</code></td>
+          <td>Tên của component.</td>
+        </tr>
+        <tr>
+          <td><code>nodes.[].observed</code></td>
+          <td><code>Boolean</code></td>
+          <td>Cho biết component có được observed (giám sát) hay không.</td>
+        </tr>
+        <tr>
+          <td><code>nodes.[].input</code></td>
+          <td><code>String</code></td>
+          <td>Input channel của component (nếu có).</td>
+        </tr>
+        <tr>
+          <td><code>links</code></td>
+          <td><code>Array</code></td>
+          <td>Các kết nối (link) giữa các component, thể hiện luồng dữ liệu (data flow).</td>
+        </tr>
+        <tr>
+          <td><code>links.[].from</code></td>
+          <td><code>Number</code></td>
+          <td><code>nodeId</code> của node nguồn.</td>
+        </tr>
+        <tr>
+          <td><code>links.[].to</code></td>
+          <td><code>Number</code></td>
+          <td><code>nodeId</code> của node đích.</td>
+        </tr>
+        <tr>
+          <td><code>links.[].type</code></td>
+          <td><code>String</code></td>
+          <td>Loại của link (ví dụ: <code>input</code>).</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <div class="admonition">
+      <p>
+        <strong>Ghi chú:</strong> Để biết thêm thông tin chi tiết, vui lòng tham khảo <a href="https://docs.spring.io/spring-integration/reference/6.5/graph.html">Spring Integration reference documentation</a>.
+      </p>
+    </div>
+
+    <h2 id="rebuilding-the-graph">Tái tạo (Rebuild) Spring Integration Graph</h2>
+
+    <p>
+      Để tái tạo (rebuild) graph đang được phơi bày, hãy gửi một request <code>POST</code> đến <code>/actuator/integrationgraph</code>, như được minh họa bởi ví dụ curl mẫu dưới đây:
+    </p>
+
+    <pre><code>$ curl 'http://localhost:8080/actuator/integrationgraph' -i -X POST</code></pre>
+
+    <p>Response (phản hồi) trả về có dạng như sau:</p>
+
+    <pre><code>HTTP/1.1 204 No Content</code></pre>
+
+    <div class="admonition">
+      <p>
+        Kết quả trả về sẽ là response <strong>204 - No Content</strong>, cho biết graph đã được rebuild thành công.
+      </p>
+    </div>
+
+    <nav id="page-nav" class="page-nav" aria-label="Điều hướng trang"></nav>
+  </main>
+</div>
+
+<footer id="site-footer" class="site-footer"></footer>
+
+</body>
+</html>

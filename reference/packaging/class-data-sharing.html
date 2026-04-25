@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Class Data Sharing - Spring Boot 3.5.14 (Tiếng Việt)</title>
+<meta name="description" content="Bản dịch tiếng Việt của tài liệu Spring Boot 3.5.14 - Class Data Sharing">
+<link rel="stylesheet" href="../../styles.css">
+<script src="../../nav.js" defer></script>
+<script src="../../app.js" defer></script>
+</head>
+<body data-page="reference/packaging/class-data-sharing.html">
+
+<header id="site-header" class="site-header"></header>
+
+<div class="layout">
+  <aside id="sidebar" class="sidebar" aria-label="Mục lục"></aside>
+
+  <main class="main">
+    <h1>Class Data Sharing</h1>
+
+    <p>Class Data Sharing (CDS) là một tính năng của JVM có thể giúp giảm thời gian khởi động và lượng bộ nhớ tiêu thụ của các ứng dụng Java.</p>
+
+    <p>Trong Java 24, CDS được kế thừa bởi AOT Cache thông qua <a href="https://openjdk.org/jeps/483" target="_blank" rel="noopener">JEP 483</a>. Spring Boot hỗ trợ cả CDS và AOT cache, và bạn nên sử dụng AOT cache nếu nó có sẵn trong phiên bản JVM bạn đang dùng (Java 24+).</p>
+
+    <h2 id="cds">CDS</h2>
+
+    <p>Để sử dụng CDS, trước tiên bạn cần thực hiện một <em>training run</em> (lượt chạy huấn luyện) trên ứng dụng của mình ở dạng đã được giải nén:</p>
+
+    <pre><code class="language-bash">$ java -Djarmode=tools -jar my-app.jar extract --destination application
+$ cd application
+$ java -XX:ArchiveClassesAtExit=application.jsa -Dspring.context.exit=onRefresh -jar my-app.jar</code></pre>
+
+    <p>Lệnh này sẽ tạo ra một file archive <code>application.jsa</code> có thể được tái sử dụng miễn là ứng dụng chưa được cập nhật.</p>
+
+    <p>Để sử dụng file archive đó, bạn cần thêm một tham số bổ sung khi khởi động ứng dụng:</p>
+
+    <pre><code class="language-bash">$ java -XX:SharedArchiveFile=application.jsa -jar my-app.jar</code></pre>
+
+    <div class="admonition note">
+      <p>Để biết thêm chi tiết về CDS, hãy tham khảo <a href="https://docs.spring.io/spring-boot/3.5/how-to/class-data-sharing.html" target="_blank" rel="noopener">CDS how-to guide</a> và <a href="https://docs.spring.io/spring-framework/reference/6.2/integration/cds.html" target="_blank" rel="noopener">tài liệu tham chiếu Spring Framework</a>.</p>
+    </div>
+
+    <h2 id="aot-cache">AOT Cache</h2>
+
+    <p>Để sử dụng AOT cache, trước tiên bạn cần thực hiện một <em>training run</em> trên ứng dụng của mình ở dạng đã được giải nén:</p>
+
+    <pre><code class="language-bash">$ java -Djarmode=tools -jar my-app.jar extract --destination application
+$ cd application
+$ java -XX:AOTCacheOutput=app.aot -Dspring.context.exit=onRefresh -jar my-app.jar</code></pre>
+
+    <p>Lệnh này sẽ tạo ra một file cache <code>app.aot</code> có thể được tái sử dụng miễn là ứng dụng chưa được cập nhật.</p>
+
+    <p>Để sử dụng file cache đó, bạn cần thêm một tham số bổ sung khi khởi động ứng dụng:</p>
+
+    <pre><code class="language-bash">$ java -XX:AOTCache=app.aot -jar my-app.jar</code></pre>
+
+    <nav id="page-nav" class="page-nav" aria-label="Điều hướng trang"></nav>
+  </main>
+</div>
+
+<footer id="site-footer" class="site-footer"></footer>
+
+</body>
+</html>

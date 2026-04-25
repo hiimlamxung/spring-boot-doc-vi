@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Batch Applications - Spring Boot 3.5.14 (Tiếng Việt)</title>
+<meta name="description" content="Bản dịch tiếng Việt của tài liệu Spring Boot 3.5.14 - How-to: Batch Applications">
+<link rel="stylesheet" href="../styles.css">
+<script src="../nav.js" defer></script>
+<script src="../app.js" defer></script>
+</head>
+<body data-page="how-to-guides/batch.html">
+
+<header id="site-header" class="site-header"></header>
+
+<div class="layout">
+  <aside id="sidebar" class="sidebar" aria-label="Mục lục"></aside>
+
+  <main class="main">
+    <h1>Batch Applications</h1>
+
+    <p>Một số câu hỏi thường gặp khi mọi người sử dụng Spring Batch trong một ứng dụng Spring Boot. Phần này sẽ giải đáp những câu hỏi đó.</p>
+
+    <h2 id="chi-dinh-data-source-cho-batch">Chỉ Định Data Source cho Batch</h2>
+
+    <p>Theo mặc định, các ứng dụng batch yêu cầu một <a href="https://docs.oracle.com/en/java/javase/17/docs/api/java.sql/javax/sql/DataSource.html"><code>DataSource</code></a> để lưu trữ thông tin chi tiết của job. Spring Batch mặc định mong đợi một <a href="https://docs.oracle.com/en/java/javase/17/docs/api/java.sql/javax/sql/DataSource.html"><code>DataSource</code></a> duy nhất. Để nó sử dụng một <a href="https://docs.oracle.com/en/java/javase/17/docs/api/java.sql/javax/sql/DataSource.html"><code>DataSource</code></a> khác với <a href="https://docs.oracle.com/en/java/javase/17/docs/api/java.sql/javax/sql/DataSource.html"><code>DataSource</code></a> chính của ứng dụng, hãy khai báo một bean <a href="https://docs.oracle.com/en/java/javase/17/docs/api/java.sql/javax/sql/DataSource.html"><code>DataSource</code></a>, và chú thích phương thức <a href="https://docs.spring.io/spring-framework/docs/6.2.x/javadoc-api/org/springframework/context/annotation/Bean.html"><code>@Bean</code></a> của nó với <a href="https://docs.spring.io/spring-boot/3.5.14/api/java/org/springframework/boot/autoconfigure/batch/BatchDataSource.html"><code>@BatchDataSource</code></a>. Nếu làm như vậy và bạn muốn có hai data source (ví dụ giữ lại <a href="https://docs.oracle.com/en/java/javase/17/docs/api/java.sql/javax/sql/DataSource.html"><code>DataSource</code></a> chính được tự động cấu hình), hãy đặt thuộc tính <code>defaultCandidate</code> của annotation <a href="https://docs.spring.io/spring-framework/docs/6.2.x/javadoc-api/org/springframework/context/annotation/Bean.html"><code>@Bean</code></a> thành <code>false</code>.</p>
+
+    <p>Để vô hiệu hóa cấu hình tự động của Spring Boot và toàn quyền kiểm soát cấu hình của Spring Batch, hãy thêm <a href="https://docs.spring.io/spring-batch/docs/5.2.x/api/org/springframework/batch/core/configuration/annotation/EnableBatchProcessing.html"><code>@EnableBatchProcessing</code></a> vào một trong các lớp <a href="https://docs.spring.io/spring-framework/docs/6.2.x/javadoc-api/org/springframework/context/annotation/Configuration.html"><code>@Configuration</code></a> của bạn hoặc kế thừa <a href="https://docs.spring.io/spring-batch/docs/5.2.x/api/org/springframework/batch/core/configuration/support/DefaultBatchConfiguration.html"><code>DefaultBatchConfiguration</code></a>. Việc này cũng sẽ vô hiệu hóa hỗ trợ của Spring Boot trong việc khởi tạo schema cơ sở dữ liệu của Spring Batch.</p>
+
+    <p>Để tìm hiểu thêm về việc cấu hình Spring Batch một cách thủ công, hãy xem tài liệu API của <a href="https://docs.spring.io/spring-batch/docs/5.2.x/api/org/springframework/batch/core/configuration/annotation/EnableBatchProcessing.html"><code>@EnableBatchProcessing</code></a> và <a href="https://docs.spring.io/spring-batch/docs/5.2.x/api/org/springframework/batch/core/configuration/support/DefaultBatchConfiguration.html"><code>DefaultBatchConfiguration</code></a>.</p>
+
+    <p>Để biết thêm thông tin về Spring Batch, hãy xem <a href="https://spring.io/projects/spring-batch">trang dự án Spring Batch</a>.</p>
+
+    <h2 id="chi-dinh-transaction-manager-cho-batch">Chỉ Định Transaction Manager cho Batch</h2>
+
+    <p>Tương tự như <a href="#chi-dinh-data-source-cho-batch">Chỉ Định Data Source cho Batch</a>, bạn có thể định nghĩa một <a href="https://docs.spring.io/spring-framework/docs/6.2.x/javadoc-api/org/springframework/transaction/PlatformTransactionManager.html"><code>PlatformTransactionManager</code></a> để sử dụng trong xử lý batch bằng cách chú thích phương thức <a href="https://docs.spring.io/spring-framework/docs/6.2.x/javadoc-api/org/springframework/context/annotation/Bean.html"><code>@Bean</code></a> của nó với <a href="https://docs.spring.io/spring-boot/3.5.14/api/java/org/springframework/boot/autoconfigure/batch/BatchTransactionManager.html"><code>@BatchTransactionManager</code></a>. Nếu làm như vậy và bạn muốn có hai transaction manager (ví dụ giữ lại <a href="https://docs.spring.io/spring-framework/docs/6.2.x/javadoc-api/org/springframework/transaction/PlatformTransactionManager.html"><code>PlatformTransactionManager</code></a> được tự động cấu hình), hãy đặt thuộc tính <code>defaultCandidate</code> của annotation <a href="https://docs.spring.io/spring-framework/docs/6.2.x/javadoc-api/org/springframework/context/annotation/Bean.html"><code>@Bean</code></a> thành <code>false</code>.</p>
+
+    <h2 id="chi-dinh-task-executor-cho-batch">Chỉ Định Task Executor cho Batch</h2>
+
+    <p>Tương tự như <a href="#chi-dinh-data-source-cho-batch">Chỉ Định Data Source cho Batch</a>, bạn có thể định nghĩa một <a href="https://docs.spring.io/spring-framework/docs/6.2.x/javadoc-api/org/springframework/core/task/TaskExecutor.html"><code>TaskExecutor</code></a> để sử dụng trong xử lý batch bằng cách chú thích phương thức <a href="https://docs.spring.io/spring-framework/docs/6.2.x/javadoc-api/org/springframework/context/annotation/Bean.html"><code>@Bean</code></a> của nó với <a href="https://docs.spring.io/spring-boot/3.5.14/api/java/org/springframework/boot/autoconfigure/batch/BatchTaskExecutor.html"><code>@BatchTaskExecutor</code></a>. Nếu làm như vậy và bạn muốn có hai task executor (ví dụ giữ lại <a href="https://docs.spring.io/spring-framework/docs/6.2.x/javadoc-api/org/springframework/core/task/TaskExecutor.html"><code>TaskExecutor</code></a> được tự động cấu hình), hãy đặt thuộc tính <code>defaultCandidate</code> của annotation <a href="https://docs.spring.io/spring-framework/docs/6.2.x/javadoc-api/org/springframework/context/annotation/Bean.html"><code>@Bean</code></a> thành <code>false</code>.</p>
+
+    <h2 id="chay-spring-batch-jobs-khi-khoi-dong">Chạy Spring Batch Jobs Khi Khởi Động</h2>
+
+    <p>Cấu hình tự động của Spring Batch được kích hoạt bằng cách thêm <code>spring-boot-starter-batch</code> vào classpath của ứng dụng.</p>
+
+    <p>Nếu chỉ có một bean <a href="https://docs.spring.io/spring-batch/docs/5.2.x/api/org/springframework/batch/core/Job.html"><code>Job</code></a> được tìm thấy trong application context, nó sẽ được thực thi khi khởi động (xem <a href="https://docs.spring.io/spring-boot/3.5.14/api/java/org/springframework/boot/autoconfigure/batch/JobLauncherApplicationRunner.html"><code>JobLauncherApplicationRunner</code></a> để biết chi tiết). Nếu có nhiều bean <a href="https://docs.spring.io/spring-batch/docs/5.2.x/api/org/springframework/batch/core/Job.html"><code>Job</code></a>, job cần được thực thi phải được chỉ định bằng <code>spring.batch.job.name</code>.</p>
+
+    <p>Để vô hiệu hóa việc chạy <a href="https://docs.spring.io/spring-batch/docs/5.2.x/api/org/springframework/batch/core/Job.html"><code>Job</code></a> được tìm thấy trong application context, hãy đặt <code>spring.batch.job.enabled</code> thành <code>false</code>.</p>
+
+    <p>Xem <a href="https://github.com/spring-projects/spring-boot/tree/v3.5.14/spring-boot-project/spring-boot-autoconfigure/src/main/java/org/springframework/boot/autoconfigure/batch/BatchAutoConfiguration.java"><code>BatchAutoConfiguration</code></a> để biết thêm chi tiết.</p>
+
+    <h2 id="chay-tu-dong-lenh">Chạy Từ Dòng Lệnh</h2>
+
+    <p>Spring Boot chuyển đổi bất kỳ tham số dòng lệnh nào bắt đầu bằng <code>--</code> thành một property để thêm vào <a href="https://docs.spring.io/spring-framework/docs/6.2.x/javadoc-api/org/springframework/core/env/Environment.html"><code>Environment</code></a>, xem <a href="https://docs.spring.io/spring-boot/3.5/reference/features/external-config.html#features.external-config.command-line-args">truy cập các thuộc tính dòng lệnh</a>. Cách này không nên được sử dụng để truyền tham số cho các batch job. Để chỉ định các tham số batch trên dòng lệnh, hãy sử dụng định dạng thông thường (tức là không có <code>--</code>), như được thể hiện trong ví dụ sau:</p>
+
+    <pre><code class="language-shell">$ java -jar myapp.jar someParameter=someValue anotherParameter=anotherValue</code></pre>
+
+    <p>Nếu bạn chỉ định một thuộc tính của <a href="https://docs.spring.io/spring-framework/docs/6.2.x/javadoc-api/org/springframework/core/env/Environment.html"><code>Environment</code></a> trên dòng lệnh, nó sẽ bị job bỏ qua. Hãy xem xét lệnh sau:</p>
+
+    <pre><code class="language-shell">$ java -jar myapp.jar --server.port=7070 someParameter=someValue</code></pre>
+
+    <p>Lệnh này chỉ cung cấp một tham số duy nhất cho batch job: <code>someParameter=someValue</code>.</p>
+
+    <h2 id="khoi-dong-lai-job-bi-dung-hoac-loi">Khởi Động Lại Job Bị Dừng hoặc Lỗi</h2>
+
+    <p>Để khởi động lại một <a href="https://docs.spring.io/spring-batch/docs/5.2.x/api/org/springframework/batch/core/Job.html"><code>Job</code></a> bị lỗi, tất cả các tham số (cả định danh và không định danh) phải được chỉ định lại trên dòng lệnh. Các tham số không định danh sẽ <strong>không</strong> được sao chép từ lần thực thi trước đó. Điều này cho phép chúng có thể được sửa đổi hoặc loại bỏ.</p>
+
+    <p>Khi bạn sử dụng một <a href="https://docs.spring.io/spring-batch/docs/5.2.x/api/org/springframework/batch/core/JobParametersIncrementer.html"><code>JobParametersIncrementer</code></a> tùy chỉnh, bạn phải tập hợp tất cả các tham số được quản lý bởi incrementer để khởi động lại một lần thực thi bị lỗi.</p>
+
+    <h2 id="luu-tru-job-repository">Lưu Trữ Job Repository</h2>
+
+    <p>Spring Batch yêu cầu một kho lưu trữ dữ liệu cho repository <a href="https://docs.spring.io/spring-batch/docs/5.2.x/api/org/springframework/batch/core/Job.html"><code>Job</code></a>. Nếu bạn sử dụng Spring Boot, bạn phải dùng một cơ sở dữ liệu thực sự. Lưu ý rằng đó có thể là cơ sở dữ liệu trong bộ nhớ (in-memory), xem <a href="https://docs.spring.io/spring-batch/reference/5.2/job.html#configuringJobRepository">Cấu Hình Job Repository</a>.</p>
+
+    <nav id="page-nav" class="page-nav" aria-label="Điều hướng trang"></nav>
+  </main>
+</div>
+
+<footer id="site-footer" class="site-footer"></footer>
+
+</body>
+</html>

@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Ahead-of-Time Processing With the JVM - Spring Boot 3.5.14 (Tiếng Việt)</title>
+<meta name="description" content="Bản dịch tiếng Việt của tài liệu Spring Boot 3.5.14 - Ahead-of-Time Processing With the JVM">
+<link rel="stylesheet" href="../../styles.css">
+<script src="../../nav.js" defer></script>
+<script src="../../app.js" defer></script>
+</head>
+<body data-page="reference/packaging/aot.html">
+
+<header id="site-header" class="site-header"></header>
+
+<div class="layout">
+  <aside id="sidebar" class="sidebar" aria-label="Mục lục"></aside>
+
+  <main class="main">
+    <h1>Ahead-of-Time Processing With the JVM</h1>
+
+    <p>Việc chạy ứng dụng của bạn bằng mã khởi tạo do AOT (Ahead-of-Time) sinh ra sẽ có lợi cho thời gian khởi động. Trước tiên, bạn cần đảm bảo rằng file jar mà bạn đang build có chứa mã do AOT sinh ra.</p>
+
+    <div class="admonition tip">
+      <p>CDS và AOT có thể được kết hợp với nhau để cải thiện thêm thời gian khởi động.</p>
+    </div>
+
+    <p>Đối với Maven, điều này có nghĩa là bạn nên build với <code>-Pnative</code> để kích hoạt profile <code>native</code>:</p>
+
+    <pre><code class="language-bash">$ mvn -Pnative package</code></pre>
+
+    <p>Đối với Gradle, bạn cần đảm bảo rằng build của bạn có chứa plugin <code>org.springframework.boot.aot</code>.</p>
+
+    <p>Khi file JAR đã được build xong, hãy chạy nó với system property <code>spring.aot.enabled</code> được đặt thành <code>true</code>. Ví dụ:</p>
+
+    <pre><code class="language-bash">$ java -Dspring.aot.enabled=true -jar myapplication.jar
+
+........ Starting AOT-processed MyApplication ...</code></pre>
+
+    <p>Lưu ý rằng việc sử dụng ahead-of-time processing có những nhược điểm. Nó kéo theo các hạn chế sau:</p>
+
+    <ul>
+      <li>Classpath bị cố định và được định nghĩa đầy đủ tại thời điểm build.</li>
+      <li>Các bean được định nghĩa trong ứng dụng của bạn không thể thay đổi tại runtime, có nghĩa là:
+        <ul>
+          <li>Annotation <a href="https://docs.spring.io/spring-framework/docs/6.2.x/javadoc-api/org/springframework/context/annotation/Profile.html"><code>@Profile</code></a> của Spring và cấu hình theo profile <a href="https://docs.spring.io/spring-boot/3.5/how-to/aot.html#howto.aot.conditions">có một số hạn chế</a>.</li>
+          <li>Các property mà có thể thay đổi việc bean được tạo hay không sẽ không được hỗ trợ (ví dụ: <a href="https://docs.spring.io/spring-boot/3.5.14/api/java/org/springframework/boot/autoconfigure/condition/ConditionalOnProperty.html"><code>@ConditionalOnProperty</code></a> và các property dạng <code>.enabled</code>).</li>
+        </ul>
+      </li>
+    </ul>
+
+    <p>Để tìm hiểu thêm về ahead-of-time processing, vui lòng xem phần <a href="native-image/introducing-graalvm-native-images.html#packaging.native-image.introducing-graalvm-native-images.understanding-aot-processing">Hiểu về Spring Ahead-of-Time Processing</a>.</p>
+
+    <nav id="page-nav" class="page-nav" aria-label="Điều hướng trang"></nav>
+  </main>
+</div>
+
+<footer id="site-footer" class="site-footer"></footer>
+
+</body>
+</html>

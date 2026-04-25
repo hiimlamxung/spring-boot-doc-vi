@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Recording HTTP Exchanges - Spring Boot 3.5.14 (Tiếng Việt)</title>
+<meta name="description" content="Bản dịch tiếng Việt của tài liệu Spring Boot 3.5.14 - Recording HTTP Exchanges">
+<link rel="stylesheet" href="../../styles.css">
+<script src="../../nav.js" defer></script>
+<script src="../../app.js" defer></script>
+</head>
+<body data-page="reference/production-ready-features/http-exchanges.html">
+
+<header id="site-header" class="site-header"></header>
+
+<div class="layout">
+  <aside id="sidebar" class="sidebar" aria-label="Mục lục"></aside>
+
+  <main class="main">
+    <h1>Recording HTTP Exchanges</h1>
+
+    <p>Bạn có thể bật ghi lại các HTTP exchange bằng cách cung cấp một bean kiểu <a href="https://docs.spring.io/spring-boot/3.5.14/api/java/org/springframework/boot/actuate/web/exchanges/HttpExchangeRepository.html"><code>HttpExchangeRepository</code></a> trong cấu hình ứng dụng của bạn. Để thuận tiện, Spring Boot cung cấp <a href="https://docs.spring.io/spring-boot/3.5.14/api/java/org/springframework/boot/actuate/web/exchanges/InMemoryHttpExchangeRepository.html"><code>InMemoryHttpExchangeRepository</code></a>, mặc định lưu trữ 100 request-response exchange gần nhất. <code>InMemoryHttpExchangeRepository</code> bị hạn chế so với các giải pháp tracing, và chúng tôi khuyến nghị chỉ sử dụng nó cho môi trường phát triển. Đối với môi trường production, chúng tôi khuyến nghị sử dụng giải pháp tracing hoặc observability sẵn sàng cho production, chẳng hạn như Zipkin hoặc OpenTelemetry. Ngoài ra, bạn có thể tự tạo <code>HttpExchangeRepository</code> của riêng mình.</p>
+
+    <p>Bạn có thể sử dụng httpexchanges endpoint để lấy thông tin về các request-response exchange được lưu trữ trong <code>HttpExchangeRepository</code>.</p>
+
+    <h2 id="actuator.http-exchanges.custom">Tùy chỉnh việc ghi HTTP Exchange</h2>
+
+    <p>Để tùy chỉnh các mục được bao gồm trong mỗi exchange được ghi lại, hãy sử dụng thuộc tính cấu hình <code>management.httpexchanges.recording.include</code>.</p>
+
+    <p>Để tắt hoàn toàn việc ghi lại, đặt <code>management.httpexchanges.recording.enabled</code> thành <code>false</code>.</p>
+
+    <nav class="page-pagination" aria-label="Điều hướng trang">
+      <a class="prev" href="auditing.html">&laquo; Auditing</a>
+      <a class="next" href="process-monitoring.html">Process Monitoring &raquo;</a>
+    </nav>
+
+    <nav id="page-nav" class="page-nav" aria-label="Điều hướng trang"></nav>
+  </main>
+</div>
+
+<footer id="site-footer" class="site-footer"></footer>
+
+</body>
+</html>

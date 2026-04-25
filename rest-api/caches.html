@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Caches (caches) - Actuator REST APIs - Spring Boot 3.5.14 (Tiếng Việt)</title>
+<meta name="description" content="Bản dịch tiếng Việt của tài liệu Spring Boot 3.5.14 - Actuator endpoint: Caches">
+<link rel="stylesheet" href="../styles.css">
+<script src="../nav.js" defer></script>
+<script src="../app.js" defer></script>
+</head>
+<body data-page="rest-api/caches.html">
+
+<header id="site-header" class="site-header"></header>
+
+<div class="layout">
+  <aside id="sidebar" class="sidebar" aria-label="Mục lục"></aside>
+
+  <main class="main">
+    <h1>Caches (caches)</h1>
+
+    <p>Endpoint <code>caches</code> cung cấp quyền truy cập đến các cache (bộ nhớ đệm) của ứng dụng, cho phép bạn lấy thông tin về cache và thực hiện thao tác evict (loại bỏ/xóa dữ liệu khỏi) cache.</p>
+
+    <h2 id="retrieving-all-caches">Retrieving All Caches (Lấy tất cả các cache)</h2>
+
+    <p>Để lấy thông tin về tất cả các cache trong ứng dụng, gửi một HTTP request <code>GET</code> đến <code>/actuator/caches</code>, như được minh họa trong ví dụ bên dưới:</p>
+
+    <pre><code>$ curl 'http://localhost:8080/actuator/caches' -i -X GET</code></pre>
+
+    <p>Response (phản hồi) thu được sẽ tương tự như sau:</p>
+
+    <pre><code>HTTP/1.1 200 OK
+Content-Type: application/vnd.spring-boot.actuator.v3+json
+Content-Length: 435
+
+{
+  "cacheManagers" : {
+    "anotherCacheManager" : {
+      "caches" : {
+        "countries" : {
+          "target" : "java.util.concurrent.ConcurrentHashMap"
+        }
+      }
+    },
+    "cacheManager" : {
+      "caches" : {
+        "cities" : {
+          "target" : "java.util.concurrent.ConcurrentHashMap"
+        },
+        "countries" : {
+          "target" : "java.util.concurrent.ConcurrentHashMap"
+        }
+      }
+    }
+  }
+}</code></pre>
+
+    <h3 id="response-structure-all">Response Structure (Cấu trúc phản hồi)</h3>
+
+    <p>Response chứa thông tin chi tiết về các cache của ứng dụng. Bảng sau đây mô tả cấu trúc của response:</p>
+
+    <table>
+      <thead>
+        <tr>
+          <th>Path</th>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><code>cacheManagers</code></td>
+          <td><code>Object</code></td>
+          <td>Các cache manager (trình quản lý cache) được khóa theo id.</td>
+        </tr>
+        <tr>
+          <td><code>cacheManagers.*.caches</code></td>
+          <td><code>Object</code></td>
+          <td>Các cache trong application context (ngữ cảnh ứng dụng) được khóa theo tên.</td>
+        </tr>
+        <tr>
+          <td><code>cacheManagers.*.caches.*.target</code></td>
+          <td><code>String</code></td>
+          <td>Tên đầy đủ (fully qualified name) của native cache (cache gốc bên dưới).</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <h2 id="retrieving-single-cache">Retrieving a Single Cache (Lấy một cache cụ thể)</h2>
+
+    <p>Để lấy thông tin về một cache cụ thể, gửi một HTTP request <code>GET</code> đến <code>/actuator/caches/{name}</code>, như được minh họa trong ví dụ bên dưới:</p>
+
+    <pre><code>$ curl 'http://localhost:8080/actuator/caches/cities' -i -X GET</code></pre>
+
+    <p>Ví dụ trên lấy thông tin về cache có tên là <code>cities</code>. Response thu được sẽ tương tự như sau:</p>
+
+    <pre><code>HTTP/1.1 200 OK
+Content-Type: application/vnd.spring-boot.actuator.v3+json
+Content-Length: 113
+
+{
+  "target" : "java.util.concurrent.ConcurrentHashMap",
+  "name" : "cities",
+  "cacheManager" : "cacheManager"
+}</code></pre>
+
+    <h3 id="query-parameters-single">Query Parameters (Tham số truy vấn)</h3>
+
+    <p>Nếu cache name (tên cache) không phải là duy nhất, cần phải chỉ định query parameter (tham số truy vấn) <code>cacheManager</code> để xác định rõ cache nào cần lấy. Bảng sau đây mô tả các tham số được hỗ trợ:</p>
+
+    <table>
+      <thead>
+        <tr>
+          <th>Parameter</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><code>cacheManager</code></td>
+          <td>Tên của cacheManager dùng để xác định rõ (qualify) cache. Có thể bỏ qua nếu tên cache là duy nhất.</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <h3 id="response-structure-single">Response Structure (Cấu trúc phản hồi)</h3>
+
+    <p>Response chứa thông tin chi tiết về cache được yêu cầu. Bảng sau đây mô tả cấu trúc của response:</p>
+
+    <table>
+      <thead>
+        <tr>
+          <th>Path</th>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><code>name</code></td>
+          <td><code>String</code></td>
+          <td>Cache name (tên cache).</td>
+        </tr>
+        <tr>
+          <td><code>cacheManager</code></td>
+          <td><code>String</code></td>
+          <td>Cache manager name (tên cache manager).</td>
+        </tr>
+        <tr>
+          <td><code>target</code></td>
+          <td><code>String</code></td>
+          <td>Tên đầy đủ (fully qualified name) của native cache (cache gốc bên dưới).</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <h2 id="clearing-all-caches">Clearing All Caches (Xóa tất cả các cache)</h2>
+
+    <p>Để clear (xóa) tất cả các cache có sẵn, gửi một HTTP request <code>DELETE</code> đến <code>/actuator/caches</code>, như được minh họa trong ví dụ bên dưới:</p>
+
+    <pre><code>$ curl 'http://localhost:8080/actuator/caches' -i -X DELETE</code></pre>
+
+    <h2 id="clearing-single-cache">Clearing a Single Cache (Xóa một cache cụ thể)</h2>
+
+    <p>Để evict (loại bỏ) một cache cụ thể, gửi một HTTP request <code>DELETE</code> đến <code>/actuator/caches/{name}</code>, như được minh họa trong ví dụ bên dưới:</p>
+
+    <pre><code>$ curl 'http://localhost:8080/actuator/caches/countries?cacheManager=anotherCacheManager' -i -X DELETE \
+    -H 'Content-Type: application/x-www-form-urlencoded'</code></pre>
+
+    <div class="admonition">
+      <p>Vì cache <code>countries</code> tồn tại trong nhiều cache manager, nên query parameter <code>cacheManager</code> được sử dụng để xác định rõ cache nào cần được clear (xóa).</p>
+    </div>
+
+    <h3 id="query-parameters-clear-single">Query Parameters (Tham số truy vấn)</h3>
+
+    <p>Nếu cache name (tên cache) không phải là duy nhất, cần phải chỉ định query parameter <code>cacheManager</code> để xác định rõ cache nào cần được clear. Bảng sau đây mô tả các tham số được hỗ trợ:</p>
+
+    <table>
+      <thead>
+        <tr>
+          <th>Parameter</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><code>cacheManager</code></td>
+          <td>Tên của cacheManager dùng để xác định rõ (qualify) cache. Có thể bỏ qua nếu tên cache là duy nhất.</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <nav id="page-nav" class="page-nav" aria-label="Điều hướng trang"></nav>
+  </main>
+</div>
+
+<footer id="site-footer" class="site-footer"></footer>
+
+</body>
+</html>

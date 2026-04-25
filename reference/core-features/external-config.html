@@ -1,0 +1,2778 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Externalized Configuration - Spring Boot 3.5.14 (Tiếng Việt)</title>
+<meta name="description" content="Bản dịch tiếng Việt của tài liệu Spring Boot 3.5.14 - Externalized Configuration">
+<link rel="stylesheet" href="../../styles.css">
+<script src="../../nav.js" defer></script>
+<script src="../../app.js" defer></script>
+</head>
+<body data-page="reference/core-features/external-config.html">
+
+<header id="site-header" class="site-header"></header>
+
+<div class="layout">
+  <aside id="sidebar" class="sidebar" aria-label="Mục lục"></aside>
+
+  <main class="main">
+    <h1>Externalized Configuration (Cấu hình ngoại tuyến)</h1>
+
+    <p>
+      Spring Boot cho phép bạn <em>externalize</em> (ngoại tuyến hóa) cấu hình của mình để bạn có thể
+      làm việc với cùng một mã nguồn ứng dụng trong các môi trường khác nhau. Bạn có thể sử dụng nhiều
+      nguồn cấu hình bên ngoài bao gồm các file Java properties, file YAML, biến môi trường (environment
+      variables) và đối số dòng lệnh (command-line arguments).
+    </p>
+
+    <p>
+      Giá trị property có thể được tiêm (inject) trực tiếp vào các bean của bạn bằng annotation
+      <code>@Value</code>, được truy cập thông qua trừu tượng <code>Environment</code> của Spring,
+      hoặc được bind tới các đối tượng có cấu trúc thông qua <code>@ConfigurationProperties</code>.
+    </p>
+
+    <p>
+      Spring Boot sử dụng một thứ tự <code>PropertySource</code> rất cụ thể, được thiết kế để cho phép
+      ghi đè (override) các giá trị một cách hợp lý. Các property source được nạp sau có thể ghi đè
+      lên các giá trị đã được định nghĩa trong các nguồn nạp trước đó.
+    </p>
+
+    <p>Các nguồn được xem xét theo thứ tự sau:</p>
+    <ol>
+      <li>Default properties (được chỉ định bằng cách gọi <code>SpringApplication.setDefaultProperties(Map)</code>).</li>
+      <li>Annotation <code>@PropertySource</code> trên các class <code>@Configuration</code> của bạn. Lưu ý rằng các property source như vậy không được thêm vào <code>Environment</code> cho đến khi application context đang được refresh. Điều này là quá muộn để cấu hình một số property như <code>logging.*</code> và <code>spring.main.*</code> vốn được đọc trước khi quá trình refresh bắt đầu.</li>
+      <li>Config data (chẳng hạn các file <code>application.properties</code>).</li>
+      <li>Một <code>RandomValuePropertySource</code> chỉ chứa các property nằm trong <code>random.*</code>.</li>
+      <li>Biến môi trường của hệ điều hành (OS environment variables).</li>
+      <li>Java System properties (<code>System.getProperties()</code>).</li>
+      <li>Các thuộc tính JNDI từ <code>java:comp/env</code>.</li>
+      <li>Tham số khởi tạo của <code>ServletContext</code>.</li>
+      <li>Tham số khởi tạo của <code>ServletConfig</code>.</li>
+      <li>Các property từ <code>SPRING_APPLICATION_JSON</code> (JSON inline được nhúng trong một biến môi trường hoặc system property).</li>
+      <li>Đối số dòng lệnh (command line arguments).</li>
+      <li>Thuộc tính <code>properties</code> trên các test của bạn. Có sẵn trên <code>@SpringBootTest</code> và các test annotation dùng để test một slice cụ thể của ứng dụng.</li>
+      <li>Annotation <code>@DynamicPropertySource</code> trong các test của bạn.</li>
+      <li>Annotation <code>@TestPropertySource</code> trên các test của bạn.</li>
+      <li>Property cài đặt toàn cục của Devtools trong thư mục <code>$HOME/.config/spring-boot</code> khi devtools đang hoạt động.</li>
+    </ol>
+
+    <p>Các file config data được xem xét theo thứ tự sau:</p>
+    <ol>
+      <li>Application properties được đóng gói bên trong file jar của bạn (<code>application.properties</code> và các biến thể YAML).</li>
+      <li>Application properties đặc thù theo profile được đóng gói bên trong file jar (<code>application-{profile}.properties</code> và các biến thể YAML).</li>
+      <li>Application properties bên ngoài file jar đã đóng gói (<code>application.properties</code> và các biến thể YAML).</li>
+      <li>Application properties đặc thù theo profile bên ngoài file jar đã đóng gói (<code>application-{profile}.properties</code> và các biến thể YAML).</li>
+    </ol>
+
+    <p>
+      Khuyến nghị nên giữ cùng một định dạng cho toàn bộ ứng dụng. Nếu bạn có file cấu hình ở cả hai
+      định dạng <code>.properties</code> và YAML trong cùng một vị trí, <code>.properties</code>
+      sẽ có độ ưu tiên cao hơn.
+    </p>
+
+    <div class="admonition tip">
+      <p>
+        Nếu bạn dùng biến môi trường thay vì system properties, hầu hết hệ điều hành không cho phép
+        tên key có dấu chấm phân tách, nhưng bạn có thể dùng dấu gạch dưới thay thế (ví dụ
+        <code>SPRING_CONFIG_NAME</code> thay vì <code>spring.config.name</code>). Xem
+        <em>Binding From Environment Variables</em> để biết chi tiết.
+      </p>
+    </div>
+
+    <div class="admonition note">
+      <p>
+        Nếu ứng dụng của bạn chạy trong một servlet container hoặc application server, thì các
+        JNDI properties (trong <code>java:comp/env</code>) hoặc các tham số khởi tạo servlet context
+        có thể được sử dụng thay cho hoặc bổ sung cho biến môi trường hoặc system properties.
+      </p>
+    </div>
+
+    <p>
+      Để minh họa cụ thể, giả sử bạn phát triển một <code>@Component</code> sử dụng property
+      <code>name</code>:
+    </p>
+
+    <div class="code-tabs">
+      <strong>Java</strong>
+<pre><code>import org.springframework.beans.factory.annotation.Value;
+import org.springframework.stereotype.Component;
+
+@Component
+public class MyBean {
+
+	@Value("${name}")
+	private String name;
+
+	// ...
+
+}
+</code></pre>
+      <strong>Kotlin</strong>
+<pre><code>import org.springframework.beans.factory.annotation.Value
+import org.springframework.stereotype.Component
+
+@Component
+class MyBean {
+
+	@Value("\${name}")
+	private val name: String? = null
+
+	// ...
+
+}
+</code></pre>
+    </div>
+
+    <p>
+      Trên classpath ứng dụng của bạn (ví dụ bên trong file jar), bạn có thể có một file
+      <code>application.properties</code> cung cấp giá trị mặc định hợp lý cho property <code>name</code>.
+      Khi chạy trong môi trường mới, một file <code>application.properties</code> có thể được cung cấp
+      bên ngoài file jar để ghi đè <code>name</code>. Để test một lần (one-off), bạn có thể khởi chạy
+      với một switch dòng lệnh cụ thể (ví dụ <code>java -jar app.jar --name="Spring"</code>).
+    </p>
+
+    <div class="admonition tip">
+      <p>
+        Các endpoint <code>env</code> và <code>configprops</code> có thể hữu ích trong việc xác định
+        tại sao một property có giá trị cụ thể nào đó. Bạn có thể dùng hai endpoint này để chẩn đoán
+        các giá trị property bất ngờ. Xem mục <em>Production ready features</em> để biết chi tiết.
+      </p>
+    </div>
+
+    <h2>Truy cập Command Line Properties</h2>
+
+    <p>
+      Mặc định, <code>SpringApplication</code> chuyển bất kỳ đối số tùy chọn dòng lệnh nào (tức là
+      đối số bắt đầu bằng <code>--</code>, chẳng hạn <code>--server.port=9000</code>) thành một
+      <code>property</code> và thêm chúng vào Spring <code>Environment</code>. Như đã đề cập ở trên,
+      command line properties luôn có độ ưu tiên cao hơn các property source dựa trên file.
+    </p>
+
+    <p>
+      Nếu bạn không muốn command line properties được thêm vào <code>Environment</code>, bạn có thể
+      vô hiệu hóa chúng bằng cách dùng <code>SpringApplication.setAddCommandLineProperties(false)</code>.
+    </p>
+
+    <h2>JSON Application Properties</h2>
+
+    <p>
+      Biến môi trường và system properties thường có những hạn chế khiến một số tên property không
+      thể sử dụng. Để hỗ trợ điều này, Spring Boot cho phép bạn mã hóa một khối property thành một
+      cấu trúc JSON đơn lẻ.
+    </p>
+
+    <p>
+      Khi ứng dụng khởi động, bất kỳ property <code>spring.application.json</code> hoặc
+      <code>SPRING_APPLICATION_JSON</code> nào đều sẽ được phân tích và thêm vào <code>Environment</code>.
+    </p>
+
+    <p>
+      Ví dụ, property <code>SPRING_APPLICATION_JSON</code> có thể được cung cấp trên dòng lệnh trong
+      shell UN*X như một biến môi trường:
+    </p>
+
+<pre><code>$ SPRING_APPLICATION_JSON='{"my":{"name":"test"}}' java -jar myapp.jar
+</code></pre>
+
+    <p>
+      Trong ví dụ trên, bạn sẽ có <code>my.name=test</code> trong Spring <code>Environment</code>.
+    </p>
+
+    <p>JSON tương tự cũng có thể được cung cấp dưới dạng system property:</p>
+
+<pre><code>$ java -Dspring.application.json='{"my":{"name":"test"}}' -jar myapp.jar
+</code></pre>
+
+    <p>Hoặc bạn có thể cung cấp JSON bằng đối số dòng lệnh:</p>
+
+<pre><code>$ java -jar myapp.jar --spring.application.json='{"my":{"name":"test"}}'
+</code></pre>
+
+    <p>
+      Nếu bạn deploy lên một Application Server cổ điển, bạn cũng có thể dùng một biến JNDI có tên
+      <code>java:comp/env/spring.application.json</code>.
+    </p>
+
+    <div class="admonition note">
+      <p>
+        Mặc dù các giá trị <code>null</code> từ JSON sẽ được thêm vào property source kết quả, nhưng
+        <code>PropertySourcesPropertyResolver</code> coi các property <code>null</code> là giá trị
+        bị thiếu. Điều này có nghĩa là JSON không thể ghi đè các property từ các property source có
+        thứ tự thấp hơn bằng giá trị <code>null</code>.
+      </p>
+    </div>
+
+    <h2>External Application Properties</h2>
+
+    <p>
+      Spring Boot sẽ tự động tìm và nạp các file <code>application.properties</code> và
+      <code>application.yaml</code> từ các vị trí sau khi ứng dụng của bạn khởi động:
+    </p>
+
+    <ol>
+      <li>
+        Từ classpath
+        <ul>
+          <li>Gốc classpath</li>
+          <li>Package <code>/config</code> trên classpath</li>
+        </ul>
+      </li>
+      <li>
+        Từ thư mục hiện tại
+        <ul>
+          <li>Thư mục hiện tại</li>
+          <li>Thư mục con <code>config/</code> trong thư mục hiện tại</li>
+          <li>Các thư mục con trực tiếp của thư mục con <code>config/</code></li>
+        </ul>
+      </li>
+    </ol>
+
+    <p>
+      Danh sách được sắp xếp theo độ ưu tiên (với giá trị từ các mục thấp hơn ghi đè những mục cao hơn).
+      Các tài liệu (documents) từ các file đã nạp được thêm vào dưới dạng các instance <code>PropertySource</code>
+      tới Spring <code>Environment</code>.
+    </p>
+
+    <p>
+      Nếu bạn không thích <code>application</code> làm tên file cấu hình, bạn có thể chuyển sang tên
+      file khác bằng cách chỉ định property môi trường <code>spring.config.name</code>. Ví dụ, để tìm
+      các file <code>myproject.properties</code> và <code>myproject.yaml</code>, bạn có thể chạy ứng dụng
+      như sau:
+    </p>
+
+<pre><code>$ java -jar myproject.jar --spring.config.name=myproject
+</code></pre>
+
+    <p>
+      Bạn cũng có thể tham chiếu đến một vị trí cụ thể bằng cách dùng property môi trường
+      <code>spring.config.location</code>. Property này nhận một danh sách phân tách bởi dấu phẩy
+      gồm một hoặc nhiều vị trí cần kiểm tra.
+    </p>
+
+    <p>Ví dụ sau cho thấy cách chỉ định hai file riêng biệt:</p>
+
+<pre><code>$ java -jar myproject.jar --spring.config.location=\
+	optional:classpath:/default.properties,\
+	optional:classpath:/override.properties
+</code></pre>
+
+    <div class="admonition tip">
+      <p>
+        Sử dụng tiền tố <code>optional:</code> nếu các vị trí là tùy chọn và bạn không phiền nếu chúng
+        không tồn tại.
+      </p>
+    </div>
+
+    <div class="admonition note">
+      <p>
+        <code>spring.config.name</code>, <code>spring.config.location</code>, và
+        <code>spring.config.additional-location</code> được sử dụng rất sớm để xác định file nào cần
+        nạp. Chúng phải được định nghĩa dưới dạng property môi trường (thường là biến môi trường OS,
+        system property, hoặc đối số dòng lệnh).
+      </p>
+    </div>
+
+    <p>
+      Nếu <code>spring.config.location</code> chứa thư mục (thay vì file), chúng nên kết thúc bằng
+      <code>/</code>. Tại runtime, chúng sẽ được nối thêm với các tên được sinh từ <code>spring.config.name</code>
+      trước khi được nạp. Các file được chỉ định trong <code>spring.config.location</code> được import trực tiếp.
+    </p>
+
+    <div class="admonition note">
+      <p>
+        Cả giá trị thư mục và file đều được mở rộng để kiểm tra các file đặc thù theo profile. Ví dụ,
+        nếu bạn có <code>spring.config.location</code> là <code>classpath:myconfig.properties</code>,
+        bạn cũng sẽ thấy các file <code>classpath:myconfig-&lt;profile&gt;.properties</code> phù hợp được nạp.
+      </p>
+    </div>
+
+    <p>
+      Trong hầu hết các trường hợp, mỗi mục <code>spring.config.location</code> bạn thêm vào sẽ tham
+      chiếu đến một file hoặc thư mục đơn lẻ. Các vị trí được xử lý theo thứ tự chúng được định nghĩa
+      và các vị trí sau có thể ghi đè giá trị của các vị trí trước.
+    </p>
+
+    <p>
+      Nếu bạn có thiết lập vị trí phức tạp và sử dụng các file cấu hình đặc thù theo profile, bạn có
+      thể cần cung cấp thêm gợi ý để Spring Boot biết cách nhóm chúng. Một <em>location group</em>
+      là một tập hợp các vị trí đều được xem xét ở cùng một mức. Ví dụ, bạn có thể muốn nhóm tất cả
+      các vị trí classpath, sau đó là tất cả các vị trí external. Các mục trong một location group
+      nên được phân tách bằng <code>;</code>. Xem ví dụ trong mục <em>Profile Specific Files</em> để
+      biết chi tiết.
+    </p>
+
+    <p>
+      Các vị trí được cấu hình bằng <code>spring.config.location</code> sẽ <strong>thay thế</strong>
+      các vị trí mặc định. Ví dụ, nếu <code>spring.config.location</code> được cấu hình với giá trị
+      <code>optional:classpath:/custom-config/,optional:file:./custom-config/</code>, tập hợp đầy đủ
+      các vị trí được xem xét là:
+    </p>
+    <ol>
+      <li><code>optional:classpath:custom-config/</code></li>
+      <li><code>optional:file:./custom-config/</code></li>
+    </ol>
+
+    <p>
+      Nếu bạn muốn <strong>thêm</strong> các vị trí bổ sung thay vì thay thế, bạn có thể dùng
+      <code>spring.config.additional-location</code>. Các property nạp từ vị trí bổ sung có thể ghi đè
+      lên các property ở vị trí mặc định. Ví dụ, nếu <code>spring.config.additional-location</code>
+      được cấu hình với giá trị <code>optional:classpath:/custom-config/,optional:file:./custom-config/</code>,
+      tập hợp đầy đủ các vị trí được xem xét là:
+    </p>
+    <ol>
+      <li><code>optional:classpath:/;optional:classpath:/config/</code></li>
+      <li><code>optional:file:./;optional:file:./config/;optional:file:./config/*/</code></li>
+      <li><code>optional:classpath:custom-config/</code></li>
+      <li><code>optional:file:./custom-config/</code></li>
+    </ol>
+
+    <p>
+      Thứ tự tìm kiếm này cho phép bạn chỉ định các giá trị mặc định trong một file cấu hình rồi ghi
+      đè có chọn lọc các giá trị đó trong file khác. Bạn có thể cung cấp giá trị mặc định cho ứng dụng
+      của mình trong <code>application.properties</code> (hoặc bất kỳ basename nào khác mà bạn chọn
+      qua <code>spring.config.name</code>) ở một trong các vị trí mặc định. Các giá trị mặc định này
+      sau đó có thể được ghi đè tại runtime bằng một file khác đặt tại một trong các vị trí tùy biến.
+    </p>
+
+    <h3>Optional Locations (Vị trí tùy chọn)</h3>
+
+    <p>
+      Mặc định, khi một vị trí config data được chỉ định không tồn tại, Spring Boot sẽ throw
+      <code>ConfigDataLocationNotFoundException</code> và ứng dụng của bạn sẽ không khởi động được.
+    </p>
+
+    <p>
+      Nếu bạn muốn chỉ định một vị trí, nhưng không phiền nếu nó không phải lúc nào cũng tồn tại,
+      bạn có thể dùng tiền tố <code>optional:</code>. Bạn có thể dùng tiền tố này với property
+      <code>spring.config.location</code> và <code>spring.config.additional-location</code>, cũng
+      như với khai báo <code>spring.config.import</code>.
+    </p>
+
+    <p>
+      Ví dụ, một giá trị <code>spring.config.import</code> là
+      <code>optional:file:./myconfig.properties</code> cho phép ứng dụng của bạn khởi động ngay cả
+      khi file <code>myconfig.properties</code> bị thiếu.
+    </p>
+
+    <p>
+      Nếu bạn muốn bỏ qua tất cả lỗi <code>ConfigDataLocationNotFoundException</code> và luôn tiếp tục
+      khởi động ứng dụng, bạn có thể dùng property <code>spring.config.on-not-found</code>. Đặt giá
+      trị thành <code>ignore</code> bằng <code>SpringApplication.setDefaultProperties(…)</code> hoặc
+      bằng system/environment variable.
+    </p>
+
+    <h3>Wildcard Locations (Vị trí ký tự đại diện)</h3>
+
+    <p>
+      Nếu một vị trí file cấu hình bao gồm ký tự <code>*</code> trong segment đường dẫn cuối cùng,
+      nó được xem là <em>wildcard location</em>. Wildcard được mở rộng khi config được nạp để các
+      thư mục con trực tiếp cũng được kiểm tra. Wildcard location đặc biệt hữu ích trong môi trường
+      như Kubernetes khi có nhiều nguồn config property.
+    </p>
+
+    <p>
+      Ví dụ, nếu bạn có một số cấu hình Redis và một số cấu hình MySQL, bạn có thể muốn giữ hai phần
+      cấu hình riêng biệt, đồng thời yêu cầu cả hai phải có mặt trong file <code>application.properties</code>.
+      Điều này có thể dẫn đến hai file <code>application.properties</code> riêng biệt được mount tại
+      các vị trí khác nhau như <code>/config/redis/application.properties</code> và
+      <code>/config/mysql/application.properties</code>. Trong trường hợp đó, có một wildcard location
+      là <code>config/*/</code> sẽ khiến cả hai file đều được xử lý.
+    </p>
+
+    <p>
+      Mặc định, Spring Boot bao gồm <code>config/*/</code> trong các vị trí tìm kiếm mặc định. Điều này
+      có nghĩa là tất cả thư mục con của thư mục <code>/config</code> bên ngoài file jar của bạn sẽ
+      được tìm kiếm.
+    </p>
+
+    <p>
+      Bạn có thể tự sử dụng wildcard location với property <code>spring.config.location</code> và
+      <code>spring.config.additional-location</code>.
+    </p>
+
+    <div class="admonition note">
+      <p>
+        Một wildcard location chỉ được chứa duy nhất một <code>*</code> và phải kết thúc bằng
+        <code>*/</code> đối với vị trí tìm kiếm là thư mục, hoặc <code>*/&lt;filename&gt;</code> đối
+        với vị trí tìm kiếm là file. Các vị trí có wildcard được sắp xếp theo bảng chữ cái dựa trên
+        đường dẫn tuyệt đối của tên file.
+      </p>
+    </div>
+
+    <div class="admonition note">
+      <p>
+        Wildcard location chỉ hoạt động với thư mục bên ngoài (external). Bạn không thể dùng wildcard
+        trong vị trí <code>classpath:</code>.
+      </p>
+    </div>
+
+    <h3>Profile Specific Files (File đặc thù theo profile)</h3>
+
+    <p>
+      Cùng với các file property <code>application</code>, Spring Boot cũng sẽ thử nạp các file đặc
+      thù theo profile sử dụng quy ước đặt tên <code>application-{profile}</code>. Ví dụ, nếu ứng dụng
+      của bạn kích hoạt một profile tên là <code>prod</code> và sử dụng các file YAML, thì cả
+      <code>application.yaml</code> và <code>application-prod.yaml</code> sẽ được xem xét.
+    </p>
+
+    <p>
+      Các property đặc thù theo profile được nạp từ cùng vị trí với <code>application.properties</code>
+      tiêu chuẩn, và các file đặc thù theo profile luôn ghi đè các file không đặc thù. Nếu nhiều profile
+      được chỉ định, một chiến lược <em>last-wins</em> (cái sau thắng) được áp dụng. Ví dụ, nếu các
+      profile <code>prod,live</code> được chỉ định bởi property <code>spring.profiles.active</code>,
+      các giá trị trong <code>application-prod.properties</code> có thể bị ghi đè bởi các giá trị
+      trong <code>application-live.properties</code>.
+    </p>
+
+    <div class="admonition note">
+      <p>
+        Chiến lược <em>last-wins</em> được áp dụng ở mức location group. Một <code>spring.config.location</code>
+        có giá trị <code>classpath:/cfg/,classpath:/ext/</code> sẽ không có cùng quy tắc ghi đè như
+        <code>classpath:/cfg/;classpath:/ext/</code>.
+      </p>
+    </div>
+
+    <p>
+      Ví dụ, tiếp tục với ví dụ <code>prod,live</code> ở trên, chúng ta có thể có các file sau:
+    </p>
+
+<pre><code>/cfg
+  application-live.properties
+/ext
+  application-live.properties
+  application-prod.properties
+</code></pre>
+
+    <p>
+      Khi chúng ta có <code>spring.config.location</code> là <code>classpath:/cfg/,classpath:/ext/</code>
+      chúng ta xử lý tất cả các file <code>/cfg</code> trước rồi đến tất cả các file <code>/ext</code>:
+    </p>
+    <ol>
+      <li><code>/cfg/application-live.properties</code></li>
+      <li><code>/ext/application-prod.properties</code></li>
+      <li><code>/ext/application-live.properties</code></li>
+    </ol>
+
+    <p>
+      Khi chúng ta có <code>classpath:/cfg/;classpath:/ext/</code> thay thế (với dấu phân cách
+      <code>;</code>) chúng ta xử lý <code>/cfg</code> và <code>/ext</code> ở cùng một mức:
+    </p>
+    <ol>
+      <li><code>/ext/application-prod.properties</code></li>
+      <li><code>/cfg/application-live.properties</code></li>
+      <li><code>/ext/application-live.properties</code></li>
+    </ol>
+
+    <p>
+      <code>Environment</code> có một tập profile mặc định (mặc định là <code>[default]</code>) được
+      sử dụng nếu không có active profile nào được đặt. Nói cách khác, nếu không có profile nào được
+      kích hoạt một cách rõ ràng, thì các property từ <code>application-default</code> sẽ được xem xét.
+    </p>
+
+    <div class="admonition note">
+      <p>
+        Các file property chỉ bao giờ được nạp một lần. Nếu bạn đã trực tiếp import một file property
+        đặc thù theo profile thì nó sẽ không được import lần thứ hai.
+      </p>
+    </div>
+
+    <h3>Importing Additional Data (Import dữ liệu bổ sung)</h3>
+
+    <p>
+      Application properties có thể import thêm config data từ các vị trí khác bằng property
+      <code>spring.config.import</code>. Imports được xử lý khi chúng được phát hiện và được coi như
+      các tài liệu bổ sung được chèn ngay dưới tài liệu khai báo import.
+    </p>
+
+    <p>Ví dụ, bạn có thể có nội dung sau trong file <code>application.properties</code> trên classpath:</p>
+
+    <div class="code-tabs">
+      <strong>Properties</strong>
+<pre><code>spring.application.name=myapp
+spring.config.import=optional:file:./dev.properties
+</code></pre>
+      <strong>YAML</strong>
+<pre><code>spring:
+  application:
+    name: "myapp"
+  config:
+    import: "optional:file:./dev.properties"
+</code></pre>
+    </div>
+
+    <p>
+      Điều này sẽ kích hoạt việc import file <code>dev.properties</code> trong thư mục hiện tại (nếu
+      file đó tồn tại). Các giá trị từ <code>dev.properties</code> đã import sẽ có độ ưu tiên cao hơn
+      file đã kích hoạt việc import. Trong ví dụ trên, <code>dev.properties</code> có thể định nghĩa
+      lại <code>spring.application.name</code> thành một giá trị khác.
+    </p>
+
+    <p>Một import sẽ chỉ được import một lần dù nó được khai báo bao nhiêu lần đi nữa.</p>
+
+    <h4>Sử dụng vị trí "Fixed" và "Import Relative"</h4>
+
+    <p>
+      Imports có thể được chỉ định dưới dạng vị trí <em>fixed</em> hoặc <em>import relative</em>.
+      Một vị trí fixed luôn phân giải về cùng một resource cơ sở, bất kể nơi property
+      <code>spring.config.import</code> được khai báo. Một vị trí import relative phân giải tương đối
+      so với file khai báo property <code>spring.config.import</code>.
+    </p>
+
+    <p>
+      Một vị trí bắt đầu bằng dấu gạch chéo (<code>/</code>) hoặc tiền tố kiểu URL (<code>file:</code>,
+      <code>classpath:</code>, v.v.) được coi là fixed. Tất cả các vị trí khác được coi là import relative.
+    </p>
+
+    <p>
+      Tiền tố <code>optional:</code> không được tính đến khi xác định một vị trí là fixed hay import relative.
+    </p>
+
+    <p>
+      Ví dụ, giả sử chúng ta có thư mục <code>/demo</code> chứa file <code>application.jar</code>.
+      Chúng ta có thể thêm file <code>/demo/application.properties</code> với nội dung sau:
+    </p>
+
+<pre><code>spring.config.import=optional:core/core.properties
+</code></pre>
+
+    <p>
+      Đây là một vị trí import relative và do đó sẽ thử nạp file <code>/demo/core/core.properties</code>
+      nếu nó tồn tại.
+    </p>
+
+    <p>Nếu <code>/demo/core/core.properties</code> có nội dung sau:</p>
+
+<pre><code>spring.config.import=optional:extra/extra.properties
+</code></pre>
+
+    <p>
+      Nó sẽ thử nạp <code>/demo/core/extra/extra.properties</code>. <code>optional:extra/extra.properties</code>
+      tương đối so với <code>/demo/core/core.properties</code> nên thư mục đầy đủ là <code>/demo/core/</code>
+      + <code>extra/extra.properties</code>.
+    </p>
+
+    <h4>Property Ordering (Thứ tự property)</h4>
+
+    <p>
+      Thứ tự một import được định nghĩa bên trong một tài liệu đơn lẻ trong file properties/yaml không
+      quan trọng. Chẳng hạn, hai ví dụ dưới đây cho cùng kết quả:
+    </p>
+
+    <div class="code-tabs">
+      <strong>Ví dụ 1 - Properties</strong>
+<pre><code>spring.config.import=my.properties
+my.property=value
+</code></pre>
+      <strong>Ví dụ 1 - YAML</strong>
+<pre><code>spring:
+  config:
+    import: "my.properties"
+my:
+  property: "value"
+</code></pre>
+    </div>
+
+    <div class="code-tabs">
+      <strong>Ví dụ 2 - Properties</strong>
+<pre><code>my.property=value
+spring.config.import=my.properties
+</code></pre>
+      <strong>Ví dụ 2 - YAML</strong>
+<pre><code>my:
+  property: "value"
+spring:
+  config:
+    import: "my.properties"
+</code></pre>
+    </div>
+
+    <p>
+      Trong cả hai ví dụ trên, các giá trị từ file <code>my.properties</code> sẽ có độ ưu tiên cao hơn
+      file đã kích hoạt việc import.
+    </p>
+
+    <p>
+      Có thể chỉ định nhiều vị trí dưới một key <code>spring.config.import</code> duy nhất. Các vị trí
+      sẽ được xử lý theo thứ tự chúng được định nghĩa, với các import sau có độ ưu tiên cao hơn.
+    </p>
+
+    <div class="admonition note">
+      <p>
+        Khi thích hợp, các biến thể đặc thù theo profile cũng được xem xét cho việc import. Ví dụ
+        ở trên sẽ import cả <code>my.properties</code> cũng như bất kỳ biến thể
+        <code>my-&lt;profile&gt;.properties</code> nào.
+      </p>
+    </div>
+
+    <p>
+      Spring Boot bao gồm một API có thể cắm thêm (pluggable) cho phép hỗ trợ nhiều địa chỉ vị trí
+      khác nhau. Mặc định, bạn có thể import Java Properties, YAML và configuration tree.
+    </p>
+
+    <div class="admonition tip">
+      <p>
+        Các jar của bên thứ ba có thể cung cấp hỗ trợ cho các công nghệ bổ sung (không có yêu cầu file
+        phải là local). Ví dụ, bạn có thể tưởng tượng config data đến từ các kho external như Consul,
+        Apache ZooKeeper hoặc Netflix Archaius.
+      </p>
+    </div>
+
+    <p>
+      Nếu bạn muốn hỗ trợ vị trí của riêng mình, hãy xem các class <code>ConfigDataLocationResolver</code>
+      và <code>ConfigDataLoader</code> trong package <code>org.springframework.boot.context.config</code>.
+    </p>
+
+    <h3>Importing Extensionless Files (Import file không có phần mở rộng)</h3>
+
+    <p>
+      Một số nền tảng cloud không thể thêm phần mở rộng file vào các file được mount theo volume. Để
+      import các file không có phần mở rộng này, bạn cần đưa cho Spring Boot một gợi ý để nó biết cách
+      nạp chúng. Bạn có thể làm điều này bằng cách đặt một gợi ý phần mở rộng trong dấu ngoặc vuông.
+    </p>
+
+    <p>
+      Ví dụ, giả sử bạn có file <code>/etc/config/myconfig</code> mà bạn muốn import dưới dạng yaml.
+      Bạn có thể import nó từ <code>application.properties</code> bằng cú pháp sau:
+    </p>
+
+    <div class="code-tabs">
+      <strong>Properties</strong>
+<pre><code>spring.config.import=file:/etc/config/myconfig[.yaml]
+</code></pre>
+      <strong>YAML</strong>
+<pre><code>spring:
+  config:
+    import: "file:/etc/config/myconfig[.yaml]"
+</code></pre>
+    </div>
+
+    <h3>Using Environment Variables (Sử dụng biến môi trường)</h3>
+
+    <p>
+      Khi chạy ứng dụng trên một nền tảng cloud (như Kubernetes), bạn thường cần đọc các giá trị config
+      do nền tảng cung cấp. Bạn có thể dùng biến môi trường cho mục đích này, hoặc bạn có thể dùng
+      configuration tree.
+    </p>
+
+    <p>
+      Bạn thậm chí có thể lưu trữ toàn bộ cấu hình ở định dạng properties hoặc yaml trong các biến môi
+      trường (đa dòng) và nạp chúng bằng tiền tố <code>env:</code>. Giả sử có một biến môi trường tên
+      là <code>MY_CONFIGURATION</code> với nội dung này:
+    </p>
+
+<pre><code>my.name=Service1
+my.cluster=Cluster1
+</code></pre>
+
+    <p>Sử dụng tiền tố <code>env:</code> có thể import tất cả property từ biến này:</p>
+
+    <div class="code-tabs">
+      <strong>Properties</strong>
+<pre><code>spring.config.import=env:MY_CONFIGURATION
+</code></pre>
+      <strong>YAML</strong>
+<pre><code>spring:
+  config:
+    import: "env:MY_CONFIGURATION"
+</code></pre>
+    </div>
+
+    <p>
+      Tính năng này cũng hỗ trợ chỉ định phần mở rộng. Phần mở rộng mặc định là <code>.properties</code>.
+    </p>
+
+    <h3>Using Configuration Trees (Sử dụng cây cấu hình)</h3>
+
+    <p>
+      Lưu trữ giá trị config trong biến môi trường có nhược điểm, đặc biệt nếu giá trị được cho là
+      phải giữ bí mật.
+    </p>
+
+    <p>
+      Như một giải pháp thay thế cho biến môi trường, nhiều nền tảng cloud hiện cho phép bạn map
+      cấu hình vào các volume dữ liệu được mount. Ví dụ, Kubernetes có thể mount volume cả
+      <code>ConfigMaps</code> và <code>Secrets</code>.
+    </p>
+
+    <p>Có hai mẫu volume mount phổ biến có thể được sử dụng:</p>
+    <ol>
+      <li>Một file đơn lẻ chứa một tập hợp đầy đủ các property (thường được viết bằng YAML).</li>
+      <li>Nhiều file được ghi vào một cây thư mục, với tên file trở thành 'key' và nội dung trở thành 'value'.</li>
+    </ol>
+
+    <p>
+      Đối với trường hợp đầu tiên, bạn có thể import file YAML hoặc Properties trực tiếp bằng
+      <code>spring.config.import</code> như đã mô tả ở trên. Đối với trường hợp thứ hai, bạn cần dùng
+      tiền tố <code>configtree:</code> để Spring Boot biết rằng nó cần phơi bày tất cả các file dưới
+      dạng property.
+    </p>
+
+    <p>Ví dụ, hãy tưởng tượng Kubernetes đã mount volume sau:</p>
+
+<pre><code>etc/
+  config/
+    myapp/
+      username
+      password
+</code></pre>
+
+    <p>
+      Nội dung của file <code>username</code> sẽ là một giá trị config, và nội dung của <code>password</code>
+      sẽ là một secret.
+    </p>
+
+    <p>
+      Để import các property này, bạn có thể thêm vào file <code>application.properties</code> hoặc
+      <code>application.yaml</code> của mình:
+    </p>
+
+    <div class="code-tabs">
+      <strong>Properties</strong>
+<pre><code>spring.config.import=optional:configtree:/etc/config/
+</code></pre>
+      <strong>YAML</strong>
+<pre><code>spring:
+  config:
+    import: "optional:configtree:/etc/config/"
+</code></pre>
+    </div>
+
+    <p>
+      Sau đó, bạn có thể truy cập hoặc inject các property <code>myapp.username</code> và
+      <code>myapp.password</code> từ <code>Environment</code> theo cách thông thường.
+    </p>
+
+    <p>
+      Tên các thư mục và file dưới config tree tạo thành tên property. Trong ví dụ trên, để truy cập
+      các property dưới dạng <code>username</code> và <code>password</code>, bạn có thể đặt
+      <code>spring.config.import</code> thành <code>optional:configtree:/etc/config/myapp</code>.
+    </p>
+
+    <div class="admonition note">
+      <p>
+        Tên file với ký hiệu chấm cũng được map đúng. Ví dụ, trong ví dụ trên, một file tên là
+        <code>myapp.username</code> trong <code>/etc/config</code> sẽ tạo ra property
+        <code>myapp.username</code> trong <code>Environment</code>.
+      </p>
+    </div>
+
+    <div class="admonition note">
+      <p>
+        Giá trị Configuration tree có thể được bind vào cả kiểu <code>String</code> và <code>byte[]</code>
+        tùy thuộc vào nội dung được mong đợi.
+      </p>
+    </div>
+
+    <p>
+      Nếu bạn có nhiều config tree để import từ cùng một thư mục cha, bạn có thể dùng phím tắt
+      wildcard. Bất kỳ vị trí <code>configtree:</code> nào kết thúc bằng <code>/*/</code> sẽ import
+      tất cả các thư mục con trực tiếp dưới dạng config tree. Như với một import không wildcard, tên
+      các thư mục và file dưới mỗi config tree tạo thành tên property.
+    </p>
+
+    <p>Ví dụ, cho volume sau:</p>
+
+<pre><code>etc/
+  config/
+    dbconfig/
+      db/
+        username
+        password
+    mqconfig/
+      mq/
+        username
+        password
+</code></pre>
+
+    <p>Bạn có thể dùng <code>configtree:/etc/config/*/</code> làm vị trí import:</p>
+
+    <div class="code-tabs">
+      <strong>Properties</strong>
+<pre><code>spring.config.import=optional:configtree:/etc/config/*/
+</code></pre>
+      <strong>YAML</strong>
+<pre><code>spring:
+  config:
+    import: "optional:configtree:/etc/config/*/"
+</code></pre>
+    </div>
+
+    <p>
+      Điều này sẽ thêm các property <code>db.username</code>, <code>db.password</code>,
+      <code>mq.username</code> và <code>mq.password</code>.
+    </p>
+
+    <div class="admonition note">
+      <p>
+        Các thư mục được nạp bằng wildcard được sắp xếp theo bảng chữ cái. Nếu bạn cần thứ tự khác,
+        bạn nên liệt kê mỗi vị trí dưới dạng một import riêng biệt.
+      </p>
+    </div>
+
+    <p>
+      Configuration tree cũng có thể được dùng cho Docker secrets. Khi một Docker swarm service được
+      cấp quyền truy cập một secret, secret sẽ được mount vào container. Ví dụ, nếu một secret tên là
+      <code>db.password</code> được mount tại vị trí <code>/run/secrets/</code>, bạn có thể làm cho
+      <code>db.password</code> khả dụng đối với Spring environment bằng cách sau:
+    </p>
+
+    <div class="code-tabs">
+      <strong>Properties</strong>
+<pre><code>spring.config.import=optional:configtree:/run/secrets/
+</code></pre>
+      <strong>YAML</strong>
+<pre><code>spring:
+  config:
+    import: "optional:configtree:/run/secrets/"
+</code></pre>
+    </div>
+
+    <h3>Property Placeholders (Trình giữ chỗ property)</h3>
+
+    <p>
+      Các giá trị trong <code>application.properties</code> và <code>application.yaml</code> được lọc
+      qua <code>Environment</code> hiện có khi chúng được sử dụng, vì vậy bạn có thể tham chiếu trở
+      lại các giá trị đã được định nghĩa trước đó (ví dụ từ System properties hoặc biến môi trường).
+      Cú pháp property-placeholder tiêu chuẩn <code>${name}</code> có thể được dùng ở bất kỳ đâu trong
+      một giá trị. Property placeholder cũng có thể chỉ định giá trị mặc định bằng cách dùng <code>:</code>
+      để phân tách giá trị mặc định khỏi tên property, ví dụ <code>${name:default}</code>.
+    </p>
+
+    <p>Việc sử dụng placeholder có và không có giá trị mặc định được thể hiện trong ví dụ sau:</p>
+
+    <div class="code-tabs">
+      <strong>Properties</strong>
+<pre><code>app.name=MyApp
+app.description=${app.name} is a Spring Boot application written by ${username:Unknown}
+</code></pre>
+      <strong>YAML</strong>
+<pre><code>app:
+  name: "MyApp"
+  description: "${app.name} is a Spring Boot application written by ${username:Unknown}"
+</code></pre>
+    </div>
+
+    <p>
+      Giả sử property <code>username</code> chưa được đặt ở nơi khác, <code>app.description</code>
+      sẽ có giá trị <code>MyApp is a Spring Boot application written by Unknown</code>.
+    </p>
+
+    <div class="admonition tip">
+      <p>
+        Bạn nên luôn tham chiếu tên property trong placeholder bằng dạng chính tắc của nó (kebab-case
+        chỉ dùng chữ thường). Điều này sẽ cho phép Spring Boot dùng cùng logic như khi nó thực hiện
+        relaxed binding cho <code>@ConfigurationProperties</code>.
+      </p>
+      <p>
+        Ví dụ, <code>${demo.item-price}</code> sẽ lấy được các dạng <code>demo.item-price</code> và
+        <code>demo.itemPrice</code> từ file <code>application.properties</code>, cũng như
+        <code>DEMO_ITEMPRICE</code> từ system environment. Nếu bạn dùng <code>${demo.itemPrice}</code>
+        thay thế, nó sẽ lấy được dạng <code>demo.itemPrice</code> từ file <code>application.properties</code>,
+        cũng như <code>DEMO_ITEMPRICE</code> từ system environment, nhưng <code>demo.item-price</code>
+        sẽ không được xem xét.
+      </p>
+    </div>
+
+    <p>
+      Bạn cũng có thể dùng kỹ thuật này để tạo các biến thể "ngắn" của các property Spring Boot hiện
+      có. Xem mục <em>Use 'Short' Command Line Arguments</em> trong "How-to Guides" để biết chi tiết.
+    </p>
+
+    <h3>Working With Multi-Document Files (Làm việc với file đa tài liệu)</h3>
+
+    <p>
+      Spring Boot cho phép bạn chia một file vật lý đơn thành nhiều tài liệu logic (logical documents),
+      mỗi tài liệu được thêm độc lập. Các tài liệu được xử lý theo thứ tự, từ trên xuống dưới. Các
+      tài liệu sau có thể ghi đè các property được định nghĩa trong các tài liệu trước.
+    </p>
+
+    <p>
+      Đối với file <code>application.yaml</code>, cú pháp đa tài liệu YAML chuẩn được sử dụng. Ba dấu
+      gạch nối liên tiếp đại diện cho điểm kết thúc của một tài liệu và điểm bắt đầu của tài liệu tiếp theo.
+    </p>
+
+    <p>Ví dụ, file sau có hai tài liệu logic:</p>
+
+<pre><code>spring:
+  application:
+    name: "MyApp"
+---
+spring:
+  application:
+    name: "MyCloudApp"
+  config:
+    activate:
+      on-cloud-platform: "kubernetes"
+</code></pre>
+
+    <p>
+      Đối với file <code>application.properties</code>, một comment đặc biệt <code>#---</code> hoặc
+      <code>!---</code> được dùng để đánh dấu các điểm chia tài liệu:
+    </p>
+
+<pre><code>spring.application.name=MyApp
+#---
+spring.application.name=MyCloudApp
+spring.config.activate.on-cloud-platform=kubernetes
+</code></pre>
+
+    <div class="admonition note">
+      <p>
+        Dấu phân cách file property không được có khoảng trắng đầu dòng và phải có chính xác ba ký tự
+        gạch nối. Các dòng ngay trước và sau dấu phân cách không được có cùng tiền tố comment.
+      </p>
+    </div>
+
+    <p>
+      File property đa tài liệu thường được sử dụng kết hợp với các property kích hoạt như
+      <code>spring.config.activate.on-profile</code>. Xem mục tiếp theo để biết chi tiết.
+    </p>
+
+    <div class="admonition warn">
+      <p>
+        File property đa tài liệu không thể được nạp bằng annotation <code>@PropertySource</code>
+        hoặc <code>@TestPropertySource</code>.
+      </p>
+    </div>
+
+    <h3>Activation Properties (Property kích hoạt)</h3>
+
+    <p>
+      Đôi khi rất hữu ích để chỉ kích hoạt một tập property nhất định khi đáp ứng những điều kiện cụ
+      thể. Ví dụ, bạn có thể có các property chỉ liên quan khi một profile cụ thể đang hoạt động.
+    </p>
+
+    <p>
+      Bạn có thể kích hoạt có điều kiện một tài liệu property bằng <code>spring.config.activate.*</code>.
+    </p>
+
+    <p>Các property kích hoạt sau có sẵn:</p>
+
+    <table>
+      <thead>
+        <tr><th>Property</th><th>Ghi chú</th></tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><code>on-profile</code></td>
+          <td>Một biểu thức profile phải khớp để tài liệu được kích hoạt, hoặc một danh sách biểu thức profile mà ít nhất một biểu thức phải khớp để tài liệu được kích hoạt.</td>
+        </tr>
+        <tr>
+          <td><code>on-cloud-platform</code></td>
+          <td><code>CloudPlatform</code> phải được phát hiện để tài liệu được kích hoạt.</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <p>
+      Ví dụ, đoạn sau chỉ định rằng tài liệu thứ hai chỉ hoạt động khi đang chạy trên Kubernetes, và
+      chỉ khi profile "prod" hoặc "staging" đang hoạt động:
+    </p>
+
+    <div class="code-tabs">
+      <strong>Properties</strong>
+<pre><code>myprop=always-set
+#---
+spring.config.activate.on-cloud-platform=kubernetes
+spring.config.activate.on-profile=prod | staging
+myotherprop=sometimes-set
+</code></pre>
+      <strong>YAML</strong>
+<pre><code>myprop:
+  "always-set"
+---
+spring:
+  config:
+    activate:
+      on-cloud-platform: "kubernetes"
+      on-profile: "prod | staging"
+myotherprop: "sometimes-set"
+</code></pre>
+    </div>
+
+    <h2>Encrypting Properties (Mã hóa property)</h2>
+
+    <p>
+      Spring Boot không cung cấp hỗ trợ tích hợp sẵn để mã hóa giá trị property, tuy nhiên, nó cung
+      cấp các điểm móc (hook points) cần thiết để sửa đổi giá trị chứa trong Spring <code>Environment</code>.
+      Interface <code>EnvironmentPostProcessor</code> cho phép bạn thao tác <code>Environment</code>
+      trước khi ứng dụng khởi động. Xem <em>Customize the Environment or ApplicationContext Before
+      It Starts</em> để biết chi tiết.
+    </p>
+
+    <p>
+      Nếu bạn cần một cách an toàn để lưu trữ thông tin xác thực và mật khẩu, dự án Spring Cloud Vault
+      cung cấp hỗ trợ lưu trữ cấu hình ngoại tuyến trong HashiCorp Vault.
+    </p>
+
+    <h2>Working With YAML (Làm việc với YAML)</h2>
+
+    <p>
+      YAML là một superset của JSON và do đó là định dạng thuận tiện để chỉ định dữ liệu cấu hình phân
+      cấp. Class <code>SpringApplication</code> tự động hỗ trợ YAML như một thay thế cho properties
+      bất cứ khi nào bạn có thư viện SnakeYAML trên classpath của mình.
+    </p>
+
+    <div class="admonition note">
+      <p>
+        Nếu bạn dùng các starter, SnakeYAML được cung cấp tự động bởi <code>spring-boot-starter</code>.
+      </p>
+    </div>
+
+    <h3>Mapping YAML to Properties (Map YAML sang Properties)</h3>
+
+    <p>
+      Tài liệu YAML cần được chuyển đổi từ định dạng phân cấp sang cấu trúc phẳng có thể được sử dụng
+      với Spring <code>Environment</code>. Ví dụ, hãy xét tài liệu YAML sau:
+    </p>
+
+<pre><code>environments:
+  dev:
+    url: "https://dev.example.com"
+    name: "Developer Setup"
+  prod:
+    url: "https://another.example.com"
+    name: "My Cool App"
+</code></pre>
+
+    <p>Để truy cập các property này từ <code>Environment</code>, chúng sẽ được làm phẳng như sau:</p>
+
+<pre><code>environments.dev.url=https://dev.example.com
+environments.dev.name=Developer Setup
+environments.prod.url=https://another.example.com
+environments.prod.name=My Cool App
+</code></pre>
+
+    <p>
+      Tương tự, các list YAML cũng cần được làm phẳng. Chúng được biểu diễn dưới dạng property key
+      với bộ giải tham chiếu (dereferencer) <code>[index]</code>. Ví dụ, hãy xét YAML sau:
+    </p>
+
+<pre><code>my:
+  servers:
+  - "dev.example.com"
+  - "another.example.com"
+</code></pre>
+
+    <p>Ví dụ trên sẽ được chuyển đổi thành các property này:</p>
+
+<pre><code>my.servers[0]=dev.example.com
+my.servers[1]=another.example.com
+</code></pre>
+
+    <div class="admonition tip">
+      <p>
+        Property sử dụng ký hiệu <code>[index]</code> có thể được bind vào các đối tượng Java
+        <code>List</code> hoặc <code>Set</code> bằng cách dùng class <code>Binder</code> của Spring
+        Boot. Để biết thêm chi tiết, xem mục <em>Type-safe Configuration Properties</em> dưới đây.
+      </p>
+    </div>
+
+    <div class="admonition warn">
+      <p>
+        File YAML không thể được nạp bằng annotation <code>@PropertySource</code> hoặc
+        <code>@TestPropertySource</code>. Vì vậy, trong trường hợp bạn cần nạp giá trị theo cách đó,
+        bạn cần dùng file properties.
+      </p>
+    </div>
+
+    <h3>Directly Loading YAML (Nạp trực tiếp YAML)</h3>
+
+    <p>
+      Spring Framework cung cấp hai class tiện lợi có thể được dùng để nạp tài liệu YAML.
+      <code>YamlPropertiesFactoryBean</code> nạp YAML dưới dạng <code>Properties</code> và
+      <code>YamlMapFactoryBean</code> nạp YAML dưới dạng <code>Map</code>.
+    </p>
+
+    <p>
+      Bạn cũng có thể dùng class <code>YamlPropertySourceLoader</code> nếu bạn muốn nạp YAML dưới dạng
+      Spring <code>PropertySource</code>.
+    </p>
+
+    <h2>Configuring Random Values (Cấu hình giá trị ngẫu nhiên)</h2>
+
+    <p>
+      <code>RandomValuePropertySource</code> hữu ích để inject các giá trị ngẫu nhiên (ví dụ vào secret
+      hoặc test case). Nó có thể tạo ra các kiểu integer, long, uuid, hoặc string, như được thể hiện
+      trong ví dụ sau:
+    </p>
+
+    <div class="code-tabs">
+      <strong>Properties</strong>
+<pre><code>my.secret=${random.value}
+my.number=${random.int}
+my.bignumber=${random.long}
+my.uuid=${random.uuid}
+my.number-less-than-ten=${random.int(10)}
+my.number-in-range=${random.int[1024,65536]}
+</code></pre>
+      <strong>YAML</strong>
+<pre><code>my:
+  secret: "${random.value}"
+  number: "${random.int}"
+  bignumber: "${random.long}"
+  uuid: "${random.uuid}"
+  number-less-than-ten: "${random.int(10)}"
+  number-in-range: "${random.int[1024,65536]}"
+</code></pre>
+    </div>
+
+    <p>
+      Cú pháp <code>random.int*</code> là <code>OPEN value (,max) CLOSE</code> trong đó <code>OPEN,CLOSE</code>
+      là bất kỳ ký tự nào và <code>value,max</code> là số nguyên. Nếu <code>max</code> được cung cấp,
+      thì <code>value</code> là giá trị nhỏ nhất và <code>max</code> là giá trị lớn nhất (loại trừ).
+    </p>
+
+    <h2>Configuring System Environment Properties (Cấu hình property biến môi trường hệ thống)</h2>
+
+    <p>
+      Spring Boot hỗ trợ đặt một tiền tố cho các property môi trường. Điều này hữu ích nếu môi trường
+      hệ thống được chia sẻ bởi nhiều ứng dụng Spring Boot với các yêu cầu cấu hình khác nhau. Tiền
+      tố cho property biến môi trường hệ thống có thể được đặt trực tiếp trên <code>SpringApplication</code>
+      bằng cách gọi phương thức <code>setEnvironmentPrefix(…)</code> trước khi ứng dụng được chạy.
+    </p>
+
+    <p>
+      Ví dụ, nếu bạn đặt tiền tố thành <code>input</code>, một property như <code>remote.timeout</code>
+      sẽ được phân giải thành <code>INPUT_REMOTE_TIMEOUT</code> trong môi trường hệ thống.
+    </p>
+
+    <div class="admonition note">
+      <p>
+        Tiền tố <em>chỉ</em> áp dụng cho property biến môi trường hệ thống. Ví dụ trên sẽ tiếp tục dùng
+        <code>remote.timeout</code> khi đọc property từ các nguồn khác.
+      </p>
+    </div>
+
+    <h2>Type-safe Configuration Properties (Configuration Properties an toàn kiểu)</h2>
+
+    <p>
+      Việc sử dụng annotation <code>@Value("${property}")</code> để inject configuration properties
+      đôi khi có thể cồng kềnh, đặc biệt nếu bạn đang làm việc với nhiều property hoặc dữ liệu của bạn
+      có bản chất phân cấp. Spring Boot cung cấp một phương thức thay thế để làm việc với các property
+      cho phép các bean strongly typed quản lý và xác thực cấu hình ứng dụng của bạn.
+    </p>
+
+    <div class="admonition tip">
+      <p>Xem thêm sự khác biệt giữa <code>@Value</code> và type-safe configuration properties.</p>
+    </div>
+
+    <h3>JavaBean Properties Binding</h3>
+
+    <p>
+      Có thể bind một bean khai báo các thuộc tính JavaBean tiêu chuẩn như được thể hiện trong ví dụ sau:
+    </p>
+
+    <div class="code-tabs">
+      <strong>Java</strong>
+<pre><code>import java.net.InetAddress;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
+
+import org.springframework.boot.context.properties.ConfigurationProperties;
+
+@ConfigurationProperties("my.service")
+public class MyProperties {
+
+	private boolean enabled;
+
+	private InetAddress remoteAddress;
+
+	private final Security security = new Security();
+
+	// getters / setters...
+
+	public boolean isEnabled() {
+		return this.enabled;
+	}
+
+	public void setEnabled(boolean enabled) {
+		this.enabled = enabled;
+	}
+
+	public InetAddress getRemoteAddress() {
+		return this.remoteAddress;
+	}
+
+	public void setRemoteAddress(InetAddress remoteAddress) {
+		this.remoteAddress = remoteAddress;
+	}
+
+	public Security getSecurity() {
+		return this.security;
+	}
+
+	public static class Security {
+
+		private String username;
+
+		private String password;
+
+		private List&lt;String&gt; roles = new ArrayList&lt;&gt;(Collections.singleton("USER"));
+
+		// getters / setters...
+
+		public String getUsername() {
+			return this.username;
+		}
+
+		public void setUsername(String username) {
+			this.username = username;
+		}
+
+		public String getPassword() {
+			return this.password;
+		}
+
+		public void setPassword(String password) {
+			this.password = password;
+		}
+
+		public List&lt;String&gt; getRoles() {
+			return this.roles;
+		}
+
+		public void setRoles(List&lt;String&gt; roles) {
+			this.roles = roles;
+		}
+
+	}
+
+}
+</code></pre>
+      <strong>Kotlin</strong>
+<pre><code>import org.springframework.boot.context.properties.ConfigurationProperties
+import java.net.InetAddress
+
+@ConfigurationProperties("my.service")
+class MyProperties {
+
+	var isEnabled = false
+
+	var remoteAddress: InetAddress? = null
+
+	val security = Security()
+
+	class Security {
+
+		var username: String? = null
+
+		var password: String? = null
+
+		var roles: List&lt;String&gt; = ArrayList(setOf("USER"))
+
+	}
+
+}
+</code></pre>
+    </div>
+
+    <p>POJO trên định nghĩa các property sau:</p>
+    <ul>
+      <li><code>my.service.enabled</code>, với giá trị mặc định <code>false</code>.</li>
+      <li><code>my.service.remote-address</code>, với một kiểu có thể được ép từ <code>String</code>.</li>
+      <li><code>my.service.security.username</code>, với một đối tượng "security" lồng nhau mà tên của nó được xác định bởi tên property. Đặc biệt, kiểu hoàn toàn không được sử dụng ở đó và có thể là <code>SecurityProperties</code>.</li>
+      <li><code>my.service.security.password</code>.</li>
+      <li><code>my.service.security.roles</code>, với một collection các <code>String</code> mặc định là <code>USER</code>.</li>
+    </ul>
+
+    <div class="admonition note">
+      <p>
+        Để dùng một từ khóa dành riêng (reserved keyword) làm tên property, chẳng hạn
+        <code>my.service.import</code>, hãy dùng annotation <code>@Name</code> trên field của property.
+      </p>
+    </div>
+
+    <div class="admonition note">
+      <p>
+        Các property map tới class <code>@ConfigurationProperties</code> có sẵn trong Spring Boot,
+        được cấu hình thông qua file properties, file YAML, biến môi trường và các cơ chế khác, là
+        public API nhưng các accessor (getter/setter) của chính class đó không được dùng trực tiếp.
+      </p>
+    </div>
+
+    <p>
+      Cách bố trí như vậy dựa trên một constructor mặc định rỗng và getter/setter thường là bắt buộc,
+      vì binding thông qua các property descriptor JavaBean tiêu chuẩn, giống như trong Spring MVC.
+      Một setter có thể được bỏ qua trong các trường hợp sau:
+    </p>
+    <ul>
+      <li>Map và Collection được khởi tạo trước, miễn là chúng được khởi tạo với một implementation có thể thay đổi (mutable, như field <code>roles</code> trong ví dụ trên).</li>
+      <li>POJO lồng nhau được khởi tạo trước (như field <code>Security</code> trong ví dụ trên). Nếu bạn muốn binder tạo instance ngay lập tức (on the fly) bằng cách dùng constructor mặc định của nó, bạn cần một setter.</li>
+    </ul>
+
+    <p>
+      Một số người dùng Project Lombok để thêm getter và setter tự động. Đảm bảo rằng Lombok không
+      sinh bất kỳ constructor đặc biệt nào cho kiểu như vậy, vì nó được container sử dụng tự động để
+      khởi tạo đối tượng.
+    </p>
+
+    <p>
+      Cuối cùng, chỉ các thuộc tính JavaBean tiêu chuẩn được xem xét và việc binding trên các thuộc
+      tính tĩnh (static) không được hỗ trợ.
+    </p>
+
+    <h3>Constructor Binding</h3>
+
+    <p>
+      Ví dụ trong mục trước có thể được viết lại theo kiểu bất biến (immutable) như được thể hiện
+      trong ví dụ sau:
+    </p>
+
+    <div class="code-tabs">
+      <strong>Java</strong>
+<pre><code>import java.net.InetAddress;
+import java.util.List;
+
+import org.springframework.boot.context.properties.ConfigurationProperties;
+import org.springframework.boot.context.properties.bind.DefaultValue;
+
+@ConfigurationProperties("my.service")
+public class MyProperties {
+
+	// fields...
+
+	private final boolean enabled;
+
+	private final InetAddress remoteAddress;
+
+	private final Security security;
+
+
+	public MyProperties(boolean enabled, InetAddress remoteAddress, Security security) {
+		this.enabled = enabled;
+		this.remoteAddress = remoteAddress;
+		this.security = security;
+	}
+
+	// getters...
+
+	public boolean isEnabled() {
+		return this.enabled;
+	}
+
+	public InetAddress getRemoteAddress() {
+		return this.remoteAddress;
+	}
+
+	public Security getSecurity() {
+		return this.security;
+	}
+
+	public static class Security {
+
+		// fields...
+
+		private final String username;
+
+		private final String password;
+
+		private final List&lt;String&gt; roles;
+
+
+		public Security(String username, String password, @DefaultValue("USER") List&lt;String&gt; roles) {
+			this.username = username;
+			this.password = password;
+			this.roles = roles;
+		}
+
+		// getters...
+
+		public String getUsername() {
+			return this.username;
+		}
+
+		public String getPassword() {
+			return this.password;
+		}
+
+		public List&lt;String&gt; getRoles() {
+			return this.roles;
+		}
+
+	}
+
+}
+</code></pre>
+      <strong>Kotlin</strong>
+<pre><code>import org.springframework.boot.context.properties.ConfigurationProperties
+import org.springframework.boot.context.properties.bind.DefaultValue
+import java.net.InetAddress
+
+@ConfigurationProperties("my.service")
+class MyProperties(val enabled: Boolean, val remoteAddress: InetAddress,
+		val security: Security) {
+
+	class Security(val username: String, val password: String,
+			@param:DefaultValue("USER") val roles: List&lt;String&gt;)
+
+}
+</code></pre>
+    </div>
+
+    <p>
+      Trong thiết lập này, sự hiện diện của một constructor có tham số duy nhất ngụ ý rằng constructor
+      binding sẽ được sử dụng. Điều này có nghĩa là binder sẽ tìm constructor có các tham số mà bạn
+      muốn được bind. Nếu class của bạn có nhiều constructor, annotation <code>@ConstructorBinding</code>
+      có thể được dùng để chỉ định constructor nào sẽ được dùng cho constructor binding.
+    </p>
+
+    <p>
+      Để opt-out (không tham gia) constructor binding cho một class, constructor có tham số phải được
+      annotate bằng <code>@Autowired</code> hoặc được đặt là <code>private</code>. Nhà phát triển Kotlin
+      có thể dùng một primary constructor rỗng để opt-out constructor binding.
+    </p>
+
+    <p>Ví dụ:</p>
+
+    <div class="code-tabs">
+      <strong>Java</strong>
+<pre><code>import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.context.properties.ConfigurationProperties;
+
+@ConfigurationProperties("my")
+public class MyProperties {
+
+	// fields...
+
+	final MyBean myBean;
+
+	private String name;
+
+
+	@Autowired
+	public MyProperties(MyBean myBean) {
+		this.myBean = myBean;
+	}
+
+	// getters / setters...
+
+
+	public String getName() {
+		return this.name;
+	}
+
+	public void setName(String name) {
+		this.name = name;
+	}
+
+
+}
+</code></pre>
+      <strong>Kotlin</strong>
+<pre><code>import org.springframework.boot.context.properties.ConfigurationProperties
+
+@ConfigurationProperties("my")
+class MyProperties() {
+
+	constructor(name: String) : this() {
+		this.name = name
+	}
+
+	// vars...
+
+	var name: String? = null
+
+}
+</code></pre>
+    </div>
+
+    <p>
+      Constructor binding có thể được dùng với records. Trừ khi record của bạn có nhiều constructor,
+      không cần dùng <code>@ConstructorBinding</code>.
+    </p>
+
+    <p>
+      Các thành viên lồng nhau của một class được bind bằng constructor (như <code>Security</code>
+      trong ví dụ trên) cũng sẽ được bind thông qua constructor của chúng.
+    </p>
+
+    <p>
+      Giá trị mặc định có thể được chỉ định bằng <code>@DefaultValue</code> trên các tham số constructor
+      và record component. Conversion service sẽ được áp dụng để ép giá trị <code>String</code> của
+      annotation thành kiểu đích của một property thiếu.
+    </p>
+
+    <p>
+      Tham chiếu ví dụ trước, nếu không có property nào được bind vào <code>Security</code>, instance
+      <code>MyProperties</code> sẽ chứa giá trị <code>null</code> cho <code>security</code>. Để làm
+      cho nó chứa instance không null của <code>Security</code> ngay cả khi không có property nào được
+      bind vào nó (khi sử dụng Kotlin, điều này yêu cầu các tham số <code>username</code> và
+      <code>password</code> của <code>Security</code> phải được khai báo là nullable vì chúng không
+      có giá trị mặc định), hãy dùng annotation <code>@DefaultValue</code> rỗng:
+    </p>
+
+    <div class="code-tabs">
+      <strong>Java</strong>
+<pre><code>	public MyProperties(boolean enabled, InetAddress remoteAddress, @DefaultValue Security security) {
+		this.enabled = enabled;
+		this.remoteAddress = remoteAddress;
+		this.security = security;
+	}
+</code></pre>
+      <strong>Kotlin</strong>
+<pre><code>class MyProperties(val enabled: Boolean, val remoteAddress: InetAddress,
+		@DefaultValue val security: Security) {
+
+	class Security(val username: String?, val password: String?,
+			@param:DefaultValue("USER") val roles: List&lt;String&gt;)
+
+}
+</code></pre>
+    </div>
+
+    <div class="admonition note">
+      <p>
+        Để sử dụng constructor binding, class phải được kích hoạt bằng <code>@EnableConfigurationProperties</code>
+        hoặc configuration property scanning. Bạn không thể dùng constructor binding với các bean được
+        tạo bởi cơ chế Spring thông thường (ví dụ bean <code>@Component</code>, bean được tạo bằng
+        phương thức <code>@Bean</code> hoặc bean được nạp bằng <code>@Import</code>).
+      </p>
+    </div>
+
+    <div class="admonition note">
+      <p>
+        Để sử dụng constructor binding, class phải được biên dịch với <code>-parameters</code>. Điều
+        này sẽ xảy ra tự động nếu bạn dùng plugin Gradle của Spring Boot hoặc nếu bạn dùng Maven và
+        <code>spring-boot-starter-parent</code>.
+      </p>
+    </div>
+
+    <div class="admonition warn">
+      <p>
+        Việc sử dụng <code>Optional</code> với <code>@ConfigurationProperties</code> không được khuyến
+        nghị vì nó chủ yếu được dự định để sử dụng làm kiểu trả về. Như vậy, nó không phù hợp lắm cho
+        configuration property injection. Để nhất quán với các property thuộc các kiểu khác, nếu bạn
+        khai báo một property <code>Optional</code> và nó không có giá trị, <code>null</code> sẽ được
+        bind thay vì một <code>Optional</code> rỗng.
+      </p>
+    </div>
+
+    <div class="admonition note">
+      <p>
+        Để dùng từ khóa dành riêng làm tên property, chẳng hạn <code>my.service.import</code>, hãy
+        dùng annotation <code>@Name</code> trên tham số constructor.
+      </p>
+    </div>
+
+    <h3>Default Values (Giá trị mặc định)</h3>
+
+    <p>
+      Giá trị mặc định được định nghĩa trong configuration properties không được phản ánh trong
+      <code>Environment</code>. Trong các ví dụ trên, property <code>enabled</code> của
+      <code>MyProperties</code> bind tới <code>my.service</code> mặc định là <code>false</code>.
+    </p>
+
+    <p>
+      Tuy nhiên, <code>my.service.enabled</code> không có sẵn trong <code>Environment</code> với giá
+      trị <code>false</code> nếu không có property nào như vậy được người dùng đặt. Cụ thể, điều này
+      ngăn bạn dùng <code>@Value(${"my.service.enabled"})</code> hoặc <code>my.service.enabled</code>
+      làm placeholder trong configuration properties mà không cung cấp rõ ràng giá trị mặc định. Nếu
+      bạn cần truy vấn <code>Environment</code> cho property đó, ví dụ trong một implementation
+      <code>Condition</code>, giá trị mặc định cũng cần được cung cấp.
+    </p>
+
+    <h3>Enabling @ConfigurationProperties-annotated Types (Kích hoạt các kiểu được annotate bằng @ConfigurationProperties)</h3>
+
+    <p>
+      Spring Boot cung cấp hạ tầng để bind các kiểu <code>@ConfigurationProperties</code> và đăng ký
+      chúng làm bean. Bạn có thể kích hoạt configuration properties từng class một hoặc kích hoạt
+      configuration property scanning hoạt động theo cách tương tự như component scanning.
+    </p>
+
+    <p>
+      Đôi khi, các class được annotate bằng <code>@ConfigurationProperties</code> có thể không phù hợp
+      cho việc scanning, ví dụ nếu bạn đang phát triển auto-configuration của riêng mình hoặc bạn muốn
+      kích hoạt chúng có điều kiện. Trong các trường hợp này, hãy chỉ định danh sách kiểu cần xử lý
+      bằng annotation <code>@EnableConfigurationProperties</code>. Điều này có thể được thực hiện trên
+      bất kỳ class <code>@Configuration</code> nào, như được thể hiện trong ví dụ sau:
+    </p>
+
+    <div class="code-tabs">
+      <strong>Java</strong>
+<pre><code>import org.springframework.boot.context.properties.EnableConfigurationProperties;
+import org.springframework.context.annotation.Configuration;
+
+@Configuration(proxyBeanMethods = false)
+@EnableConfigurationProperties(SomeProperties.class)
+public class MyConfiguration {
+
+}
+</code></pre>
+      <strong>Kotlin</strong>
+<pre><code>import org.springframework.boot.context.properties.EnableConfigurationProperties
+import org.springframework.context.annotation.Configuration
+
+@Configuration(proxyBeanMethods = false)
+@EnableConfigurationProperties(SomeProperties::class)
+class MyConfiguration
+</code></pre>
+    </div>
+
+    <div class="code-tabs">
+      <strong>Java (SomeProperties)</strong>
+<pre><code>import org.springframework.boot.context.properties.ConfigurationProperties;
+
+@ConfigurationProperties("some.properties")
+public class SomeProperties {
+
+}
+</code></pre>
+      <strong>Kotlin (SomeProperties)</strong>
+<pre><code>import org.springframework.boot.context.properties.ConfigurationProperties
+
+@ConfigurationProperties("some.properties")
+class SomeProperties
+</code></pre>
+    </div>
+
+    <p>
+      Để dùng configuration property scanning, hãy thêm annotation <code>@ConfigurationPropertiesScan</code>
+      vào ứng dụng của bạn. Thông thường, nó được thêm vào class application chính được annotate bằng
+      <code>@SpringBootApplication</code> nhưng có thể được thêm vào bất kỳ class <code>@Configuration</code>
+      nào. Mặc định, scanning sẽ xảy ra từ package của class khai báo annotation. Nếu bạn muốn định
+      nghĩa các package cụ thể để scan, bạn có thể làm như được thể hiện trong ví dụ sau:
+    </p>
+
+    <div class="code-tabs">
+      <strong>Java</strong>
+<pre><code>import org.springframework.boot.autoconfigure.SpringBootApplication;
+import org.springframework.boot.context.properties.ConfigurationPropertiesScan;
+
+@SpringBootApplication
+@ConfigurationPropertiesScan({ "com.example.app", "com.example.another" })
+public class MyApplication {
+
+}
+</code></pre>
+      <strong>Kotlin</strong>
+<pre><code>import org.springframework.boot.autoconfigure.SpringBootApplication
+import org.springframework.boot.context.properties.ConfigurationPropertiesScan
+
+@SpringBootApplication
+@ConfigurationPropertiesScan("com.example.app", "com.example.another")
+class MyApplication
+</code></pre>
+    </div>
+
+    <div class="admonition note">
+      <p>
+        Khi bean <code>@ConfigurationProperties</code> được đăng ký bằng configuration property scanning
+        hoặc thông qua <code>@EnableConfigurationProperties</code>, bean có một tên theo quy ước:
+        <code>&lt;prefix&gt;-&lt;fqn&gt;</code>, trong đó <code>&lt;prefix&gt;</code> là tiền tố
+        environment key được chỉ định trong annotation <code>@ConfigurationProperties</code> và
+        <code>&lt;fqn&gt;</code> là fully qualified name của bean. Nếu annotation không cung cấp tiền
+        tố nào, chỉ fully qualified name của bean được sử dụng.
+      </p>
+      <p>
+        Giả sử nó nằm trong package <code>com.example.app</code>, tên bean của ví dụ
+        <code>SomeProperties</code> ở trên là <code>some.properties-com.example.app.SomeProperties</code>.
+      </p>
+    </div>
+
+    <p>
+      Chúng tôi khuyến nghị rằng <code>@ConfigurationProperties</code> chỉ xử lý environment, và đặc
+      biệt là không inject các bean khác từ context. Đối với các trường hợp đặc biệt, có thể dùng
+      setter injection hoặc bất kỳ interface <code>*Aware</code> nào do framework cung cấp (chẳng hạn
+      <code>EnvironmentAware</code> nếu bạn cần truy cập <code>Environment</code>). Nếu bạn vẫn muốn
+      inject các bean khác bằng constructor, bean configuration properties phải được annotate bằng
+      <code>@Component</code> và sử dụng JavaBean-based property binding.
+    </p>
+
+    <h3>Using @ConfigurationProperties-annotated Types (Sử dụng các kiểu được annotate bằng @ConfigurationProperties)</h3>
+
+    <p>
+      Phong cách cấu hình này hoạt động đặc biệt tốt với cấu hình YAML ngoại tuyến của
+      <code>SpringApplication</code>, như được thể hiện trong ví dụ sau:
+    </p>
+
+<pre><code>my:
+  service:
+    remote-address: 192.168.1.1
+    security:
+      username: "admin"
+      roles:
+      - "USER"
+      - "ADMIN"
+</code></pre>
+
+    <p>
+      Để làm việc với các bean <code>@ConfigurationProperties</code>, bạn có thể inject chúng theo
+      cách giống như bất kỳ bean nào khác, như được thể hiện trong ví dụ sau:
+    </p>
+
+    <div class="code-tabs">
+      <strong>Java</strong>
+<pre><code>import org.springframework.stereotype.Service;
+
+@Service
+public class MyService {
+
+	private final MyProperties properties;
+
+	public MyService(MyProperties properties) {
+		this.properties = properties;
+	}
+
+	public void openConnection() {
+		Server server = new Server(this.properties.getRemoteAddress());
+		server.start();
+		// ...
+	}
+
+	// ...
+
+}
+</code></pre>
+      <strong>Kotlin</strong>
+<pre><code>import org.springframework.stereotype.Service
+
+@Service
+class MyService(val properties: MyProperties) {
+
+	fun openConnection() {
+		val server = Server(properties.remoteAddress)
+		server.start()
+		// ...
+	}
+
+	// ...
+
+}
+</code></pre>
+    </div>
+
+    <div class="admonition tip">
+      <p>
+        Sử dụng <code>@ConfigurationProperties</code> cũng cho phép bạn sinh các file metadata có thể
+        được dùng bởi IDE để cung cấp auto-completion cho các key của riêng bạn. Xem appendix để biết
+        chi tiết.
+      </p>
+    </div>
+
+    <h3>Third-party Configuration (Cấu hình bên thứ ba)</h3>
+
+    <p>
+      Cũng như sử dụng <code>@ConfigurationProperties</code> để annotate một class, bạn cũng có thể
+      dùng nó trên các phương thức <code>@Bean</code> public. Làm như vậy có thể đặc biệt hữu ích khi
+      bạn muốn bind các property tới các component bên thứ ba mà bạn không kiểm soát được.
+    </p>
+
+    <p>
+      Để cấu hình một bean từ các property của <code>Environment</code>, hãy thêm
+      <code>@ConfigurationProperties</code> vào đăng ký bean của nó, như được thể hiện trong ví dụ sau:
+    </p>
+
+    <div class="code-tabs">
+      <strong>Java</strong>
+<pre><code>import org.springframework.boot.context.properties.ConfigurationProperties;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Configuration;
+
+@Configuration(proxyBeanMethods = false)
+public class ThirdPartyConfiguration {
+
+	@Bean
+	@ConfigurationProperties("another")
+	public AnotherComponent anotherComponent() {
+		return new AnotherComponent();
+	}
+
+}
+</code></pre>
+      <strong>Kotlin</strong>
+<pre><code>import org.springframework.boot.context.properties.ConfigurationProperties
+import org.springframework.context.annotation.Bean
+import org.springframework.context.annotation.Configuration
+
+@Configuration(proxyBeanMethods = false)
+class ThirdPartyConfiguration {
+
+	@Bean
+	@ConfigurationProperties("another")
+	fun anotherComponent(): AnotherComponent = AnotherComponent()
+
+}
+</code></pre>
+    </div>
+
+    <p>
+      Bất kỳ thuộc tính JavaBean nào được định nghĩa với tiền tố <code>another</code> được map vào bean
+      <code>AnotherComponent</code> đó theo cách tương tự ví dụ <code>SomeProperties</code> ở trên.
+    </p>
+
+    <h3>Relaxed Binding (Binding linh hoạt)</h3>
+
+    <p>
+      Spring Boot sử dụng một số quy tắc linh hoạt để bind các property <code>Environment</code> vào
+      các bean <code>@ConfigurationProperties</code>, nên không cần phải có sự khớp chính xác giữa tên
+      property của <code>Environment</code> và tên thuộc tính của bean. Các ví dụ phổ biến nơi điều
+      này hữu ích bao gồm các property môi trường phân tách bằng gạch ngang (ví dụ <code>context-path</code>
+      bind tới <code>contextPath</code>), và các property môi trường viết hoa (ví dụ <code>PORT</code>
+      bind tới <code>port</code>).
+    </p>
+
+    <p>Như một ví dụ, hãy xét class <code>@ConfigurationProperties</code> sau:</p>
+
+    <div class="code-tabs">
+      <strong>Java</strong>
+<pre><code>import org.springframework.boot.context.properties.ConfigurationProperties;
+
+@ConfigurationProperties("my.main-project.person")
+public class MyPersonProperties {
+
+	private String firstName;
+
+	public String getFirstName() {
+		return this.firstName;
+	}
+
+	public void setFirstName(String firstName) {
+		this.firstName = firstName;
+	}
+
+}
+</code></pre>
+      <strong>Kotlin</strong>
+<pre><code>import org.springframework.boot.context.properties.ConfigurationProperties
+
+@ConfigurationProperties("my.main-project.person")
+class MyPersonProperties {
+
+	var firstName: String? = null
+
+}
+</code></pre>
+    </div>
+
+    <p>Với code trên, các tên property sau đều có thể được sử dụng:</p>
+
+    <table>
+      <thead>
+        <tr><th>Property</th><th>Ghi chú</th></tr>
+      </thead>
+      <tbody>
+        <tr><td><code>my.main-project.person.first-name</code></td><td>Kebab case, được khuyến nghị dùng trong các file <code>.properties</code> và YAML.</td></tr>
+        <tr><td><code>my.main-project.person.firstName</code></td><td>Cú pháp camel case tiêu chuẩn.</td></tr>
+        <tr><td><code>my.main-project.person.first_name</code></td><td>Ký hiệu gạch dưới, một định dạng thay thế dùng trong các file <code>.properties</code> và YAML.</td></tr>
+        <tr><td><code>MY_MAINPROJECT_PERSON_FIRSTNAME</code></td><td>Định dạng chữ hoa, được khuyến nghị khi sử dụng biến môi trường hệ thống.</td></tr>
+      </tbody>
+    </table>
+
+    <div class="admonition note">
+      <p>
+        Giá trị <code>prefix</code> cho annotation <em>phải</em> ở dạng kebab case (chữ thường và phân
+        tách bằng <code>-</code>, chẳng hạn <code>my.main-project.person</code>).
+      </p>
+    </div>
+
+    <p><strong>Quy tắc relaxed binding cho mỗi loại property source:</strong></p>
+
+    <table>
+      <thead>
+        <tr><th>Property Source</th><th>Simple</th><th>List</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>Properties Files</td><td>Camel case, kebab case, hoặc ký hiệu gạch dưới</td><td>Cú pháp list tiêu chuẩn dùng <code>[ ]</code> hoặc giá trị phân tách bằng dấu phẩy</td></tr>
+        <tr><td>YAML Files</td><td>Camel case, kebab case, hoặc ký hiệu gạch dưới</td><td>Cú pháp list YAML tiêu chuẩn hoặc giá trị phân tách bằng dấu phẩy</td></tr>
+        <tr><td>Environment Variables</td><td>Định dạng chữ hoa với dấu gạch dưới làm dấu phân cách (xem Binding From Environment Variables).</td><td>Giá trị số được bao quanh bởi dấu gạch dưới (xem Binding From Environment Variables)</td></tr>
+        <tr><td>System properties</td><td>Camel case, kebab case, hoặc ký hiệu gạch dưới</td><td>Cú pháp list tiêu chuẩn dùng <code>[ ]</code> hoặc giá trị phân tách bằng dấu phẩy</td></tr>
+      </tbody>
+    </table>
+
+    <div class="admonition tip">
+      <p>
+        Chúng tôi khuyến nghị rằng, khi có thể, các property nên được lưu trữ ở định dạng kebab case
+        chữ thường, chẳng hạn <code>my.person.first-name=Rod</code>.
+      </p>
+    </div>
+
+    <h4>Binding Maps (Bind các Map)</h4>
+
+    <p>
+      Khi bind tới các property <code>Map</code>, bạn có thể cần dùng ký hiệu dấu ngoặc đặc biệt để
+      giá trị <code>key</code> gốc được giữ nguyên. Nếu key không được bao quanh bởi <code>[]</code>,
+      bất kỳ ký tự nào không phải chữ-số, <code>-</code> hoặc <code>.</code> sẽ bị loại bỏ.
+    </p>
+
+    <p>
+      Ví dụ, hãy xét binding các property sau tới một <code>Map&lt;String,String&gt;</code>:
+    </p>
+
+    <div class="code-tabs">
+      <strong>Properties</strong>
+<pre><code>my.map[/key1]=value1
+my.map[/key2]=value2
+my.map./key3=value3
+</code></pre>
+      <strong>YAML</strong>
+<pre><code>my:
+  map:
+    "[/key1]": "value1"
+    "[/key2]": "value2"
+    "/key3": "value3"
+</code></pre>
+    </div>
+
+    <div class="admonition note">
+      <p>
+        Đối với file YAML, dấu ngoặc cần được bao quanh bởi dấu nháy để key được phân tích đúng cách.
+      </p>
+    </div>
+
+    <p>
+      Các property trên sẽ bind tới một <code>Map</code> với <code>/key1</code>, <code>/key2</code>
+      và <code>key3</code> làm key trong map. Dấu gạch chéo đã bị xóa khỏi <code>key3</code> vì nó
+      không được bao quanh bởi dấu ngoặc vuông.
+    </p>
+
+    <p>
+      Khi bind tới giá trị scalar, các key có <code>.</code> trong đó không cần được bao quanh bởi
+      <code>[]</code>. Giá trị scalar bao gồm enum và tất cả các kiểu trong package <code>java.lang</code>
+      ngoại trừ <code>Object</code>. Bind <code>a.b=c</code> tới <code>Map&lt;String, String&gt;</code>
+      sẽ giữ <code>.</code> trong key và trả về một Map với entry <code>{"a.b"="c"}</code>. Đối với
+      bất kỳ kiểu nào khác, bạn cần dùng ký hiệu dấu ngoặc nếu <code>key</code> của bạn chứa
+      <code>.</code>. Ví dụ, bind <code>a.b=c</code> tới <code>Map&lt;String, Object&gt;</code> sẽ
+      trả về một Map với entry <code>{"a"={"b"="c"}}</code> trong khi <code>[a.b]=c</code> sẽ trả về
+      một Map với entry <code>{"a.b"="c"}</code>.
+    </p>
+
+    <h4>Binding From Environment Variables (Bind từ biến môi trường)</h4>
+
+    <p>
+      Hầu hết hệ điều hành áp đặt các quy tắc nghiêm ngặt về tên có thể được dùng cho biến môi trường.
+      Ví dụ, biến shell Linux chỉ có thể chứa chữ cái (<code>a</code> đến <code>z</code> hoặc
+      <code>A</code> đến <code>Z</code>), số (<code>0</code> đến <code>9</code>) hoặc ký tự gạch dưới
+      (<code>_</code>). Theo quy ước, các biến shell Unix cũng sẽ có tên ở dạng UPPERCASE.
+    </p>
+
+    <p>
+      Quy tắc relaxed binding của Spring Boot, trong khả năng có thể, được thiết kế để tương thích
+      với các hạn chế đặt tên này.
+    </p>
+
+    <p>
+      Để chuyển đổi một tên property ở dạng chính tắc thành tên biến môi trường, bạn có thể tuân theo
+      các quy tắc sau:
+    </p>
+
+    <ul>
+      <li>Thay thế dấu chấm (<code>.</code>) bằng dấu gạch dưới (<code>_</code>).</li>
+      <li>Loại bỏ bất kỳ dấu gạch ngang (<code>-</code>) nào.</li>
+      <li>Chuyển sang chữ hoa.</li>
+    </ul>
+
+    <p>
+      Ví dụ, configuration property <code>spring.main.log-startup-info</code> sẽ là một biến môi trường
+      có tên <code>SPRING_MAIN_LOGSTARTUPINFO</code>.
+    </p>
+
+    <p>
+      Biến môi trường cũng có thể được dùng khi bind vào list các đối tượng. Để bind vào một
+      <code>List</code>, số phần tử nên được bao quanh bởi dấu gạch dưới trong tên biến.
+    </p>
+
+    <p>
+      Ví dụ, configuration property <code>my.service[0].other</code> sẽ dùng một biến môi trường có
+      tên <code>MY_SERVICE_0_OTHER</code>.
+    </p>
+
+    <p>
+      Hỗ trợ binding từ biến môi trường được áp dụng cho property source <code>systemEnvironment</code>
+      và cho bất kỳ property source bổ sung nào có tên kết thúc bằng <code>-systemEnvironment</code>.
+    </p>
+
+    <h4>Binding Maps From Environment Variables (Bind Map từ biến môi trường)</h4>
+
+    <p>
+      Khi Spring Boot bind một biến môi trường tới một property class, nó chuyển tên biến môi trường
+      sang chữ thường trước khi binding. Hầu hết thời gian, chi tiết này không quan trọng, ngoại trừ
+      khi binding tới các property <code>Map</code>.
+    </p>
+
+    <p>Các key trong <code>Map</code> luôn ở chữ thường, như được thấy trong ví dụ sau:</p>
+
+    <div class="code-tabs">
+      <strong>Java</strong>
+<pre><code>import java.util.HashMap;
+import java.util.Map;
+
+import org.springframework.boot.context.properties.ConfigurationProperties;
+
+@ConfigurationProperties("my.props")
+public class MyMapsProperties {
+
+	private final Map&lt;String, String&gt; values = new HashMap&lt;&gt;();
+
+	public Map&lt;String, String&gt; getValues() {
+		return this.values;
+	}
+
+}
+</code></pre>
+      <strong>Kotlin</strong>
+<pre><code>import org.springframework.boot.context.properties.ConfigurationProperties
+
+@ConfigurationProperties("my.props")
+class MyMapsProperties {
+
+	val values: Map&lt;String, String&gt; = HashMap()
+
+}
+</code></pre>
+    </div>
+
+    <p>
+      Khi đặt <code>MY_PROPS_VALUES_KEY=value</code>, <code>Map</code> <code>values</code> chứa entry
+      <code>{"key"="value"}</code>.
+    </p>
+
+    <p>
+      Chỉ <strong>tên</strong> biến môi trường được chuyển sang chữ thường, không phải giá trị. Khi
+      đặt <code>MY_PROPS_VALUES_KEY=VALUE</code>, <code>Map</code> <code>values</code> chứa entry
+      <code>{"key"="VALUE"}</code>.
+    </p>
+
+    <h4>Caching</h4>
+
+    <p>
+      Relaxed binding sử dụng cache để cải thiện hiệu suất. Mặc định, caching này chỉ được áp dụng cho
+      các property source bất biến (immutable). Để tùy biến hành vi này, ví dụ để bật caching cho các
+      property source có thể thay đổi (mutable), hãy dùng <code>ConfigurationPropertyCaching</code>.
+    </p>
+
+    <h3>Merging Complex Types (Hợp nhất các kiểu phức tạp)</h3>
+
+    <p>
+      Khi list được cấu hình ở nhiều nơi, việc ghi đè hoạt động bằng cách thay thế toàn bộ list.
+    </p>
+
+    <p>
+      Ví dụ, giả sử một đối tượng <code>MyPojo</code> với các thuộc tính <code>name</code> và
+      <code>description</code> mặc định là <code>null</code>. Ví dụ sau phơi bày một list các đối
+      tượng <code>MyPojo</code> từ <code>MyProperties</code>:
+    </p>
+
+    <div class="code-tabs">
+      <strong>Java</strong>
+<pre><code>import java.util.ArrayList;
+import java.util.List;
+
+import org.springframework.boot.context.properties.ConfigurationProperties;
+
+@ConfigurationProperties("my")
+public class MyProperties {
+
+	private final List&lt;MyPojo&gt; list = new ArrayList&lt;&gt;();
+
+	public List&lt;MyPojo&gt; getList() {
+		return this.list;
+	}
+
+}
+</code></pre>
+      <strong>Kotlin</strong>
+<pre><code>import org.springframework.boot.context.properties.ConfigurationProperties
+
+@ConfigurationProperties("my")
+class MyProperties {
+
+	val list: List&lt;MyPojo&gt; = ArrayList()
+
+}
+</code></pre>
+    </div>
+
+    <p>Hãy xét cấu hình sau:</p>
+
+    <div class="code-tabs">
+      <strong>Properties</strong>
+<pre><code>my.list[0].name=my name
+my.list[0].description=my description
+#---
+spring.config.activate.on-profile=dev
+my.list[0].name=my another name
+</code></pre>
+      <strong>YAML</strong>
+<pre><code>my:
+  list:
+  - name: "my name"
+    description: "my description"
+---
+spring:
+  config:
+    activate:
+      on-profile: "dev"
+my:
+  list:
+  - name: "my another name"
+</code></pre>
+    </div>
+
+    <p>
+      Nếu profile <code>dev</code> không hoạt động, <code>MyProperties.list</code> chứa một entry
+      <code>MyPojo</code>, như đã định nghĩa trước đó. Tuy nhiên, nếu profile <code>dev</code> được
+      kích hoạt, <code>list</code> <em>vẫn</em> chỉ chứa một entry (với name là <code>my another name</code>
+      và description là <code>null</code>). Cấu hình này <em>không</em> thêm instance <code>MyPojo</code>
+      thứ hai vào list, và nó không hợp nhất các item.
+    </p>
+
+    <p>
+      Khi một <code>List</code> được chỉ định trong nhiều profile, profile có độ ưu tiên cao nhất (và
+      chỉ profile đó) được sử dụng. Hãy xét ví dụ sau:
+    </p>
+
+    <div class="code-tabs">
+      <strong>Properties</strong>
+<pre><code>my.list[0].name=my name
+my.list[0].description=my description
+my.list[1].name=another name
+my.list[1].description=another description
+#---
+spring.config.activate.on-profile=dev
+my.list[0].name=my another name
+</code></pre>
+      <strong>YAML</strong>
+<pre><code>my:
+  list:
+  - name: "my name"
+    description: "my description"
+  - name: "another name"
+    description: "another description"
+---
+spring:
+  config:
+    activate:
+      on-profile: "dev"
+my:
+  list:
+  - name: "my another name"
+</code></pre>
+    </div>
+
+    <p>
+      Trong ví dụ trên, nếu profile <code>dev</code> hoạt động, <code>MyProperties.list</code> chứa
+      <em>một</em> entry <code>MyPojo</code> (với name là <code>my another name</code> và description
+      là <code>null</code>). Đối với YAML, cả list phân tách bằng dấu phẩy và list YAML đều có thể
+      được dùng để hoàn toàn ghi đè nội dung của list.
+    </p>
+
+    <p>
+      Đối với property <code>Map</code>, bạn có thể bind với giá trị property được lấy từ nhiều nguồn.
+      Tuy nhiên, đối với cùng một property trong nhiều nguồn, nguồn có độ ưu tiên cao nhất được sử dụng.
+      Ví dụ sau phơi bày <code>Map&lt;String, MyPojo&gt;</code> từ <code>MyProperties</code>:
+    </p>
+
+    <div class="code-tabs">
+      <strong>Java</strong>
+<pre><code>import java.util.LinkedHashMap;
+import java.util.Map;
+
+import org.springframework.boot.context.properties.ConfigurationProperties;
+
+@ConfigurationProperties("my")
+public class MyProperties {
+
+	private final Map&lt;String, MyPojo&gt; map = new LinkedHashMap&lt;&gt;();
+
+	public Map&lt;String, MyPojo&gt; getMap() {
+		return this.map;
+	}
+
+}
+</code></pre>
+      <strong>Kotlin</strong>
+<pre><code>import org.springframework.boot.context.properties.ConfigurationProperties
+
+@ConfigurationProperties("my")
+class MyProperties {
+
+	val map: Map&lt;String, MyPojo&gt; = LinkedHashMap()
+
+}
+</code></pre>
+    </div>
+
+    <p>Hãy xét cấu hình sau:</p>
+
+    <div class="code-tabs">
+      <strong>Properties</strong>
+<pre><code>my.map.key1.name=my name 1
+my.map.key1.description=my description 1
+#---
+spring.config.activate.on-profile=dev
+my.map.key1.name=dev name 1
+my.map.key2.name=dev name 2
+my.map.key2.description=dev description 2
+</code></pre>
+      <strong>YAML</strong>
+<pre><code>my:
+  map:
+    key1:
+      name: "my name 1"
+      description: "my description 1"
+---
+spring:
+  config:
+    activate:
+      on-profile: "dev"
+my:
+  map:
+    key1:
+      name: "dev name 1"
+    key2:
+      name: "dev name 2"
+      description: "dev description 2"
+</code></pre>
+    </div>
+
+    <p>
+      Nếu profile <code>dev</code> không hoạt động, <code>MyProperties.map</code> chứa một entry với
+      key <code>key1</code> (với name là <code>my name 1</code> và description là <code>my description 1</code>).
+      Tuy nhiên, nếu profile <code>dev</code> được kích hoạt, <code>map</code> chứa hai entry với key
+      <code>key1</code> (với name là <code>dev name 1</code> và description là <code>my description 1</code>)
+      và <code>key2</code> (với name là <code>dev name 2</code> và description là <code>dev description 2</code>).
+    </p>
+
+    <div class="admonition note">
+      <p>
+        Các quy tắc hợp nhất ở trên áp dụng cho property từ tất cả các property source, không chỉ file.
+      </p>
+    </div>
+
+    <h3>Properties Conversion (Chuyển đổi property)</h3>
+
+    <p>
+      Spring Boot cố gắng ép kiểu các external application properties sang đúng kiểu khi nó bind tới
+      các class <code>@ConfigurationProperties</code>. Nếu bạn cần custom type conversion, bạn có thể
+      cung cấp một bean <code>ConversionService</code> (với bean tên là <code>conversionService</code>)
+      hoặc các custom property editor (thông qua một bean <code>CustomEditorConfigurer</code>) hoặc
+      các <code>Converters</code> tùy chỉnh (với các định nghĩa bean được annotate là
+      <code>@ConfigurationPropertiesBinding</code>).
+    </p>
+
+    <div class="admonition note">
+      <p>
+        Vì bean này được yêu cầu rất sớm trong vòng đời ứng dụng, hãy đảm bảo giới hạn các phụ thuộc
+        của nó. Thông thường, bất kỳ phụ thuộc nào bạn cần có thể chưa được khởi tạo đầy đủ tại thời
+        điểm tạo. Bạn có thể muốn đổi tên <code>ConversionService</code> tùy chỉnh nếu nó không cần
+        thiết cho việc ép kiểu configuration property và chỉ được dùng để chuyển đổi việc bean injection
+        bằng <code>@Value</code> sử dụng converter tùy chỉnh.
+      </p>
+    </div>
+
+    <h4>Converting Durations (Chuyển đổi Duration)</h4>
+
+    <p>
+      Spring Boot có hỗ trợ chuyên dụng để biểu diễn duration. Nếu bạn phơi bày một property
+      <code>java.time.Duration</code>, các định dạng sau trong application properties đều khả dụng:
+    </p>
+
+    <ul>
+      <li>Một biểu diễn <code>long</code> thông thường (sử dụng mili giây làm đơn vị mặc định trừ khi <code>@DurationUnit</code> được chỉ định).</li>
+      <li>Định dạng duration ISO-8601 tiêu chuẩn được <code>java.time.Duration</code> sử dụng.</li>
+      <li>Một định dạng dễ đọc hơn nơi giá trị và đơn vị được ghép cặp (ví dụ <code>10s</code> nghĩa là 10 giây).</li>
+    </ul>
+
+    <p>Hãy xét ví dụ sau:</p>
+
+    <div class="code-tabs">
+      <strong>Java</strong>
+<pre><code>import java.time.Duration;
+import java.time.temporal.ChronoUnit;
+
+import org.springframework.boot.context.properties.ConfigurationProperties;
+import org.springframework.boot.convert.DurationUnit;
+
+@ConfigurationProperties("my")
+public class MyProperties {
+
+	@DurationUnit(ChronoUnit.SECONDS)
+	private Duration sessionTimeout = Duration.ofSeconds(30);
+
+	private Duration readTimeout = Duration.ofMillis(1000);
+
+	public Duration getSessionTimeout() {
+		return this.sessionTimeout;
+	}
+
+	public void setSessionTimeout(Duration sessionTimeout) {
+		this.sessionTimeout = sessionTimeout;
+	}
+
+	public Duration getReadTimeout() {
+		return this.readTimeout;
+	}
+
+	public void setReadTimeout(Duration readTimeout) {
+		this.readTimeout = readTimeout;
+	}
+
+}
+</code></pre>
+      <strong>Kotlin</strong>
+<pre><code>import org.springframework.boot.context.properties.ConfigurationProperties
+import org.springframework.boot.convert.DurationUnit
+import java.time.Duration
+import java.time.temporal.ChronoUnit
+
+@ConfigurationProperties("my")
+class MyProperties {
+
+	@DurationUnit(ChronoUnit.SECONDS)
+	var sessionTimeout = Duration.ofSeconds(30)
+
+	var readTimeout = Duration.ofMillis(1000)
+
+}
+</code></pre>
+    </div>
+
+    <p>
+      Để chỉ định session timeout 30 giây, <code>30</code>, <code>PT30S</code> và <code>30s</code>
+      đều tương đương. Một read timeout 500ms có thể được chỉ định ở bất kỳ dạng nào sau: <code>500</code>,
+      <code>PT0.5S</code> và <code>500ms</code>.
+    </p>
+
+    <p>Bạn cũng có thể dùng bất kỳ đơn vị nào được hỗ trợ. Đó là:</p>
+    <ul>
+      <li><code>ns</code> cho nano giây</li>
+      <li><code>us</code> cho micro giây</li>
+      <li><code>ms</code> cho mili giây</li>
+      <li><code>s</code> cho giây</li>
+      <li><code>m</code> cho phút</li>
+      <li><code>h</code> cho giờ</li>
+      <li><code>d</code> cho ngày</li>
+    </ul>
+
+    <p>
+      Đơn vị mặc định là mili giây và có thể được ghi đè bằng <code>@DurationUnit</code> như được thể
+      hiện trong ví dụ trên.
+    </p>
+
+    <p>
+      Nếu bạn thích constructor binding, có thể áp dụng các chuyển đổi tương tự, như được thể hiện trong
+      ví dụ sau:
+    </p>
+
+    <div class="code-tabs">
+      <strong>Java</strong>
+<pre><code>import java.time.Duration;
+import java.time.temporal.ChronoUnit;
+
+import org.springframework.boot.context.properties.ConfigurationProperties;
+import org.springframework.boot.context.properties.bind.DefaultValue;
+import org.springframework.boot.convert.DurationUnit;
+
+@ConfigurationProperties("my")
+public class MyProperties {
+
+	private final Duration sessionTimeout;
+
+	private final Duration readTimeout;
+
+	public MyProperties(@DurationUnit(ChronoUnit.SECONDS) @DefaultValue("30s") Duration sessionTimeout,
+			@DefaultValue("1000ms") Duration readTimeout) {
+		this.sessionTimeout = sessionTimeout;
+		this.readTimeout = readTimeout;
+	}
+
+	public Duration getSessionTimeout() {
+		return this.sessionTimeout;
+	}
+
+	public Duration getReadTimeout() {
+		return this.readTimeout;
+	}
+
+}
+</code></pre>
+      <strong>Kotlin</strong>
+<pre><code>import org.springframework.boot.context.properties.ConfigurationProperties
+import org.springframework.boot.context.properties.bind.DefaultValue
+import org.springframework.boot.convert.DurationUnit
+import java.time.Duration
+import java.time.temporal.ChronoUnit
+
+@ConfigurationProperties("my")
+class MyProperties(
+	@DurationUnit(ChronoUnit.SECONDS) @DefaultValue("30s") val sessionTimeout: Duration,
+	@DefaultValue("1000ms") val readTimeout: Duration
+)
+</code></pre>
+    </div>
+
+    <h4>Converting Periods (Chuyển đổi Period)</h4>
+
+    <p>
+      Bên cạnh duration, Spring Boot cũng có thể làm việc với kiểu <code>java.time.Period</code>. Các
+      định dạng sau trong application properties đều khả dụng:
+    </p>
+
+    <ul>
+      <li>Một biểu diễn <code>int</code> thông thường (sử dụng ngày làm đơn vị mặc định trừ khi <code>@PeriodUnit</code> được chỉ định).</li>
+      <li>Định dạng period ISO-8601 tiêu chuẩn được <code>java.time.Period</code> sử dụng.</li>
+      <li>Một định dạng đơn giản hơn nơi giá trị và đơn vị được ghép cặp (ví dụ <code>1y</code> nghĩa là 1 năm).</li>
+    </ul>
+
+    <p>Định dạng period đơn giản hỗ trợ các đơn vị sau:</p>
+    <ul>
+      <li><code>y</code> cho năm</li>
+      <li><code>m</code> cho tháng</li>
+      <li><code>w</code> cho tuần</li>
+      <li><code>d</code> cho ngày</li>
+    </ul>
+
+    <p>Hãy xét ví dụ sau:</p>
+
+    <div class="code-tabs">
+      <strong>Java</strong>
+<pre><code>import java.time.Period;
+import java.time.temporal.ChronoUnit;
+
+import org.springframework.boot.context.properties.ConfigurationProperties;
+import org.springframework.boot.convert.PeriodUnit;
+
+@ConfigurationProperties("my")
+public class MyProperties {
+
+	@PeriodUnit(ChronoUnit.MONTHS)
+	private Period reportingPeriod = Period.ofMonths(10);
+
+	public Period getReportingPeriod() {
+		return this.reportingPeriod;
+	}
+
+	public void setReportingPeriod(Period reportingPeriod) {
+		this.reportingPeriod = reportingPeriod;
+	}
+
+}
+</code></pre>
+      <strong>Kotlin</strong>
+<pre><code>import org.springframework.boot.context.properties.ConfigurationProperties
+import org.springframework.boot.convert.PeriodUnit
+import java.time.Period
+import java.time.temporal.ChronoUnit
+
+@ConfigurationProperties("my")
+class MyProperties {
+
+	@PeriodUnit(ChronoUnit.MONTHS)
+	var reportingPeriod = Period.ofMonths(10)
+
+}
+</code></pre>
+    </div>
+
+    <h4>Converting Data Sizes (Chuyển đổi Data Size)</h4>
+
+    <p>
+      Spring Boot hỗ trợ biểu diễn kích thước dữ liệu theo byte. Nếu bạn phơi bày một property
+      <code>DataSize</code>, các định dạng sau trong application properties đều khả dụng:
+    </p>
+
+    <ul>
+      <li>Một biểu diễn <code>long</code> thông thường (sử dụng byte làm đơn vị mặc định trừ khi <code>@DataSizeUnit</code> được chỉ định).</li>
+      <li>Một định dạng dễ đọc hơn nơi giá trị và đơn vị được ghép cặp (ví dụ <code>10MB</code> nghĩa là 10 megabyte).</li>
+    </ul>
+
+    <p>Hãy xét ví dụ sau:</p>
+
+    <div class="code-tabs">
+      <strong>Java</strong>
+<pre><code>import org.springframework.boot.context.properties.ConfigurationProperties;
+import org.springframework.boot.convert.DataSizeUnit;
+import org.springframework.util.unit.DataSize;
+
+@ConfigurationProperties("my")
+public class MyProperties {
+
+	@DataSizeUnit(DataUnit.MEGABYTES)
+	private DataSize bufferSize = DataSize.ofMegabytes(2);
+
+	private DataSize sizeThreshold = DataSize.ofBytes(512);
+
+	public DataSize getBufferSize() {
+		return this.bufferSize;
+	}
+
+	public void setBufferSize(DataSize bufferSize) {
+		this.bufferSize = bufferSize;
+	}
+
+	public DataSize getSizeThreshold() {
+		return this.sizeThreshold;
+	}
+
+	public void setSizeThreshold(DataSize sizeThreshold) {
+		this.sizeThreshold = sizeThreshold;
+	}
+
+}
+</code></pre>
+      <strong>Kotlin</strong>
+<pre><code>import org.springframework.boot.context.properties.ConfigurationProperties
+import org.springframework.boot.convert.DataSizeUnit
+import org.springframework.util.unit.DataSize
+import org.springframework.util.unit.DataUnit
+
+@ConfigurationProperties("my")
+class MyProperties {
+
+	@DataSizeUnit(DataUnit.MEGABYTES)
+	var bufferSize = DataSize.ofMegabytes(2)
+
+	var sizeThreshold = DataSize.ofBytes(512)
+
+}
+</code></pre>
+    </div>
+
+    <p>
+      Để chỉ định buffer size 10 megabyte, <code>10</code>, <code>10MB</code> và <code>10485760</code>
+      đều tương đương. Một size threshold 256 byte có thể được chỉ định ở bất kỳ dạng nào sau:
+      <code>256</code>, <code>256B</code> và <code>262144B</code>.
+    </p>
+
+    <p>Bạn cũng có thể dùng bất kỳ đơn vị nào được hỗ trợ. Đó là:</p>
+    <ul>
+      <li><code>B</code> cho byte</li>
+      <li><code>KB</code> cho kilobyte</li>
+      <li><code>MB</code> cho megabyte</li>
+      <li><code>GB</code> cho gigabyte</li>
+      <li><code>TB</code> cho terabyte</li>
+    </ul>
+
+    <p>
+      Đơn vị mặc định là byte và có thể được ghi đè bằng <code>@DataSizeUnit</code> như được thể hiện
+      trong ví dụ trên.
+    </p>
+
+    <p>
+      Nếu bạn thích constructor binding, có thể áp dụng các chuyển đổi tương tự, như được thể hiện
+      trong ví dụ sau:
+    </p>
+
+    <div class="code-tabs">
+      <strong>Java</strong>
+<pre><code>import org.springframework.boot.context.properties.ConfigurationProperties;
+import org.springframework.boot.context.properties.bind.DefaultValue;
+import org.springframework.boot.convert.DataSizeUnit;
+import org.springframework.util.unit.DataSize;
+import org.springframework.util.unit.DataUnit;
+
+@ConfigurationProperties("my")
+public class MyProperties {
+
+	private final DataSize bufferSize;
+
+	private final DataSize sizeThreshold;
+
+	public MyProperties(@DataSizeUnit(DataUnit.MEGABYTES) @DefaultValue("2MB") DataSize bufferSize,
+			@DefaultValue("512B") DataSize sizeThreshold) {
+		this.bufferSize = bufferSize;
+		this.sizeThreshold = sizeThreshold;
+	}
+
+	public DataSize getBufferSize() {
+		return this.bufferSize;
+	}
+
+	public DataSize getSizeThreshold() {
+		return this.sizeThreshold;
+	}
+
+}
+</code></pre>
+      <strong>Kotlin</strong>
+<pre><code>import org.springframework.boot.context.properties.ConfigurationProperties
+import org.springframework.boot.context.properties.bind.DefaultValue
+import org.springframework.boot.convert.DataSizeUnit
+import org.springframework.util.unit.DataSize
+import org.springframework.util.unit.DataUnit
+
+@ConfigurationProperties("my")
+class MyProperties(
+	@DataSizeUnit(DataUnit.MEGABYTES) @DefaultValue("2MB") val bufferSize: DataSize,
+	@DefaultValue("512B") val sizeThreshold: DataSize
+)
+</code></pre>
+    </div>
+
+    <h3>@ConfigurationProperties Validation (Xác thực @ConfigurationProperties)</h3>
+
+    <p>
+      Spring Boot cố gắng xác thực (validate) các class <code>@ConfigurationProperties</code> mỗi khi
+      chúng được bind. Bạn có thể dùng các annotation Jakarta Bean Validation (từ package
+      <code>jakarta.validation</code>) trên class property của mình. Hãy xét ví dụ sau:
+    </p>
+
+    <div class="code-tabs">
+      <strong>Java</strong>
+<pre><code>import jakarta.validation.constraints.NotEmpty;
+
+import org.springframework.boot.context.properties.ConfigurationProperties;
+
+@ConfigurationProperties("my.mail")
+public class MyMailProperties {
+
+	@NotEmpty
+	private String from;
+
+	public String getFrom() {
+		return this.from;
+	}
+
+	public void setFrom(String from) {
+		this.from = from;
+	}
+
+}
+</code></pre>
+      <strong>Kotlin</strong>
+<pre><code>import jakarta.validation.constraints.NotEmpty
+import org.springframework.boot.context.properties.ConfigurationProperties
+
+@ConfigurationProperties("my.mail")
+class MyMailProperties {
+
+	@NotEmpty
+	var from: String? = null
+
+}
+</code></pre>
+    </div>
+
+    <p>
+      Bạn cũng có thể thêm xác thực tùy chỉnh bằng cách tạo một bean implement interface
+      <code>org.springframework.validation.Validator</code> và trang trí định nghĩa class bằng
+      <code>@Validated</code>.
+    </p>
+
+    <p>
+      Để đảm bảo việc xác thực luôn được kích hoạt cho các property lồng nhau, ngay cả khi không tìm
+      thấy property nào, bạn phải annotate field liên quan bằng <code>@Valid</code>. Hãy xét ví dụ sau:
+    </p>
+
+    <div class="code-tabs">
+      <strong>Java</strong>
+<pre><code>import jakarta.validation.Valid;
+import jakarta.validation.constraints.NotEmpty;
+
+import org.springframework.boot.context.properties.ConfigurationProperties;
+
+@ConfigurationProperties("my.mail")
+public class MyMailProperties {
+
+	@NotEmpty
+	private String from;
+
+	@Valid
+	private final Security security = new Security();
+
+	public String getFrom() {
+		return this.from;
+	}
+
+	public void setFrom(String from) {
+		this.from = from;
+	}
+
+	public Security getSecurity() {
+		return this.security;
+	}
+
+	public static class Security {
+
+		@NotEmpty
+		private String username;
+
+		public String getUsername() {
+			return this.username;
+		}
+
+		public void setUsername(String username) {
+			this.username = username;
+		}
+
+	}
+
+}
+</code></pre>
+      <strong>Kotlin</strong>
+<pre><code>import jakarta.validation.Valid
+import jakarta.validation.constraints.NotEmpty
+import org.springframework.boot.context.properties.ConfigurationProperties
+
+@ConfigurationProperties("my.mail")
+class MyMailProperties {
+
+	@NotEmpty
+	var from: String? = null
+
+	@Valid
+	val security = Security()
+
+	class Security {
+
+		@NotEmpty
+		var username: String? = null
+
+	}
+
+}
+</code></pre>
+    </div>
+
+    <p>
+      Bạn cũng có thể thêm xác thực tùy chỉnh bằng cách tạo một bean implement interface
+      <code>org.springframework.validation.Validator</code>. Class configuration properties phải được
+      annotate bằng <code>@Validated</code>. Để có quyền truy cập vào validator xác thực
+      <code>@ConfigurationProperties</code>, bạn có thể inject bean validator.
+    </p>
+
+    <h3>@ConfigurationProperties vs. @Value</h3>
+
+    <p>
+      Annotation <code>@Value</code> là một tính năng cốt lõi của container, và nó không cung cấp các
+      tính năng tương tự như type-safe configuration properties. Bảng sau tóm tắt các tính năng được
+      hỗ trợ bởi <code>@ConfigurationProperties</code> và <code>@Value</code>:
+    </p>
+
+    <table>
+      <caption>Bảng 4. @ConfigurationProperties vs. @Value</caption>
+      <thead>
+        <tr><th>Tính năng</th><th>@ConfigurationProperties</th><th>@Value</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>Relaxed binding</td><td>Có</td><td>Không</td></tr>
+        <tr><td>Hỗ trợ Meta-data</td><td>Có</td><td>Không</td></tr>
+        <tr><td>Đánh giá SpEL</td><td>Không</td><td>Có</td></tr>
+      </tbody>
+    </table>
+
+    <p>
+      Nếu bạn định nghĩa một tập configuration key mà bạn làm việc trong các component của mình, thực
+      tiễn tốt nhất là gom chúng vào một POJO được annotate bằng <code>@ConfigurationProperties</code>.
+      Làm như vậy cung cấp cho bạn cấu hình có cấu trúc, an toàn kiểu cũng như khả năng sinh metadata
+      cho hỗ trợ công cụ IDE.
+    </p>
+
+    <p>
+      Annotation <code>@Value</code> hoạt động tốt cho việc lưu trữ các giá trị riêng lẻ, nguyên tử.
+      Ví dụ, khi bạn có một tập các khóa mã hóa khác nhau không liên quan đến nhau, sử dụng
+      <code>@Value</code> có thể phù hợp hơn. Tuy nhiên, nếu bạn có một tập key có liên quan, tốt hơn
+      là gom chúng vào một class <code>@ConfigurationProperties</code>.
+    </p>
+
+    <nav id="page-nav" class="page-nav" aria-label="Điều hướng trang"></nav>
+  </main>
+</div>
+
+<footer id="site-footer" class="site-footer"></footer>
+
+</body>
+</html>

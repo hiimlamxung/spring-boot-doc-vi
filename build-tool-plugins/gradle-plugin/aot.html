@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Ahead-of-Time Processing - Gradle Plugin - Spring Boot 3.5.14 (Tiếng Việt)</title>
+<meta name="description" content="Bản dịch tiếng Việt của tài liệu Spring Boot 3.5.14 - Gradle Plugin: AOT">
+<link rel="stylesheet" href="../../styles.css">
+<script src="../../nav.js" defer></script>
+<script src="../../app.js" defer></script>
+</head>
+<body data-page="build-tool-plugins/gradle-plugin/aot.html">
+
+<header id="site-header" class="site-header"></header>
+
+<div class="layout">
+  <aside id="sidebar" class="sidebar" aria-label="Mục lục"></aside>
+
+  <main class="main">
+    <h1>Ahead-of-Time Processing</h1>
+
+    <!-- NỘI DUNG -->
+    <p>
+      Spring AOT (Ahead-of-Time) là một quy trình ở thời điểm build (build-time) phân tích mã nguồn của bạn để sinh ra một phiên bản đã được tối ưu hóa. Nó chủ yếu được sử dụng để tạo ra <em>native image</em> của GraalVM.
+    </p>
+
+    <p>
+      Gradle plugin <code>org.springframework.boot.aot</code> cung cấp các task để thực hiện AOT processing cho cả mã ứng dụng (application code) và mã kiểm thử (test code). Plugin này được áp dụng tự động khi plugin GraalVM Native Image được áp dụng.
+    </p>
+
+    <h2 id="aot.plugin-configuration">Cấu hình Plugin</h2>
+
+    <h3 id="aot.plugin-configuration.native-image">Cho GraalVM Native Image</h3>
+
+    <p>Khi áp dụng plugin <code>org.graalvm.buildtools.native</code>, plugin AOT của Spring Boot sẽ được áp dụng tự động:</p>
+
+    <p><strong>Groovy</strong></p>
+<pre><code>plugins {
+	id 'org.springframework.boot' version '3.5.14'
+	id 'org.graalvm.buildtools.native' version '0.10.6'
+	id 'java'
+}
+</code></pre>
+
+    <p><strong>Kotlin</strong></p>
+<pre><code>plugins {
+	id("org.springframework.boot") version "3.5.14"
+	id("org.graalvm.buildtools.native") version "0.10.6"
+	java
+}
+</code></pre>
+
+    <h3 id="aot.plugin-configuration.jvm-application">Cho ứng dụng JVM đã qua AOT processing</h3>
+
+    <p>Nếu bạn muốn thực hiện AOT processing cho ứng dụng JVM (mà không tạo native image), bạn có thể áp dụng plugin AOT một cách thủ công:</p>
+
+    <p><strong>Groovy</strong></p>
+<pre><code>plugins {
+	id 'org.springframework.boot' version '3.5.14'
+	id 'java'
+}
+
+apply plugin: 'org.springframework.boot.aot'
+</code></pre>
+
+    <p><strong>Kotlin</strong></p>
+<pre><code>plugins {
+	id("org.springframework.boot") version "3.5.14"
+	java
+}
+
+apply(plugin = "org.springframework.boot.aot")
+</code></pre>
+
+    <h2 id="aot.processing-applications">Xử lý ứng dụng (Processing Applications)</h2>
+
+    <p>
+      Task <code>processAot</code> được cấu hình để generate (sinh ra) các <em>generated source</em> nhằm tối ưu hóa quá trình khởi động ứng dụng. Cụ thể, task này:
+    </p>
+
+    <ul>
+      <li>Sinh ra một <em>persistent view</em> (góc nhìn bền vững) của các bean sẽ được đóng góp (contributed) tại thời điểm runtime — giúp việc khởi tạo bean (bean instantiation) trở nên đơn giản hơn.</li>
+      <li>Cho phép post-processing (xử lý sau) thông qua các callback.</li>
+      <li>Sinh ra <em>reflection configuration</em> (reflection metadata) cần thiết cho GraalVM, cũng như các <em>runtime hint</em> khác.</li>
+      <li>Đánh giá (evaluate) các condition (điều kiện) tại thời điểm build-time — đây là một điểm khác biệt quan trọng so với hành vi tại runtime.</li>
+    </ul>
+
+    <p>
+      Task <code>processAot</code> là một subclass của <code>JavaExec</code>, do đó bạn có thể cấu hình nó với các biến môi trường (environment variables), system properties, và đối số (arguments) tùy ý.
+    </p>
+
+    <p>
+      Task <code>nativeCompile</code> của plugin GraalVM Native Image được cấu hình tự động để sử dụng kết quả đầu ra (output) của task <code>processAot</code>.
+    </p>
+
+    <h2 id="aot.processing-tests">Xử lý kiểm thử (Processing Tests)</h2>
+
+    <p>
+      Task <code>processTestAot</code> áp dụng AOT processing cho các bài kiểm thử JUnit 5 sử dụng Spring Test Context Framework. Cụ thể, task này:
+    </p>
+
+    <ul>
+      <li>Sinh ra mã <code>ApplicationContextInitializer</code>.</li>
+      <li>Chuẩn bị <code>BeanFactory</code> tại thời điểm build-time để có thể tái sử dụng giữa các bài test.</li>
+    </ul>
+
+    <p>
+      Tương tự như <code>processAot</code>, task <code>processTestAot</code> cũng là một subclass của <code>JavaExec</code>, do đó có thể được cấu hình tùy ý (biến môi trường, system properties, đối số, v.v.).
+    </p>
+
+    <p>
+      Task <code>nativeTest</code> của plugin GraalVM Native Image được cấu hình tự động để sử dụng kết quả đầu ra của cả hai task <code>processAot</code> và <code>processTestAot</code>.
+    </p>
+
+    <nav id="page-nav" class="page-nav" aria-label="Điều hướng trang"></nav>
+  </main>
+</div>
+
+<footer id="site-footer" class="site-footer"></footer>
+
+</body>
+</html>

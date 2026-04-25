@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Testing Spring Applications - Spring Boot 3.5.14 (Tiếng Việt)</title>
+<meta name="description" content="Bản dịch tiếng Việt của tài liệu Spring Boot 3.5.14 - Testing Spring Applications">
+<link rel="stylesheet" href="../../styles.css">
+<script src="../../nav.js" defer></script>
+<script src="../../app.js" defer></script>
+</head>
+<body data-page="reference/testing/spring-applications.html">
+
+<header id="site-header" class="site-header"></header>
+
+<div class="layout">
+  <aside id="sidebar" class="sidebar" aria-label="Mục lục"></aside>
+
+  <main class="main">
+    <h1>Testing Spring Applications</h1>
+
+    <p>Một trong những lợi thế lớn của <em>dependency injection</em> là nó giúp việc <em>unit test</em> code của bạn trở nên dễ dàng hơn. Bạn có thể khởi tạo các đối tượng bằng toán tử <code>new</code> mà không cần liên quan đến Spring. Bạn cũng có thể sử dụng <em>mock object</em> thay vì các dependency thật.</p>
+
+    <p>Thông thường, bạn cần vượt ra ngoài phạm vi unit test và bắt đầu thực hiện <em>integration testing</em> (kiểm thử tích hợp) (với Spring <code>ApplicationContext</code>). Sẽ rất hữu ích nếu có thể thực hiện integration testing đó mà không yêu cầu phải triển khai (deploy) ứng dụng hoặc cần kết nối đến một hạ tầng khác.</p>
+
+    <p>Spring Framework bao gồm một module dành riêng cho integration testing như vậy. Bạn có thể khai báo dependency trực tiếp đến <code>org.springframework:spring-test</code> hoặc sử dụng starter <code>spring-boot-starter-test</code> để kéo nó vào một cách bắc cầu (transitively).</p>
+
+    <div class="admonition tip">
+      <p>Nếu bạn chưa từng sử dụng module <code>spring-test</code> trước đây, bạn nên bắt đầu bằng cách đọc <a href="https://docs.spring.io/spring-framework/reference/6.2/testing.html">phần liên quan</a> trong tài liệu tham khảo của Spring Framework.</p>
+    </div>
+
+    <nav id="page-nav" class="page-nav" aria-label="Điều hướng trang"></nav>
+  </main>
+</div>
+
+<footer id="site-footer" class="site-footer"></footer>
+
+</body>
+</html>

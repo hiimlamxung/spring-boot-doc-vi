@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Build Tool Plugins - Spring Boot 3.5.14 (Tiếng Việt)</title>
+<meta name="description" content="Bản dịch tiếng Việt của tài liệu Spring Boot 3.5.14 - Build Tool Plugins">
+<link rel="stylesheet" href="../styles.css">
+<script src="../nav.js" defer></script>
+<script src="../app.js" defer></script>
+</head>
+<body data-page="build-tool-plugins/index.html">
+
+<header id="site-header" class="site-header"></header>
+
+<div class="layout">
+  <aside id="sidebar" class="sidebar" aria-label="Mục lục"></aside>
+
+  <main class="main">
+    <h1>Build Tool Plugins</h1>
+
+    <section id="overview">
+      <h2>Tổng quan</h2>
+      <p>
+        Spring Boot cung cấp các build tool plugin (plugin cho công cụ build) dành cho Maven và Gradle.
+        Các plugin này mang đến nhiều tính năng đa dạng, bao gồm cả việc đóng gói executable jar
+        (jar có thể chạy trực tiếp). Phần này sẽ trình bày chi tiết hơn về cả hai plugin, đồng thời
+        cũng đưa ra một số hướng dẫn nếu bạn cần mở rộng hỗ trợ cho một hệ thống build chưa được
+        hỗ trợ sẵn. Nếu bạn mới bắt đầu, có thể bạn sẽ muốn đọc trước phần
+        <a href="../reference/using/build-systems.html">Build Systems</a> trong mục
+        <a href="../reference/using/index.html">Developing with Spring Boot</a>.
+      </p>
+    </section>
+
+    <section id="available-plugins">
+      <h2>Các Plugin có sẵn</h2>
+
+      <section id="maven-plugin">
+        <h3>Maven Plugin</h3>
+        <p>
+          Maven Plugin của Spring Boot cung cấp khả năng đóng gói ứng dụng thành executable jar,
+          chạy ứng dụng, build OCI image và xử lý AOT (Ahead-of-Time) ngay trong quá trình build với Maven.
+          Xem chi tiết tại <a href="maven-plugin/index.html">trang Maven Plugin</a>.
+        </p>
+        <ul>
+          <li><a href="maven-plugin/index.html">Getting Started (Bắt đầu)</a></li>
+          <li><a href="maven-plugin/index.html">Using the Plugin (Sử dụng plugin)</a></li>
+          <li><a href="maven-plugin/index.html">Goals (Các goal)</a></li>
+          <li><a href="maven-plugin/index.html">Packaging Executable Archives (Đóng gói archive có thể chạy)</a></li>
+          <li><a href="maven-plugin/index.html">Packaging OCI Images (Đóng gói OCI image)</a></li>
+          <li><a href="maven-plugin/index.html">Running your Application with Maven (Chạy ứng dụng bằng Maven)</a></li>
+          <li><a href="maven-plugin/index.html">Ahead-of-Time Processing (Xử lý AOT)</a></li>
+          <li><a href="maven-plugin/index.html">Running Integration Tests (Chạy integration test)</a></li>
+          <li><a href="maven-plugin/index.html">Integrating with Actuator (Tích hợp với Actuator)</a></li>
+          <li><a href="maven-plugin/index.html">Help Information (Thông tin trợ giúp)</a></li>
+        </ul>
+      </section>
+
+      <section id="gradle-plugin">
+        <h3>Gradle Plugin</h3>
+        <p>
+          Gradle Plugin của Spring Boot mang đến các tính năng tương tự cho người dùng Gradle:
+          quản lý dependency, đóng gói executable jar, build OCI image, publish ứng dụng và xử lý AOT.
+          Xem chi tiết tại <a href="gradle-plugin/index.html">trang Gradle Plugin</a>.
+        </p>
+        <ul>
+          <li><a href="gradle-plugin/index.html">Getting Started (Bắt đầu)</a></li>
+          <li><a href="gradle-plugin/index.html">Managing Dependencies (Quản lý dependency)</a></li>
+          <li><a href="gradle-plugin/index.html">Packaging Executable Archives (Đóng gói archive có thể chạy)</a></li>
+          <li><a href="gradle-plugin/index.html">Packaging OCI Images (Đóng gói OCI image)</a></li>
+          <li><a href="gradle-plugin/index.html">Publishing your Application (Publish ứng dụng)</a></li>
+          <li><a href="gradle-plugin/index.html">Running your Application with Gradle (Chạy ứng dụng bằng Gradle)</a></li>
+          <li><a href="gradle-plugin/index.html">Ahead-of-Time Processing (Xử lý AOT)</a></li>
+          <li><a href="gradle-plugin/index.html">Integrating with Actuator (Tích hợp với Actuator)</a></li>
+          <li><a href="gradle-plugin/index.html">Reacting to Other Plugins (Phản ứng với các plugin khác)</a></li>
+        </ul>
+      </section>
+
+      <section id="other-build-systems">
+        <h3>Other Build Systems (Các hệ thống build khác)</h3>
+        <p>
+          Nếu bạn không sử dụng Maven hay Gradle, Spring Boot vẫn cung cấp một module AntLib và
+          hướng dẫn để bạn có thể tự thêm hỗ trợ cho hệ thống build của mình.
+        </p>
+        <ul>
+          <li><a href="antlib.html">Spring Boot AntLib Module</a></li>
+          <li><a href="other-build-systems.html">Supporting Other Build Systems (Hỗ trợ các hệ thống build khác)</a></li>
+        </ul>
+      </section>
+    </section>
+
+    <div class="admonition tip">
+      <p>
+        <strong>Mẹo:</strong> Nếu bạn chưa quen với việc build ứng dụng Spring Boot, hãy bắt đầu
+        bằng cách đọc phần <a href="../reference/using/build-systems.html">Build Systems</a> trước
+        khi đi sâu vào tài liệu của từng plugin. Phần đó sẽ cho bạn cái nhìn tổng quát về cách
+        Spring Boot tích hợp với các build tool phổ biến.
+      </p>
+    </div>
+
+    <nav id="page-nav" class="page-nav" aria-label="Điều hướng trang"></nav>
+  </main>
+</div>
+
+<footer id="site-footer" class="site-footer"></footer>
+
+</body>
+</html>

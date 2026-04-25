@@ -1,0 +1,353 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Spring for GraphQL - Spring Boot 3.5.14 (Tiếng Việt)</title>
+<meta name="description" content="Bản dịch tiếng Việt của tài liệu Spring Boot 3.5.14 - Spring for GraphQL">
+<link rel="stylesheet" href="../../styles.css">
+<script src="../../nav.js" defer></script>
+<script src="../../app.js" defer></script>
+</head>
+<body data-page="reference/web/spring-graphql.html">
+
+<header id="site-header" class="site-header"></header>
+
+<div class="layout">
+  <aside id="sidebar" class="sidebar" aria-label="Mục lục"></aside>
+
+  <main class="main">
+    <h1>Spring for GraphQL</h1>
+
+    <p>
+      Nếu bạn muốn xây dựng các ứng dụng GraphQL, bạn có thể tận dụng tính năng auto-configuration của
+      Spring Boot dành cho <a href="https://spring.io/projects/spring-graphql" target="_blank" rel="noopener">Spring for GraphQL</a>.
+      Dự án Spring for GraphQL được xây dựng dựa trên
+      <a href="https://github.com/graphql-java/graphql-java" target="_blank" rel="noopener">GraphQL Java</a>.
+      Bạn cần có ít nhất starter <code>spring-boot-starter-graphql</code>. Vì GraphQL không phụ thuộc vào tầng truyền tải
+      (transport-agnostic), nên bạn cũng cần thêm một hoặc nhiều starter khác trong ứng dụng để expose GraphQL API qua web:
+    </p>
+
+    <table>
+      <thead>
+        <tr>
+          <th>Starter</th>
+          <th>Transport</th>
+          <th>Implementation</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><code>spring-boot-starter-web</code></td>
+          <td>HTTP</td>
+          <td>Spring MVC</td>
+        </tr>
+        <tr>
+          <td><code>spring-boot-starter-websocket</code></td>
+          <td>WebSocket</td>
+          <td>WebSocket cho ứng dụng Servlet</td>
+        </tr>
+        <tr>
+          <td><code>spring-boot-starter-webflux</code></td>
+          <td>HTTP, WebSocket</td>
+          <td>Spring WebFlux</td>
+        </tr>
+        <tr>
+          <td><code>spring-boot-starter-rsocket</code></td>
+          <td>TCP, WebSocket</td>
+          <td>Spring WebFlux trên Reactor Netty</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <h2>GraphQL Schema</h2>
+
+    <p>
+      Một ứng dụng Spring GraphQL yêu cầu có schema được định nghĩa lúc khởi động. Mặc định, bạn có thể viết
+      các file schema có đuôi ".graphqls" hoặc ".gqls" trong thư mục <code>src/main/resources/graphql/**</code>
+      và Spring Boot sẽ tự động nạp chúng. Bạn có thể tùy biến vị trí qua thuộc tính
+      <code>spring.graphql.schema.locations</code> và phần mở rộng file qua
+      <code>spring.graphql.schema.file-extensions</code>.
+    </p>
+
+    <p>
+      Nếu bạn muốn Spring Boot dò tìm các file schema ở cùng vị trí đó trong tất cả module ứng dụng và các
+      dependency, bạn có thể đặt <code>spring.graphql.schema.locations</code> thành
+      <code>"classpath*:graphql/**/"</code> (chú ý tiền tố <code>classpath*:</code>).
+    </p>
+
+    <h3>Schema GraphQL mẫu</h3>
+
+    <p>Trong các phần sau, chúng ta sẽ xem xét schema GraphQL mẫu này, định nghĩa hai type và hai query:</p>
+
+    <pre><code class="language-graphql">type Query {
+    greeting(name: String! = "Spring"): String!
+    project(slug: ID!): Project
+}
+
+""" A Project in the Spring portfolio """
+type Project {
+    """ Unique string id used in URLs """
+    slug: ID!
+    """ Project name """
+    name: String!
+    """ URL of the git repository """
+    repositoryUrl: String!
+    """ Current support status """
+    status: ProjectStatus!
+}
+
+enum ProjectStatus {
+    """ Actively supported by the Spring team """
+    ACTIVE
+    """ Supported by the community """
+    COMMUNITY
+    """ Prototype, not officially supported yet  """
+    INCUBATING
+    """ Project being retired, in maintenance mode """
+    ATTIC
+    """ End-Of-Lifed """
+    EOL
+}</code></pre>
+
+    <h3>Field Introspection</h3>
+
+    <p>
+      Mặc định,
+      <a href="https://spec.graphql.org/draft/#sec-Introspection" target="_blank" rel="noopener">field introspection</a>
+      sẽ được cho phép trên schema vì nó là yêu cầu cần thiết của các công cụ như GraphiQL. Nếu bạn không muốn
+      lộ thông tin về schema, bạn có thể tắt introspection bằng cách đặt
+      <code>spring.graphql.schema.introspection.enabled</code> thành <code>false</code>.
+    </p>
+
+    <h2>GraphQL RuntimeWiring</h2>
+
+    <p>
+      <a href="https://javadoc.io/doc/com.graphql-java/graphql-java/24.3/graphql/schema/idl/RuntimeWiring.Builder.html" target="_blank" rel="noopener"><code>RuntimeWiring.Builder</code></a>
+      của GraphQL Java có thể được dùng để đăng ký các custom scalar type, directive, type resolver,
+      <a href="https://javadoc.io/doc/com.graphql-java/graphql-java/24.3/graphql/schema/DataFetcher.html" target="_blank" rel="noopener"><code>DataFetcher</code></a>,
+      và nhiều thành phần khác. Bạn có thể khai báo các bean
+      <a href="https://docs.spring.io/spring-graphql/docs/1.4.x/api/org/springframework/graphql/execution/RuntimeWiringConfigurer.html" target="_blank" rel="noopener"><code>RuntimeWiringConfigurer</code></a>
+      trong cấu hình Spring để có quyền truy cập tới
+      <a href="https://javadoc.io/doc/com.graphql-java/graphql-java/24.3/graphql/schema/idl/RuntimeWiring.Builder.html" target="_blank" rel="noopener"><code>RuntimeWiring.Builder</code></a>.
+      Spring Boot sẽ phát hiện các bean như vậy và thêm chúng vào
+      <a href="https://docs.spring.io/spring-graphql/reference/1.4/request-execution.html#execution.graphqlsource" target="_blank" rel="noopener">GraphQlSource builder</a>.
+    </p>
+
+    <p>
+      Tuy nhiên, thông thường các ứng dụng sẽ không tự cài đặt
+      <a href="https://javadoc.io/doc/com.graphql-java/graphql-java/24.3/graphql/schema/DataFetcher.html" target="_blank" rel="noopener"><code>DataFetcher</code></a>
+      trực tiếp mà thay vào đó tạo các
+      <a href="https://docs.spring.io/spring-graphql/reference/1.4/controllers.html" target="_blank" rel="noopener">annotated controllers</a>.
+      Spring Boot sẽ tự động phát hiện các class
+      <a href="https://docs.spring.io/spring-framework/docs/6.2.x/javadoc-api/org/springframework/stereotype/Controller.html" target="_blank" rel="noopener"><code>@Controller</code></a>
+      có các handler method được annotate và đăng ký chúng làm <code>DataFetcher</code>. Đây là một ví dụ cài đặt cho
+      query <code>greeting</code> bằng class
+      <a href="https://docs.spring.io/spring-framework/docs/6.2.x/javadoc-api/org/springframework/stereotype/Controller.html" target="_blank" rel="noopener"><code>@Controller</code></a>:
+    </p>
+
+    <h3>Ví dụ Java</h3>
+
+    <pre><code class="language-java">import org.springframework.graphql.data.method.annotation.Argument;
+import org.springframework.graphql.data.method.annotation.QueryMapping;
+import org.springframework.stereotype.Controller;
+
+@Controller
+public class GreetingController {
+
+	@QueryMapping
+	public String greeting(@Argument String name) {
+		return "Hello, " + name + "!";
+	}
+
+}</code></pre>
+
+    <h3>Ví dụ Kotlin</h3>
+
+    <pre><code class="language-kotlin">import org.springframework.graphql.data.method.annotation.Argument
+import org.springframework.graphql.data.method.annotation.QueryMapping
+import org.springframework.stereotype.Controller
+
+@Controller
+class GreetingController {
+
+	@QueryMapping
+	fun greeting(@Argument name: String): String {
+		return "Hello, $name!"
+	}
+
+}</code></pre>
+
+    <h2>Hỗ trợ Querydsl và QueryByExample Repositories</h2>
+
+    <p>
+      Spring Data hỗ trợ cả Querydsl và QueryByExample repositories. Spring GraphQL có thể
+      <a href="https://docs.spring.io/spring-graphql/reference/1.4/data.html" target="_blank" rel="noopener">cấu hình Querydsl và QueryByExample repositories như</a>
+      <a href="https://javadoc.io/doc/com.graphql-java/graphql-java/24.3/graphql/schema/DataFetcher.html" target="_blank" rel="noopener"><code>DataFetcher</code></a>.
+    </p>
+
+    <p>
+      Các Spring Data repository được annotate bằng
+      <a href="https://docs.spring.io/spring-graphql/docs/1.4.x/api/org/springframework/graphql/data/GraphQlRepository.html" target="_blank" rel="noopener"><code>@GraphQlRepository</code></a>
+      và kế thừa một trong các interface sau:
+    </p>
+
+    <ul>
+      <li><a href="https://docs.spring.io/spring-data/commons/docs/3.5.x/api/org/springframework/data/querydsl/QuerydslPredicateExecutor.html" target="_blank" rel="noopener"><code>QuerydslPredicateExecutor</code></a></li>
+      <li><a href="https://docs.spring.io/spring-data/commons/docs/3.5.x/api/org/springframework/data/querydsl/ReactiveQuerydslPredicateExecutor.html" target="_blank" rel="noopener"><code>ReactiveQuerydslPredicateExecutor</code></a></li>
+      <li><a href="https://docs.spring.io/spring-data/commons/docs/3.5.x/api/org/springframework/data/repository/query/QueryByExampleExecutor.html" target="_blank" rel="noopener"><code>QueryByExampleExecutor</code></a></li>
+      <li><a href="https://docs.spring.io/spring-data/commons/docs/3.5.x/api/org/springframework/data/repository/query/ReactiveQueryByExampleExecutor.html" target="_blank" rel="noopener"><code>ReactiveQueryByExampleExecutor</code></a></li>
+    </ul>
+
+    <p>
+      sẽ được Spring Boot phát hiện và xem là ứng cử viên làm
+      <a href="https://javadoc.io/doc/com.graphql-java/graphql-java/24.3/graphql/schema/DataFetcher.html" target="_blank" rel="noopener"><code>DataFetcher</code></a>
+      cho các top-level query khớp.
+    </p>
+
+    <h2>Transports</h2>
+
+    <h3>HTTP và WebSocket</h3>
+
+    <p>
+      GraphQL HTTP endpoint mặc định nằm tại HTTP POST <code>/graphql</code>. Nó cũng hỗ trợ media type
+      <code>"text/event-stream"</code> qua Server Sent Events nhưng chỉ dành cho subscription. Đường dẫn có thể
+      được tùy biến qua <code>spring.graphql.http.path</code>.
+    </p>
+
+    <p>
+      HTTP endpoint cho cả Spring MVC và Spring WebFlux đều được cung cấp bởi một bean <code>RouterFunction</code>
+      có
+      <a href="https://docs.spring.io/spring-framework/docs/6.2.x/javadoc-api/org/springframework/core/annotation/Order.html" target="_blank" rel="noopener"><code>@Order</code></a>
+      bằng <code>0</code>. Nếu bạn định nghĩa thêm các bean <code>RouterFunction</code> của riêng mình, bạn có thể
+      cần thêm annotation
+      <a href="https://docs.spring.io/spring-framework/docs/6.2.x/javadoc-api/org/springframework/core/annotation/Order.html" target="_blank" rel="noopener"><code>@Order</code></a>
+      thích hợp để đảm bảo chúng được sắp xếp đúng thứ tự.
+    </p>
+
+    <p>GraphQL WebSocket endpoint mặc định bị tắt. Để bật:</p>
+
+    <ul>
+      <li>Với ứng dụng Servlet, thêm WebSocket starter <code>spring-boot-starter-websocket</code></li>
+      <li>Với ứng dụng WebFlux, không cần dependency bổ sung</li>
+      <li>Với cả hai trường hợp, phải đặt thuộc tính <code>spring.graphql.websocket.path</code></li>
+    </ul>
+
+    <h3>Web Interception</h3>
+
+    <p>
+      Spring GraphQL cung cấp mô hình
+      <a href="https://docs.spring.io/spring-graphql/reference/1.4/transports.html#server.interception" target="_blank" rel="noopener">Web Interception</a>.
+      Mô hình này khá hữu ích để lấy thông tin từ HTTP request header và đặt vào GraphQL context, hoặc lấy thông tin
+      từ chính context đó và ghi nó vào response header. Với Spring Boot, bạn có thể khai báo một bean
+      <a href="https://docs.spring.io/spring-graphql/docs/1.4.x/api/org/springframework/graphql/server/WebGraphQlInterceptor.html" target="_blank" rel="noopener"><code>WebGraphQlInterceptor</code></a>
+      để nó được đăng ký với web transport.
+    </p>
+
+    <h3>Hỗ trợ CORS</h3>
+
+    <p>
+      <a href="https://docs.spring.io/spring-framework/reference/6.2/web/webmvc-cors.html" target="_blank" rel="noopener">Spring MVC</a>
+      và
+      <a href="https://docs.spring.io/spring-framework/reference/6.2/web/webflux-cors.html" target="_blank" rel="noopener">Spring WebFlux</a>
+      hỗ trợ các request CORS (Cross-Origin Resource Sharing). CORS là một phần thiết yếu trong cấu hình web cho
+      các ứng dụng GraphQL được truy cập từ trình duyệt với các domain khác nhau.
+    </p>
+
+    <p>
+      Spring Boot hỗ trợ nhiều thuộc tính cấu hình dưới namespace <code>spring.graphql.cors.*</code>; dưới đây là
+      một ví dụ cấu hình ngắn:
+    </p>
+
+    <h4>Định dạng Properties</h4>
+    <pre><code class="language-properties">spring.graphql.cors.allowed-origins=https://example.org
+spring.graphql.cors.allowed-methods=GET,POST
+spring.graphql.cors.max-age=1800s</code></pre>
+
+    <h4>Định dạng YAML</h4>
+    <pre><code class="language-yaml">spring:
+  graphql:
+    cors:
+      allowed-origins: "https://example.org"
+      allowed-methods: GET,POST
+      max-age: 1800s</code></pre>
+
+    <h3>RSocket</h3>
+
+    <p>
+      RSocket cũng được hỗ trợ làm transport, trên nền WebSocket hoặc TCP. Sau khi
+      <a href="https://docs.spring.io/spring-boot/3.5/reference/messaging/rsocket.html#messaging.rsocket.server-auto-configuration" target="_blank" rel="noopener">RSocket server đã được cấu hình</a>,
+      chúng ta có thể cấu hình GraphQL handler trên một route cụ thể bằng <code>spring.graphql.rsocket.mapping</code>.
+      Ví dụ, cấu hình mapping đó là <code>"graphql"</code> nghĩa là chúng ta có thể dùng nó như một route khi gửi
+      request bằng
+      <a href="https://docs.spring.io/spring-graphql/docs/1.4.x/api/org/springframework/graphql/client/RSocketGraphQlClient.html" target="_blank" rel="noopener"><code>RSocketGraphQlClient</code></a>.
+    </p>
+
+    <p>
+      Spring Boot tự động cấu hình một bean <code>RSocketGraphQlClient.Builder&lt;?&gt;</code> mà bạn có thể inject
+      vào component của mình:
+    </p>
+
+    <h4>Ví dụ Java</h4>
+
+    <pre><code class="language-java">@Component
+public class RSocketGraphQlClientExample {
+
+	private final RSocketGraphQlClient graphQlClient;
+
+	public RSocketGraphQlClientExample(RSocketGraphQlClient.Builder<?> builder) {
+		this.graphQlClient = builder.tcp("example.spring.io", 8181).route("graphql").build();
+	}</code></pre>
+
+    <h4>Ví dụ Kotlin</h4>
+
+    <pre><code class="language-kotlin">@Component
+class RSocketGraphQlClientExample(private val builder: RSocketGraphQlClient.Builder<*>) {</code></pre>
+
+    <p>Và sau đó gửi request.</p>
+
+    <h2>Xử lý ngoại lệ (Exception Handling)</h2>
+
+    <p>
+      Spring GraphQL cho phép ứng dụng đăng ký một hoặc nhiều component
+      <a href="https://docs.spring.io/spring-graphql/docs/1.4.x/api/org/springframework/graphql/execution/DataFetcherExceptionResolver.html" target="_blank" rel="noopener"><code>DataFetcherExceptionResolver</code></a>
+      của Spring và chúng sẽ được gọi tuần tự. Ngoại lệ phải được phân giải thành một danh sách các đối tượng
+      <a href="https://javadoc.io/doc/com.graphql-java/graphql-java/24.3/graphql/GraphQLError.html" target="_blank" rel="noopener"><code>GraphQLError</code></a>,
+      tham khảo
+      <a href="https://docs.spring.io/spring-graphql/reference/1.4/controllers.html#controllers.exception-handler" target="_blank" rel="noopener">tài liệu xử lý ngoại lệ của Spring GraphQL</a>.
+      Spring Boot sẽ tự động phát hiện các bean
+      <a href="https://docs.spring.io/spring-graphql/docs/1.4.x/api/org/springframework/graphql/execution/DataFetcherExceptionResolver.html" target="_blank" rel="noopener"><code>DataFetcherExceptionResolver</code></a>
+      và đăng ký chúng với
+      <a href="https://docs.spring.io/spring-graphql/docs/1.4.x/api/org/springframework/graphql/execution/GraphQlSource.Builder.html" target="_blank" rel="noopener"><code>GraphQlSource.Builder</code></a>.
+    </p>
+
+    <h2>GraphiQL và Schema Printer</h2>
+
+    <p>
+      Spring GraphQL cung cấp hạ tầng giúp các nhà phát triển trong việc sử dụng hoặc phát triển một GraphQL API.
+    </p>
+
+    <p>
+      Spring GraphQL đi kèm với một trang
+      <a href="https://github.com/graphql/graphiql" target="_blank" rel="noopener">GraphiQL</a>
+      mặc định được expose tại đường dẫn <code>"/graphiql"</code>. Trang này mặc định bị tắt và có thể được bật
+      qua thuộc tính <code>spring.graphql.graphiql.enabled</code>. Nhiều ứng dụng expose trang như vậy sẽ ưu tiên
+      một bản build tùy biến. Bản cài đặt mặc định rất hữu ích trong quá trình phát triển, đó là lý do nó được
+      tự động expose cùng với
+      <a href="https://docs.spring.io/spring-boot/3.5/reference/using/devtools.html" target="_blank" rel="noopener"><code>spring-boot-devtools</code></a>
+      khi đang phát triển.
+    </p>
+
+    <p>
+      Bạn cũng có thể chọn expose schema GraphQL ở định dạng văn bản tại <code>/graphql/schema</code> khi bật
+      thuộc tính <code>spring.graphql.schema.printer.enabled</code>.
+    </p>
+
+    <nav id="page-nav" class="page-nav" aria-label="Điều hướng trang"></nav>
+  </main>
+</div>
+
+<footer id="site-footer" class="site-footer"></footer>
+
+</body>
+</html>

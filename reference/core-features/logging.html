@@ -1,0 +1,1049 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Logging - Spring Boot 3.5.14 (Tiếng Việt)</title>
+<meta name="description" content="Bản dịch tiếng Việt của tài liệu Spring Boot 3.5.14 - Logging (Ghi log)">
+<link rel="stylesheet" href="../../styles.css">
+<script src="../../nav.js" defer></script>
+<script src="../../app.js" defer></script>
+</head>
+<body data-page="reference/core-features/logging.html">
+
+<header id="site-header" class="site-header"></header>
+
+<div class="layout">
+  <aside id="sidebar" class="sidebar" aria-label="Mục lục"></aside>
+
+  <main class="main">
+    <h1>Logging (Ghi log)</h1>
+
+    <p>
+      Spring Boot sử dụng <a href="https://commons.apache.org/logging" target="_blank" rel="noopener">Commons Logging</a>
+      cho toàn bộ logging nội bộ nhưng vẫn để mở phần triển khai log bên dưới. Các cấu hình mặc định được cung cấp sẵn cho
+      <a href="https://docs.oracle.com/en/java/javase/17/docs/api/java.logging/java/util/logging/package-summary.html" target="_blank" rel="noopener">Java Util Logging</a>,
+      <a href="https://logging.apache.org/log4j/2.x/" target="_blank" rel="noopener">Log4j2</a>, và
+      <a href="https://logback.qos.ch/" target="_blank" rel="noopener">Logback</a>. Trong mỗi trường hợp, các logger
+      đều được cấu hình sẵn để xuất ra console, đồng thời tuỳ chọn xuất ra file cũng có sẵn.
+    </p>
+
+    <p>
+      Mặc định, nếu bạn dùng các <em>starter</em>, Logback sẽ được dùng cho logging. Cấu hình routing thích hợp của Logback
+      cũng đã được tích hợp để đảm bảo những thư viện phụ thuộc dùng Java Util Logging, Commons Logging, Log4J, hay SLF4J
+      đều hoạt động đúng.
+    </p>
+
+    <p>
+      Có rất nhiều framework logging cho Java. Đừng lo lắng nếu danh sách trên có vẻ rối rắm. Thông thường bạn không
+      cần thay đổi các phụ thuộc logging, và mặc định của Spring Boot sẽ hoạt động ổn.
+    </p>
+
+    <div class="admonition tip">
+      <p>
+        Khi bạn triển khai ứng dụng vào một servlet container hoặc application server, các log được thực hiện qua
+        Java Util Logging API <strong>không</strong> được routing vào log của ứng dụng. Điều này nhằm tránh việc các
+        log do container hoặc các ứng dụng khác đã được triển khai trong đó tạo ra xuất hiện trong log ứng dụng của bạn.
+      </p>
+    </div>
+
+    <h2 id="log-format">Log Format (Định dạng log)</h2>
+
+    <p>Log mặc định mà Spring Boot xuất ra trông giống ví dụ sau:</p>
+
+    <pre><code>2026-04-23T13:59:34.629Z  INFO 141712 --- [myapp] [           main] o.s.b.d.f.logexample.MyApplication       : Starting MyApplication using Java 17.0.19 with PID 141712 (/opt/apps/myapp.jar started by myuser in /opt/apps/)
+2026-04-23T13:59:34.650Z  INFO 141712 --- [myapp] [           main] o.s.b.d.f.logexample.MyApplication       : No active profile set, falling back to 1 default profile: "default"
+2026-04-23T13:59:37.987Z  INFO 141712 --- [myapp] [           main] o.s.b.w.embedded.tomcat.TomcatWebServer  : Tomcat initialized with port 8080 (http)
+2026-04-23T13:59:38.032Z  INFO 141712 --- [myapp] [           main] o.apache.catalina.core.StandardService   : Starting service [Tomcat]
+2026-04-23T13:59:38.033Z  INFO 141712 --- [myapp] [           main] o.apache.catalina.core.StandardEngine    : Starting Servlet engine: [Apache Tomcat/10.1.54]
+2026-04-23T13:59:38.192Z  INFO 141712 --- [myapp] [           main] o.a.c.c.C.[Tomcat].[localhost].[/]       : Initializing Spring embedded WebApplicationContext
+2026-04-23T13:59:38.198Z  INFO 141712 --- [myapp] [           main] w.s.c.ServletWebServerApplicationContext : Root WebApplicationContext: initialization completed in 3306 ms
+2026-04-23T13:59:39.035Z  INFO 141712 --- [myapp] [           main] o.s.b.w.embedded.tomcat.TomcatWebServer  : Tomcat started on port 8080 (http) with context path '/'
+2026-04-23T13:59:39.079Z  INFO 141712 --- [myapp] [           main] o.s.b.d.f.logexample.MyApplication       : Started MyApplication in 5.962 seconds (process running for 6.844)
+2026-04-23T13:59:39.092Z  INFO 141712 --- [myapp] [ionShutdownHook] o.s.b.w.e.tomcat.GracefulShutdown        : Commencing graceful shutdown. Waiting for active requests to complete
+2026-04-23T13:59:39.106Z  INFO 141712 --- [myapp] [tomcat-shutdown] o.s.b.w.e.tomcat.GracefulShutdown        : Graceful shutdown complete</code></pre>
+
+    <p>Các thành phần được xuất ra bao gồm:</p>
+
+    <ul>
+      <li><strong>Date and Time (Ngày và giờ):</strong> Độ chính xác đến mili-giây và dễ dàng sắp xếp.</li>
+      <li><strong>Log Level (Mức log):</strong> <code>ERROR</code>, <code>WARN</code>, <code>INFO</code>, <code>DEBUG</code>, hoặc <code>TRACE</code>.</li>
+      <li><strong>Process ID (Mã tiến trình).</strong></li>
+      <li><strong>Dấu phân cách <code>---</code></strong> để phân biệt phần bắt đầu của thông điệp log thực sự.</li>
+      <li><strong>Application name (Tên ứng dụng):</strong> Đặt trong dấu ngoặc vuông (mặc định chỉ được log nếu <code>spring.application.name</code> được thiết lập).</li>
+      <li><strong>Application group (Nhóm ứng dụng):</strong> Đặt trong dấu ngoặc vuông (mặc định chỉ được log nếu <code>spring.application.group</code> được thiết lập).</li>
+      <li><strong>Thread name (Tên thread):</strong> Đặt trong dấu ngoặc vuông (có thể bị cắt bớt khi xuất ra console).</li>
+      <li><strong>Correlation ID:</strong> Nếu tracing được bật (không hiển thị trong ví dụ trên).</li>
+      <li><strong>Logger name (Tên logger):</strong> Thường là tên class nguồn (thường được viết tắt).</li>
+      <li><strong>Thông điệp log.</strong></li>
+    </ul>
+
+    <div class="admonition note">
+      <p>Logback không có mức <code>FATAL</code>. Mức này được map sang <code>ERROR</code>.</p>
+    </div>
+
+    <p>
+      Nếu bạn có thuộc tính <code>spring.application.name</code> nhưng không muốn log nó, bạn có thể đặt
+      <code>logging.include-application-name</code> thành <code>false</code>.
+    </p>
+
+    <p>
+      Nếu bạn có thuộc tính <code>spring.application.group</code> nhưng không muốn log nó, bạn có thể đặt
+      <code>logging.include-application-group</code> thành <code>false</code>.
+    </p>
+
+    <p>
+      Để biết thêm chi tiết về correlation ID, vui lòng xem
+      <a href="https://docs.spring.io/spring-boot/3.5/reference/actuator/tracing.html#actuator.micrometer-tracing.logging" target="_blank" rel="noopener">tài liệu này</a>.
+    </p>
+
+    <h2 id="console-output">Console Output (Xuất ra console)</h2>
+
+    <p>
+      Cấu hình log mặc định gửi (echo) các thông điệp ra console khi chúng được ghi. Mặc định, các thông điệp ở mức
+      <code>ERROR</code>, <code>WARN</code> và <code>INFO</code> được log. Bạn cũng có thể bật chế độ "debug" bằng cách
+      khởi chạy ứng dụng với cờ <code>--debug</code>.
+    </p>
+
+    <pre><code>$ java -jar myapp.jar --debug</code></pre>
+
+    <div class="admonition note">
+      <p>Bạn cũng có thể đặt <code>debug=true</code> trong <code>application.properties</code>.</p>
+    </div>
+
+    <p>
+      Khi chế độ debug được bật, một số logger lõi (embedded container, Hibernate và Spring Boot) được cấu hình để xuất
+      ra nhiều thông tin hơn. Bật chế độ debug <em>không</em> đồng nghĩa với việc cấu hình ứng dụng log mọi thông điệp ở mức <code>DEBUG</code>.
+    </p>
+
+    <p>
+      Ngoài ra, bạn có thể bật chế độ "trace" bằng cách khởi chạy ứng dụng với cờ <code>--trace</code> (hoặc
+      <code>trace=true</code> trong <code>application.properties</code>). Việc này bật log ở mức trace cho một số
+      logger lõi (embedded container, sinh schema Hibernate, và toàn bộ portfolio Spring).
+    </p>
+
+    <h3 id="color-coded-output">Color-coded Output (Xuất có màu)</h3>
+
+    <p>
+      Nếu terminal của bạn hỗ trợ ANSI, output có màu sẽ được dùng để dễ đọc hơn. Bạn có thể đặt
+      <code>spring.output.ansi.enabled</code> thành một
+      <a href="https://docs.spring.io/spring-boot/3.5.14/api/java/org/springframework/boot/ansi/AnsiOutput.Enabled.html" target="_blank" rel="noopener">giá trị được hỗ trợ</a>
+      để ghi đè cơ chế tự dò (auto-detection).
+    </p>
+
+    <p>
+      Mã hoá màu được cấu hình bằng <em>conversion word</em> <code>%clr</code>. Ở dạng đơn giản nhất, bộ chuyển đổi
+      sẽ tô màu output theo log level, như ví dụ sau:
+    </p>
+
+    <pre><code>%clr(%5p)</code></pre>
+
+    <p>Bảng sau mô tả ánh xạ giữa log level và màu sắc:</p>
+
+    <table>
+      <thead>
+        <tr><th>Level</th><th>Color (Màu)</th></tr>
+      </thead>
+      <tbody>
+        <tr><td><code>FATAL</code></td><td>Đỏ</td></tr>
+        <tr><td><code>ERROR</code></td><td>Đỏ</td></tr>
+        <tr><td><code>WARN</code></td><td>Vàng</td></tr>
+        <tr><td><code>INFO</code></td><td>Xanh lá</td></tr>
+        <tr><td><code>DEBUG</code></td><td>Xanh lá</td></tr>
+        <tr><td><code>TRACE</code></td><td>Xanh lá</td></tr>
+      </tbody>
+    </table>
+
+    <p>
+      Ngoài ra, bạn có thể chỉ định màu hoặc kiểu cụ thể bằng cách truyền nó như tuỳ chọn cho conversion. Ví dụ, để
+      tô vàng cho text, dùng cấu hình sau:
+    </p>
+
+    <pre><code>%clr(%d{yyyy-MM-dd'T'HH:mm:ss.SSSXXX}){yellow}</code></pre>
+
+    <p>Các màu và kiểu sau được hỗ trợ:</p>
+
+    <ul>
+      <li><code>black</code></li>
+      <li><code>blue</code></li>
+      <li><code>bright_black</code></li>
+      <li><code>bright_blue</code></li>
+      <li><code>bright_cyan</code></li>
+      <li><code>bright_green</code></li>
+      <li><code>bright_magenta</code></li>
+      <li><code>bright_red</code></li>
+      <li><code>bright_white</code></li>
+      <li><code>bright_yellow</code></li>
+      <li><code>cyan</code></li>
+      <li><code>faint</code></li>
+      <li><code>green</code></li>
+      <li><code>magenta</code></li>
+      <li><code>red</code></li>
+      <li><code>white</code></li>
+      <li><code>yellow</code></li>
+    </ul>
+
+    <h2 id="file-output">File Output (Xuất ra file)</h2>
+
+    <p>
+      Mặc định, Spring Boot chỉ log ra console và không ghi file log. Nếu bạn muốn ghi file log bên cạnh việc xuất
+      ra console, bạn cần thiết lập thuộc tính <code>logging.file.name</code> hoặc <code>logging.file.path</code>
+      (ví dụ trong <code>application.properties</code>). Nếu cả hai thuộc tính cùng được đặt, <code>logging.file.path</code>
+      sẽ bị bỏ qua và chỉ <code>logging.file.name</code> được dùng.
+    </p>
+
+    <p>Bảng sau cho thấy cách các thuộc tính <code>logging.*</code> có thể được dùng cùng nhau:</p>
+
+    <table>
+      <thead>
+        <tr><th><code>logging.file.name</code></th><th><code>logging.file.path</code></th><th>Mô tả</th></tr>
+      </thead>
+      <tbody>
+        <tr><td><em>(không có)</em></td><td><em>(không có)</em></td><td>Chỉ log ra console.</td></tr>
+        <tr><td>File cụ thể (ví dụ <code>my.log</code>)</td><td><em>(không có)</em></td><td>Ghi tới vị trí được chỉ định bởi <code>logging.file.name</code>. Vị trí có thể tuyệt đối hoặc tương đối với thư mục hiện tại.</td></tr>
+        <tr><td><em>(không có)</em></td><td>Thư mục cụ thể (ví dụ <code>/var/log</code>)</td><td>Ghi <code>spring.log</code> vào thư mục được chỉ định bởi <code>logging.file.path</code>. Thư mục có thể tuyệt đối hoặc tương đối với thư mục hiện tại.</td></tr>
+        <tr><td>File cụ thể</td><td>Thư mục cụ thể</td><td>Ghi tới vị trí được chỉ định bởi <code>logging.file.name</code> và bỏ qua <code>logging.file.path</code>. Vị trí có thể tuyệt đối hoặc tương đối với thư mục hiện tại.</td></tr>
+      </tbody>
+    </table>
+
+    <p>
+      File log sẽ được xoay (rotate) khi đạt 10 MB và, giống console output, các thông điệp ở mức <code>ERROR</code>,
+      <code>WARN</code>, và <code>INFO</code> được log mặc định. Lưu ý rằng Log4J2 yêu cầu <code>logging.file.path</code>
+      phải được thiết lập với cấu hình như vậy.
+    </p>
+
+    <div class="admonition note">
+      <p>
+        Các thuộc tính logging độc lập với hạ tầng logging thực tế. Vì vậy, các khoá cấu hình đặc thù
+        (như <code>logback.configurationFile</code> cho Logback) không được Spring Boot quản lý.
+      </p>
+    </div>
+
+    <h2 id="file-rotation">File Rotation (Xoay file log)</h2>
+
+    <p>
+      Nếu bạn dùng Logback, bạn có thể tinh chỉnh cài đặt rotation log thông qua file <code>application.properties</code>
+      hoặc <code>application.yaml</code>. Với mọi hệ thống logging khác, bạn cần tự cấu hình rotation trực tiếp
+      (ví dụ nếu bạn dùng Log4j2 thì có thể thêm file <code>log4j2.xml</code> hoặc <code>log4j2-spring.xml</code>).
+    </p>
+
+    <p>Các thuộc tính rotation policy sau được hỗ trợ:</p>
+
+    <table>
+      <thead>
+        <tr><th>Tên</th><th>Mô tả</th></tr>
+      </thead>
+      <tbody>
+        <tr><td><code>logging.logback.rollingpolicy.file-name-pattern</code></td><td>Mẫu tên file dùng để tạo các archive log.</td></tr>
+        <tr><td><code>logging.logback.rollingpolicy.clean-history-on-start</code></td><td>Có dọn dẹp archive log khi ứng dụng khởi động hay không.</td></tr>
+        <tr><td><code>logging.logback.rollingpolicy.max-file-size</code></td><td>Kích thước tối đa của file log trước khi nó được archive.</td></tr>
+        <tr><td><code>logging.logback.rollingpolicy.total-size-cap</code></td><td>Tổng kích thước tối đa mà các archive log có thể chiếm trước khi bị xoá.</td></tr>
+        <tr><td><code>logging.logback.rollingpolicy.max-history</code></td><td>Số file archive log tối đa cần giữ (mặc định 7).</td></tr>
+      </tbody>
+    </table>
+
+    <h2 id="log-levels">Log Levels (Mức log)</h2>
+
+    <p>
+      Tất cả các hệ thống logging được hỗ trợ đều có thể thiết lập mức logger trong Spring
+      <a href="https://docs.spring.io/spring-framework/docs/6.2.x/javadoc-api/org/springframework/core/env/Environment.html" target="_blank" rel="noopener"><code>Environment</code></a>
+      (ví dụ trong <code>application.properties</code>) bằng cách dùng <code>logging.level.&lt;logger-name&gt;=&lt;level&gt;</code>,
+      trong đó <code>level</code> là một trong TRACE, DEBUG, INFO, WARN, ERROR, FATAL hoặc OFF. Logger <code>root</code>
+      có thể được cấu hình bằng <code>logging.level.root</code>.
+    </p>
+
+    <p>Ví dụ sau cho thấy các thiết lập logging tiềm năng trong <code>application.properties</code>:</p>
+
+    <div class="code-tabs">
+      <strong>Properties</strong>
+      <pre><code>logging.level.root=warn
+logging.level.org.springframework.web=debug
+logging.level.org.hibernate=error</code></pre>
+
+      <strong>YAML</strong>
+      <pre><code>logging:
+  level:
+    root: "warn"
+    org.springframework.web: "debug"
+    org.hibernate: "error"</code></pre>
+    </div>
+
+    <p>
+      Cũng có thể thiết lập log level qua biến môi trường. Ví dụ, <code>LOGGING_LEVEL_ORG_SPRINGFRAMEWORK_WEB=DEBUG</code>
+      sẽ đặt <code>org.springframework.web</code> thành <code>DEBUG</code>.
+    </p>
+
+    <div class="admonition note">
+      <p>
+        Cách trên chỉ hoạt động cho logging ở cấp package. Vì <em>relaxed binding</em>
+        <a href="external-config.html#features.external-config.typesafe-configuration-properties.relaxed-binding.maps-from-environment-variables">luôn chuyển biến môi trường thành chữ thường</a>,
+        nên không thể cấu hình logging cho một class đơn lẻ theo cách này. Nếu cần cấu hình logging cho một class,
+        bạn có thể dùng <a href="external-config.html#features.external-config.application-json">biến <code>SPRING_APPLICATION_JSON</code></a>.
+      </p>
+    </div>
+
+    <h2 id="log-groups">Log Groups (Nhóm log)</h2>
+
+    <p>
+      Việc gom nhóm các logger liên quan thường rất hữu ích để có thể cấu hình tất cả cùng lúc. Ví dụ, bạn có thể
+      thường xuyên thay đổi log level cho <em>tất cả</em> các logger liên quan tới Tomcat, nhưng bạn lại không dễ
+      dàng nhớ các package cấp cao.
+    </p>
+
+    <p>
+      Để giúp việc này, Spring Boot cho phép bạn định nghĩa các <em>logging group</em> trong Spring
+      <a href="https://docs.spring.io/spring-framework/docs/6.2.x/javadoc-api/org/springframework/core/env/Environment.html" target="_blank" rel="noopener"><code>Environment</code></a>.
+      Ví dụ, đây là cách bạn có thể định nghĩa nhóm "tomcat" bằng cách thêm vào <code>application.properties</code>:
+    </p>
+
+    <div class="code-tabs">
+      <strong>Properties</strong>
+      <pre><code>logging.group.tomcat=org.apache.catalina,org.apache.coyote,org.apache.tomcat</code></pre>
+
+      <strong>YAML</strong>
+      <pre><code>logging:
+  group:
+    tomcat: "org.apache.catalina,org.apache.coyote,org.apache.tomcat"</code></pre>
+    </div>
+
+    <p>Khi đã định nghĩa, bạn có thể đổi level cho tất cả logger trong nhóm chỉ với một dòng:</p>
+
+    <div class="code-tabs">
+      <strong>Properties</strong>
+      <pre><code>logging.level.tomcat=trace</code></pre>
+
+      <strong>YAML</strong>
+      <pre><code>logging:
+  level:
+    tomcat: "trace"</code></pre>
+    </div>
+
+    <p>Spring Boot bao gồm các nhóm logging dựng sẵn sau, có thể dùng ngay:</p>
+
+    <table>
+      <thead>
+        <tr><th>Tên</th><th>Loggers</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>web</td><td><code>org.springframework.core.codec</code>, <code>org.springframework.http</code>, <code>org.springframework.web</code>, <code>org.springframework.boot.actuate.endpoint.web</code>, <code>org.springframework.boot.web.servlet.ServletContextInitializerBeans</code></td></tr>
+        <tr><td>sql</td><td><code>org.springframework.jdbc.core</code>, <code>org.hibernate.SQL</code>, <a href="https://www.jooq.org/javadoc/3.19.32/org/jooq/tools/LoggerListener.html" target="_blank" rel="noopener"><code>LoggerListener</code></a></td></tr>
+      </tbody>
+    </table>
+
+    <h2 id="shutdown-hook">Using a Log Shutdown Hook (Dùng shutdown hook cho log)</h2>
+
+    <p>
+      Để giải phóng tài nguyên logging khi ứng dụng kết thúc, Spring Boot cung cấp một <em>shutdown hook</em> sẽ
+      kích hoạt việc dọn dẹp hệ thống log khi JVM thoát. Shutdown hook này được đăng ký tự động trừ khi ứng dụng của
+      bạn được triển khai dưới dạng war. Nếu ứng dụng có cấu trúc context phức tạp, shutdown hook có thể không phù
+      hợp. Khi đó, hãy tắt shutdown hook và xem các tuỳ chọn do hệ thống logging bên dưới cung cấp. Ví dụ, Logback
+      cung cấp <a href="https://logback.qos.ch/manual/loggingSeparation.html" target="_blank" rel="noopener">context selectors</a>
+      cho phép mỗi Logger được tạo trong context riêng của nó. Bạn có thể dùng thuộc tính
+      <code>logging.register-shutdown-hook</code> để tắt shutdown hook. Đặt giá trị <code>false</code> sẽ vô hiệu việc
+      đăng ký. Bạn có thể đặt thuộc tính trong file <code>application.properties</code> hoặc <code>application.yaml</code>:
+    </p>
+
+    <div class="code-tabs">
+      <strong>Properties</strong>
+      <pre><code>logging.register-shutdown-hook=false</code></pre>
+
+      <strong>YAML</strong>
+      <pre><code>logging:
+  register-shutdown-hook: false</code></pre>
+    </div>
+
+    <h2 id="custom-log-configuration">Custom Log Configuration (Cấu hình log tuỳ biến)</h2>
+
+    <p>
+      Các hệ thống logging khác nhau có thể được kích hoạt bằng cách thêm các thư viện thích hợp vào classpath, và
+      có thể được tuỳ biến thêm bằng cách cung cấp một file cấu hình phù hợp ở thư mục gốc của classpath hoặc tại vị
+      trí được chỉ định bởi thuộc tính Spring
+      <a href="https://docs.spring.io/spring-framework/docs/6.2.x/javadoc-api/org/springframework/core/env/Environment.html" target="_blank" rel="noopener"><code>Environment</code></a>:
+      <code>logging.config</code>.
+    </p>
+
+    <p>
+      Bạn có thể buộc Spring Boot dùng một hệ thống logging cụ thể bằng cách dùng system property
+      <code>org.springframework.boot.logging.LoggingSystem</code>. Giá trị phải là tên đầy đủ (fully qualified class name)
+      của một triển khai
+      <a href="https://docs.spring.io/spring-boot/3.5.14/api/java/org/springframework/boot/logging/LoggingSystem.html" target="_blank" rel="noopener"><code>LoggingSystem</code></a>.
+      Bạn cũng có thể vô hiệu hoàn toàn cấu hình logging của Spring Boot bằng giá trị <code>none</code>.
+    </p>
+
+    <div class="admonition note">
+      <p>
+        Vì logging được khởi tạo <strong>trước</strong> khi
+        <a href="https://docs.spring.io/spring-framework/docs/6.2.x/javadoc-api/org/springframework/context/ApplicationContext.html" target="_blank" rel="noopener"><code>ApplicationContext</code></a>
+        được tạo, nên không thể điều khiển logging từ
+        <a href="https://docs.spring.io/spring-framework/docs/6.2.x/javadoc-api/org/springframework/context/annotation/PropertySources.html" target="_blank" rel="noopener"><code>@PropertySources</code></a>
+        trong các file
+        <a href="https://docs.spring.io/spring-framework/docs/6.2.x/javadoc-api/org/springframework/context/annotation/Configuration.html" target="_blank" rel="noopener"><code>@Configuration</code></a>
+        của Spring. Cách duy nhất để đổi hệ thống logging hoặc vô hiệu hoàn toàn nó là thông qua System properties.
+      </p>
+    </div>
+
+    <p>Tuỳ thuộc vào hệ thống logging, các file sau sẽ được nạp:</p>
+
+    <table>
+      <thead>
+        <tr><th>Hệ thống Logging</th><th>Tuỳ biến</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>Logback</td><td><code>logback-spring.xml</code>, <code>logback-spring.groovy</code>, <code>logback.xml</code>, hoặc <code>logback.groovy</code></td></tr>
+        <tr><td>Log4j2</td><td><code>log4j2-spring.xml</code> hoặc <code>log4j2.xml</code></td></tr>
+        <tr><td>JDK (Java Util Logging)</td><td><code>logging.properties</code></td></tr>
+      </tbody>
+    </table>
+
+    <div class="admonition note">
+      <p>
+        Khi có thể, chúng tôi khuyến nghị bạn dùng các biến thể có hậu tố <code>-spring</code> cho cấu hình logging
+        (ví dụ <code>logback-spring.xml</code> thay vì <code>logback.xml</code>). Nếu bạn dùng vị trí cấu hình chuẩn,
+        Spring không thể kiểm soát hoàn toàn quá trình khởi tạo log.
+      </p>
+    </div>
+
+    <div class="admonition warn">
+      <p>
+        Có những vấn đề classloading đã biết với Java Util Logging gây rắc rối khi chạy từ một <em>executable jar</em>.
+        Chúng tôi khuyến nghị bạn nên tránh nó khi chạy từ một <em>executable jar</em> nếu có thể.
+      </p>
+    </div>
+
+    <p>
+      Để hỗ trợ tuỳ biến, một số thuộc tính khác cũng được chuyển từ Spring
+      <a href="https://docs.spring.io/spring-framework/docs/6.2.x/javadoc-api/org/springframework/core/env/Environment.html" target="_blank" rel="noopener"><code>Environment</code></a>
+      sang System properties. Việc này cho phép các thuộc tính được dùng bởi cấu hình của hệ thống logging. Ví dụ,
+      đặt <code>logging.file.name</code> trong <code>application.properties</code> hoặc đặt biến môi trường
+      <code>LOGGING_FILE_NAME</code> sẽ làm cho System property <code>LOG_FILE</code> được thiết lập. Các thuộc tính
+      được chuyển được mô tả ở bảng dưới đây:
+    </p>
+
+    <table>
+      <thead>
+        <tr><th>Spring Environment</th><th>System Property</th><th>Ghi chú</th></tr>
+      </thead>
+      <tbody>
+        <tr><td><code>logging.exception-conversion-word</code></td><td><code>LOG_EXCEPTION_CONVERSION_WORD</code></td><td>Conversion word dùng khi log exception.</td></tr>
+        <tr><td><code>logging.file.name</code></td><td><code>LOG_FILE</code></td><td>Nếu được định nghĩa, được dùng trong cấu hình log mặc định.</td></tr>
+        <tr><td><code>logging.file.path</code></td><td><code>LOG_PATH</code></td><td>Nếu được định nghĩa, được dùng trong cấu hình log mặc định.</td></tr>
+        <tr><td><code>logging.pattern.console</code></td><td><code>CONSOLE_LOG_PATTERN</code></td><td>Mẫu log dùng trên console (stdout).</td></tr>
+        <tr><td><code>logging.pattern.dateformat</code></td><td><code>LOG_DATEFORMAT_PATTERN</code></td><td>Mẫu appender cho định dạng ngày tháng của log.</td></tr>
+        <tr><td><code>logging.charset.console</code></td><td><code>CONSOLE_LOG_CHARSET</code></td><td>Charset dùng cho log ra console.</td></tr>
+        <tr><td><code>logging.threshold.console</code></td><td><code>CONSOLE_LOG_THRESHOLD</code></td><td>Ngưỡng log level dùng cho log ra console.</td></tr>
+        <tr><td><code>logging.pattern.file</code></td><td><code>FILE_LOG_PATTERN</code></td><td>Mẫu log dùng trong file (nếu <code>LOG_FILE</code> được bật).</td></tr>
+        <tr><td><code>logging.charset.file</code></td><td><code>FILE_LOG_CHARSET</code></td><td>Charset dùng cho log ra file (nếu <code>LOG_FILE</code> được bật).</td></tr>
+        <tr><td><code>logging.threshold.file</code></td><td><code>FILE_LOG_THRESHOLD</code></td><td>Ngưỡng log level dùng cho log ra file.</td></tr>
+        <tr><td><code>logging.pattern.level</code></td><td><code>LOG_LEVEL_PATTERN</code></td><td>Định dạng dùng khi render log level (mặc định <code>%5p</code>).</td></tr>
+        <tr><td><code>logging.structured.format.console</code></td><td><code>CONSOLE_LOG_STRUCTURED_FORMAT</code></td><td>Định dạng structured logging dùng cho log ra console.</td></tr>
+        <tr><td><code>logging.structured.format.file</code></td><td><code>FILE_LOG_STRUCTURED_FORMAT</code></td><td>Định dạng structured logging dùng cho log ra file.</td></tr>
+        <tr><td><code>PID</code></td><td><code>PID</code></td><td>Process ID hiện tại (được khám phá nếu có thể, và khi chưa được định nghĩa sẵn ở biến môi trường OS).</td></tr>
+      </tbody>
+    </table>
+
+    <p>Nếu bạn dùng Logback, các thuộc tính sau cũng được chuyển:</p>
+
+    <table>
+      <thead>
+        <tr><th>Spring Environment</th><th>System Property</th><th>Ghi chú</th></tr>
+      </thead>
+      <tbody>
+        <tr><td><code>logging.logback.rollingpolicy.file-name-pattern</code></td><td><code>LOGBACK_ROLLINGPOLICY_FILE_NAME_PATTERN</code></td><td>Mẫu cho tên file đã rotate (mặc định <code>${LOG_FILE}.%d{yyyy-MM-dd}.%i.gz</code>).</td></tr>
+        <tr><td><code>logging.logback.rollingpolicy.clean-history-on-start</code></td><td><code>LOGBACK_ROLLINGPOLICY_CLEAN_HISTORY_ON_START</code></td><td>Có dọn dẹp các file log archive khi khởi động hay không.</td></tr>
+        <tr><td><code>logging.logback.rollingpolicy.max-file-size</code></td><td><code>LOGBACK_ROLLINGPOLICY_MAX_FILE_SIZE</code></td><td>Kích thước tối đa của file log.</td></tr>
+        <tr><td><code>logging.logback.rollingpolicy.total-size-cap</code></td><td><code>LOGBACK_ROLLINGPOLICY_TOTAL_SIZE_CAP</code></td><td>Tổng kích thước các bản backup log cần giữ.</td></tr>
+        <tr><td><code>logging.logback.rollingpolicy.max-history</code></td><td><code>LOGBACK_ROLLINGPOLICY_MAX_HISTORY</code></td><td>Số file archive log tối đa cần giữ.</td></tr>
+      </tbody>
+    </table>
+
+    <p>
+      Tất cả hệ thống logging được hỗ trợ đều có thể tham khảo System properties khi đọc file cấu hình của chúng.
+      Xem các cấu hình mặc định trong <code>spring-boot.jar</code> để có ví dụ:
+    </p>
+
+    <ul>
+      <li><a href="https://github.com/spring-projects/spring-boot/tree/v3.5.14/spring-boot-project/spring-boot/src/main/resources/org/springframework/boot/logging/logback/defaults.xml" target="_blank" rel="noopener">Logback</a></li>
+      <li><a href="https://github.com/spring-projects/spring-boot/tree/v3.5.14/spring-boot-project/spring-boot/src/main/resources/org/springframework/boot/logging/log4j2/log4j2.xml" target="_blank" rel="noopener">Log4j 2</a></li>
+      <li><a href="https://github.com/spring-projects/spring-boot/tree/v3.5.14/spring-boot-project/spring-boot/src/main/resources/org/springframework/boot/logging/java/logging-file.properties" target="_blank" rel="noopener">Java Util logging</a></li>
+    </ul>
+
+    <div class="admonition tip">
+      <p>
+        Nếu bạn muốn dùng <em>placeholder</em> trong một thuộc tính logging, bạn nên dùng
+        <a href="external-config.html#features.external-config.files.property-placeholders">cú pháp của Spring Boot</a>
+        chứ không phải cú pháp của framework bên dưới. Đáng chú ý: nếu bạn dùng Logback, bạn nên dùng <code>:</code>
+        làm dấu phân cách giữa tên thuộc tính và giá trị mặc định, không dùng <code>:-</code>.
+      </p>
+    </div>
+
+    <div class="admonition tip">
+      <p>
+        Bạn có thể thêm MDC và các nội dung tuỳ ý khác vào dòng log bằng cách chỉ ghi đè <code>LOG_LEVEL_PATTERN</code>
+        (hoặc <code>logging.pattern.level</code> với Logback). Ví dụ, nếu bạn dùng
+        <code>logging.pattern.level=user:%X{user} %5p</code>, định dạng log mặc định sẽ chứa một entry MDC cho "user"
+        nếu nó tồn tại, như ví dụ sau.
+      </p>
+      <pre><code>2019-08-30 12:30:04.031 user:someone INFO 22174 --- [  nio-8080-exec-0] demo.Controller
+Handling authenticated request</code></pre>
+    </div>
+
+    <h2 id="structured-logging">Structured Logging (Log có cấu trúc)</h2>
+
+    <p>
+      Structured logging là kỹ thuật mà output log được ghi theo một định dạng được xác định rõ ràng, thường có thể
+      đọc được bằng máy. Spring Boot hỗ trợ structured logging và có sẵn hỗ trợ cho các định dạng JSON sau:
+    </p>
+
+    <ul>
+      <li><a href="#ecs">Elastic Common Schema (ECS)</a></li>
+      <li><a href="#gelf">Graylog Extended Log Format (GELF)</a></li>
+      <li><a href="#logstash">Logstash</a></li>
+    </ul>
+
+    <p>
+      Để bật structured logging, đặt thuộc tính <code>logging.structured.format.console</code> (cho output ra console)
+      hoặc <code>logging.structured.format.file</code> (cho output ra file) thành id của định dạng bạn muốn dùng.
+    </p>
+
+    <p>
+      Nếu bạn đang dùng <a href="#custom-log-configuration">Custom Log Configuration</a>, hãy cập nhật cấu hình của bạn
+      để tôn trọng các system property <code>CONSOLE_LOG_STRUCTURED_FORMAT</code> và <code>FILE_LOG_STRUCTURED_FORMAT</code>.
+      Lấy <code>CONSOLE_LOG_STRUCTURED_FORMAT</code> làm ví dụ:
+    </p>
+
+    <p><strong>Logback:</strong></p>
+    <pre><code>&lt;!-- thay encoder của bạn bằng StructuredLogEncoder --&gt;
+&lt;encoder class="org.springframework.boot.logging.logback.StructuredLogEncoder"&gt;
+    &lt;format&gt;${CONSOLE_LOG_STRUCTURED_FORMAT}&lt;/format&gt;
+    &lt;charset&gt;${CONSOLE_LOG_CHARSET}&lt;/charset&gt;
+&lt;/encoder&gt;</code></pre>
+
+    <p>Bạn cũng có thể tham khảo các cấu hình mặc định đã được tích hợp sẵn trong Spring Boot:</p>
+    <ul>
+      <li><a href="https://github.com/spring-projects/spring-boot/tree/v3.5.14/spring-boot-project/spring-boot/src/main/resources/org/springframework/boot/logging/logback/structured-console-appender.xml" target="_blank" rel="noopener">Logback Structured Console Appender</a></li>
+      <li><a href="https://github.com/spring-projects/spring-boot/tree/v3.5.14/spring-boot-project/spring-boot/src/main/resources/org/springframework/boot/logging/logback/structured-file-appender.xml" target="_blank" rel="noopener">Logback Structured File Appender</a></li>
+    </ul>
+
+    <p><strong>Log4j2:</strong></p>
+    <pre><code>&lt;!-- thay PatternLayout của bạn bằng StructuredLogLayout --&gt;
+&lt;StructuredLogLayout format="${sys:CONSOLE_LOG_STRUCTURED_FORMAT}" charset="${sys:CONSOLE_LOG_CHARSET}"/&gt;</code></pre>
+
+    <p>Bạn cũng có thể tham khảo các cấu hình mặc định có sẵn trong Spring Boot:</p>
+    <ul>
+      <li><a href="https://github.com/spring-projects/spring-boot/tree/v3.5.14/spring-boot-project/spring-boot/src/main/resources/org/springframework/boot/logging/log4j2/log4j2.xml" target="_blank" rel="noopener">Log4j2 Console Appender</a></li>
+      <li><a href="https://github.com/spring-projects/spring-boot/tree/v3.5.14/spring-boot-project/spring-boot/src/main/resources/org/springframework/boot/logging/log4j2/log4j2-file.xml" target="_blank" rel="noopener">Log4j2 Console and File Appender</a></li>
+    </ul>
+
+    <h3 id="ecs">Elastic Common Schema</h3>
+
+    <p>
+      <a href="https://www.elastic.co/guide/en/ecs/8.11/ecs-reference.html" target="_blank" rel="noopener">Elastic Common Schema</a>
+      là định dạng logging dựa trên JSON.
+    </p>
+
+    <p>Để bật định dạng log Elastic Common Schema, đặt thuộc tính <code>format</code> tương ứng thành <code>ecs</code>:</p>
+
+    <div class="code-tabs">
+      <strong>Properties</strong>
+      <pre><code>logging.structured.format.console=ecs
+logging.structured.format.file=ecs</code></pre>
+
+      <strong>YAML</strong>
+      <pre><code>logging:
+  structured:
+    format:
+      console: ecs
+      file: ecs</code></pre>
+    </div>
+
+    <p>Một dòng log trông như sau:</p>
+
+    <pre><code>{"@timestamp":"2024-01-01T10:15:00.067462556Z","log":{"level":"INFO","logger":"org.example.Application"},"process":{"pid":39599,"thread":{"name":"main"}},"service":{"name":"simple"},"message":"No active profile set, falling back to 1 default profile: \"default\"","ecs":{"version":"8.11"}}</code></pre>
+
+    <p>
+      Định dạng này cũng thêm mọi cặp khoá-giá trị có trong MDC vào đối tượng JSON. Bạn cũng có thể dùng
+      <a href="https://www.slf4j.org/manual.html#fluent" target="_blank" rel="noopener">SLF4J fluent logging API</a>
+      để thêm các cặp khoá-giá trị vào JSON đã log thông qua phương thức
+      <a href="https://www.slf4j.org/apidocs/org/slf4j/spi/LoggingEventBuilder.html#addKeyValue(java.lang.String,java.lang.Object)" target="_blank" rel="noopener">addKeyValue</a>.
+    </p>
+
+    <p>Các giá trị <code>service</code> có thể được tuỳ biến bằng các thuộc tính <code>logging.structured.ecs.service</code>:</p>
+
+    <div class="code-tabs">
+      <strong>Properties</strong>
+      <pre><code>logging.structured.ecs.service.name=MyService
+logging.structured.ecs.service.version=1
+logging.structured.ecs.service.environment=Production
+logging.structured.ecs.service.node-name=Primary</code></pre>
+
+      <strong>YAML</strong>
+      <pre><code>logging:
+  structured:
+    ecs:
+      service:
+        name: MyService
+        version: 1.0
+        environment: Production
+        node-name: Primary</code></pre>
+    </div>
+
+    <p>
+      <code>logging.structured.ecs.service.name</code> sẽ mặc định là <code>spring.application.name</code> nếu không
+      được chỉ định.
+    </p>
+
+    <p>
+      <code>logging.structured.ecs.service.version</code> sẽ mặc định là <code>spring.application.version</code>
+      nếu không được chỉ định.
+    </p>
+
+    <h3 id="gelf">Graylog Extended Log Format (GELF)</h3>
+
+    <p>
+      <a href="https://go2docs.graylog.org/current/getting_in_log_data/gelf.html" target="_blank" rel="noopener">Graylog Extended Log Format</a>
+      là định dạng logging dựa trên JSON cho nền tảng phân tích log Graylog.
+    </p>
+
+    <p>Để bật Graylog Extended Log Format, đặt thuộc tính <code>format</code> tương ứng thành <code>gelf</code>:</p>
+
+    <div class="code-tabs">
+      <strong>Properties</strong>
+      <pre><code>logging.structured.format.console=gelf
+logging.structured.format.file=gelf</code></pre>
+
+      <strong>YAML</strong>
+      <pre><code>logging:
+  structured:
+    format:
+      console: gelf
+      file: gelf</code></pre>
+    </div>
+
+    <p>Một dòng log trông như sau:</p>
+
+    <pre><code>{"version":"1.1","short_message":"No active profile set, falling back to 1 default profile: \"default\"","timestamp":1725958035.857,"level":6,"_level_name":"INFO","_process_pid":47649,"_process_thread_name":"main","_log_logger":"org.example.Application"}</code></pre>
+
+    <p>
+      Định dạng này cũng thêm mọi cặp khoá-giá trị có trong MDC vào đối tượng JSON. Bạn cũng có thể dùng
+      <a href="https://www.slf4j.org/manual.html#fluent" target="_blank" rel="noopener">SLF4J fluent logging API</a>
+      để thêm các cặp khoá-giá trị vào JSON đã log thông qua phương thức
+      <a href="https://www.slf4j.org/apidocs/org/slf4j/spi/LoggingEventBuilder.html#addKeyValue(java.lang.String,java.lang.Object)" target="_blank" rel="noopener">addKeyValue</a>.
+    </p>
+
+    <p>Một số trường có thể được tuỳ biến qua các thuộc tính <code>logging.structured.gelf</code>:</p>
+
+    <div class="code-tabs">
+      <strong>Properties</strong>
+      <pre><code>logging.structured.gelf.host=MyService
+logging.structured.gelf.service.version=1</code></pre>
+
+      <strong>YAML</strong>
+      <pre><code>logging:
+  structured:
+    gelf:
+      host: MyService
+      service:
+        version: 1.0</code></pre>
+    </div>
+
+    <p>
+      <code>logging.structured.gelf.host</code> sẽ mặc định là <code>spring.application.name</code> nếu không được chỉ định.
+    </p>
+
+    <p>
+      <code>logging.structured.gelf.service.version</code> sẽ mặc định là <code>spring.application.version</code>
+      nếu không được chỉ định.
+    </p>
+
+    <h3 id="logstash">Logstash JSON format</h3>
+
+    <p>
+      <a href="https://github.com/logfellow/logstash-logback-encoder?tab=readme-ov-file#standard-fields" target="_blank" rel="noopener">Logstash JSON format</a>
+      là định dạng logging dựa trên JSON.
+    </p>
+
+    <p>Để bật định dạng log Logstash JSON, đặt thuộc tính <code>format</code> tương ứng thành <code>logstash</code>:</p>
+
+    <div class="code-tabs">
+      <strong>Properties</strong>
+      <pre><code>logging.structured.format.console=logstash
+logging.structured.format.file=logstash</code></pre>
+
+      <strong>YAML</strong>
+      <pre><code>logging:
+  structured:
+    format:
+      console: logstash
+      file: logstash</code></pre>
+    </div>
+
+    <p>Một dòng log trông như sau:</p>
+
+    <pre><code>{"@timestamp":"2024-01-01T10:15:00.111037681+02:00","@version":"1","message":"No active profile set, falling back to 1 default profile: \"default\"","logger_name":"org.example.Application","thread_name":"main","level":"INFO","level_value":20000}</code></pre>
+
+    <p>
+      Định dạng này cũng thêm mọi cặp khoá-giá trị có trong MDC vào đối tượng JSON. Bạn cũng có thể dùng
+      <a href="https://www.slf4j.org/manual.html#fluent" target="_blank" rel="noopener">SLF4J fluent logging API</a>
+      để thêm các cặp khoá-giá trị vào JSON đã log thông qua phương thức
+      <a href="https://www.slf4j.org/apidocs/org/slf4j/spi/LoggingEventBuilder.html#addKeyValue(java.lang.String,java.lang.Object)" target="_blank" rel="noopener">addKeyValue</a>.
+    </p>
+
+    <p>
+      Nếu bạn thêm <a href="https://www.slf4j.org/api/org/slf4j/Marker.html" target="_blank" rel="noopener">markers</a>,
+      chúng sẽ xuất hiện trong một mảng chuỗi <code>tags</code> trong JSON.
+    </p>
+
+    <h3 id="customizing-structured-json">Customizing Structured Logging JSON (Tuỳ biến JSON cho structured logging)</h3>
+
+    <p>
+      Spring Boot cố gắng chọn các giá trị mặc định hợp lý cho các tên và giá trị JSON xuất ra cho structured logging.
+      Tuy nhiên, đôi khi bạn có thể muốn điều chỉnh nhỏ JSON theo nhu cầu riêng. Ví dụ, bạn có thể muốn đổi tên một số
+      trường để phù hợp với mong đợi của hệ thống ingestion log của mình. Bạn cũng có thể muốn lọc bớt một số thành
+      viên không hữu ích.
+    </p>
+
+    <p>Các thuộc tính sau cho phép bạn thay đổi cách JSON của structured logging được ghi:</p>
+
+    <table>
+      <thead>
+        <tr><th>Thuộc tính</th><th>Mô tả</th></tr>
+      </thead>
+      <tbody>
+        <tr><td><code>logging.structured.json.include</code> &amp; <code>logging.structured.json.exclude</code></td><td>Lọc các path cụ thể khỏi JSON</td></tr>
+        <tr><td><code>logging.structured.json.rename</code></td><td>Đổi tên một thành viên cụ thể trong JSON</td></tr>
+        <tr><td><code>logging.structured.json.add</code></td><td>Thêm các thành viên bổ sung vào JSON</td></tr>
+      </tbody>
+    </table>
+
+    <p>
+      Ví dụ, cấu hình sau sẽ loại trừ <code>log.level</code>, đổi tên <code>process.id</code> thành <code>procid</code>
+      và thêm trường cố định <code>corpname</code>:
+    </p>
+
+    <div class="code-tabs">
+      <strong>Properties</strong>
+      <pre><code>logging.structured.json.exclude=log.level
+logging.structured.json.rename.process.id=procid
+logging.structured.json.add.corpname=mycorp</code></pre>
+
+      <strong>YAML</strong>
+      <pre><code>logging:
+  structured:
+    json:
+      exclude: log.level
+      rename:
+        process.id: procid
+      add:
+        corpname: mycorp</code></pre>
+    </div>
+
+    <p>
+      Để tuỳ biến nâng cao hơn, bạn có thể dùng interface
+      <a href="https://docs.spring.io/spring-boot/3.5.14/api/java/org/springframework/boot/logging/structured/StructuredLoggingJsonMembersCustomizer.html" target="_blank" rel="noopener"><code>StructuredLoggingJsonMembersCustomizer</code></a>.
+      Bạn có thể tham chiếu một hoặc nhiều triển khai bằng thuộc tính <code>logging.structured.json.customizer</code>.
+      Bạn cũng có thể khai báo các triển khai bằng cách liệt kê chúng trong file <code>META-INF/spring.factories</code>.
+    </p>
+
+    <h3 id="customizing-stack-traces">Customizing Structured Logging Stack Traces (Tuỳ biến stack trace)</h3>
+
+    <p>
+      Stack trace đầy đủ được đưa vào output JSON bất cứ khi nào một thông điệp được log với exception. Lượng thông
+      tin này có thể tốn kém để hệ thống ingestion log xử lý, nên bạn có thể muốn tinh chỉnh cách stack trace được in.
+    </p>
+
+    <p>Để làm điều này, bạn có thể dùng một hoặc nhiều thuộc tính sau:</p>
+
+    <table>
+      <thead>
+        <tr><th>Thuộc tính</th><th>Mô tả</th></tr>
+      </thead>
+      <tbody>
+        <tr><td><code>logging.structured.json.stacktrace.root</code></td><td>Dùng <code>last</code> để in mục root cuối cùng (giống Java) hoặc <code>first</code> để in mục root đầu tiên.</td></tr>
+        <tr><td><code>logging.structured.json.stacktrace.max-length</code></td><td>Độ dài tối đa cần được in</td></tr>
+        <tr><td><code>logging.structured.json.stacktrace.max-throwable-depth</code></td><td>Số frame tối đa được in cho mỗi stack trace (bao gồm cả common và suppressed frames)</td></tr>
+        <tr><td><code>logging.structured.json.stacktrace.include-common-frames</code></td><td>Có bao gồm common frames hay loại bỏ</td></tr>
+        <tr><td><code>logging.structured.json.stacktrace.include-hashes</code></td><td>Có thêm hash của stack trace hay không</td></tr>
+      </tbody>
+    </table>
+
+    <p>Ví dụ, cấu hình sau sẽ dùng stack trace với root đứng trước, giới hạn độ dài, và bao gồm hash.</p>
+
+    <div class="code-tabs">
+      <strong>Properties</strong>
+      <pre><code>logging.structured.json.stacktrace.root=first
+logging.structured.json.stacktrace.max-length=1024
+logging.structured.json.stacktrace.include-common-frames=true
+logging.structured.json.stacktrace.include-hashes=true</code></pre>
+
+      <strong>YAML</strong>
+      <pre><code>logging:
+  structured:
+    json:
+      stacktrace:
+        root: first
+        max-length: 1024
+        include-common-frames: true
+        include-hashes: true</code></pre>
+    </div>
+
+    <p>
+      Nếu bạn cần kiểm soát hoàn toàn việc in stack trace, bạn có thể đặt
+      <code>logging.structured.json.stacktrace.printer</code> thành tên của một triển khai
+      <a href="https://docs.spring.io/spring-boot/3.5.14/api/java/org/springframework/boot/logging/StackTracePrinter.html" target="_blank" rel="noopener"><code>StackTracePrinter</code></a>.
+      Bạn cũng có thể đặt nó là <code>logging-system</code> để buộc dùng output stack trace thông thường của hệ thống logging.
+    </p>
+
+    <p>
+      Triển khai <code>StackTracePrinter</code> của bạn cũng có thể bao gồm một tham số constructor nhận
+      <a href="https://docs.spring.io/spring-boot/3.5.14/api/java/org/springframework/boot/logging/StandardStackTracePrinter.html" target="_blank" rel="noopener"><code>StandardStackTracePrinter</code></a>
+      nếu nó muốn áp dụng các tuỳ biến thêm cho printer được tạo từ các thuộc tính.
+    </p>
+
+    <h3 id="other-structured-formats">Supporting Other Structured Logging Formats (Hỗ trợ định dạng khác)</h3>
+
+    <p>
+      Hỗ trợ structured logging trong Spring Boot có khả năng mở rộng, cho phép bạn định nghĩa định dạng tuỳ biến
+      của riêng mình. Để làm vậy, hãy triển khai interface
+      <a href="https://docs.spring.io/spring-boot/3.5.14/api/java/org/springframework/boot/logging/structured/StructuredLogFormatter.html" target="_blank" rel="noopener"><code>StructuredLogFormatter</code></a>.
+      Tham số kiểu generic phải là
+      <a href="https://logback.qos.ch/apidocs/ch.qos.logback.core/ch/qos/logback/classic/spi/ILoggingEvent.html" target="_blank" rel="noopener"><code>ILoggingEvent</code></a>
+      khi dùng Logback và
+      <a href="https://logging.apache.org/log4j/2.x/javadoc/log4j-core/org/apache/logging/log4j/core/LogEvent.html" target="_blank" rel="noopener"><code>LogEvent</code></a>
+      khi dùng Log4j2 (nghĩa là triển khai của bạn gắn với một hệ thống logging cụ thể). Triển khai của bạn sẽ được
+      gọi với log event và trả về
+      <a href="https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/String.html" target="_blank" rel="noopener"><code>String</code></a>
+      cần được log, như trong ví dụ này:
+    </p>
+
+    <p><strong>Java:</strong></p>
+    <pre><code>import ch.qos.logback.classic.spi.ILoggingEvent;
+
+import org.springframework.boot.logging.structured.StructuredLogFormatter;
+
+class MyCustomFormat implements StructuredLogFormatter&lt;ILoggingEvent&gt; {
+
+    @Override
+    public String format(ILoggingEvent event) {
+        return "time=" + event.getInstant() + " level=" + event.getLevel() + " message=" + event.getMessage() + "\n";
+    }
+
+}</code></pre>
+
+    <p><strong>Kotlin:</strong></p>
+    <pre><code>import ch.qos.logback.classic.spi.ILoggingEvent
+import org.springframework.boot.logging.structured.StructuredLogFormatter
+
+class MyCustomFormat : StructuredLogFormatter&lt;ILoggingEvent&gt; {
+
+    override fun format(event: ILoggingEvent): String {
+        return "time=${event.instant} level=${event.level} message=${event.message}\n"
+    }
+
+}</code></pre>
+
+    <p>Như có thể thấy trong ví dụ, bạn có thể trả về định dạng bất kỳ — không nhất thiết phải là JSON.</p>
+
+    <p>
+      Để bật định dạng tuỳ biến của bạn, đặt thuộc tính <code>logging.structured.format.console</code> hoặc
+      <code>logging.structured.format.file</code> thành tên class đầy đủ (fully qualified) của triển khai của bạn.
+    </p>
+
+    <p>
+      Triển khai của bạn có thể dùng một số tham số constructor được inject tự động. Vui lòng xem JavaDoc của
+      <a href="https://docs.spring.io/spring-boot/3.5.14/api/java/org/springframework/boot/logging/structured/StructuredLogFormatter.html" target="_blank" rel="noopener"><code>StructuredLogFormatter</code></a>
+      để biết thêm chi tiết.
+    </p>
+
+    <h2 id="logback-extensions">Logback Extensions (Phần mở rộng Logback)</h2>
+
+    <p>
+      Spring Boot bao gồm một số phần mở rộng cho Logback có thể giúp ích trong cấu hình nâng cao. Bạn có thể dùng
+      các phần mở rộng này trong file cấu hình <code>logback-spring.xml</code> của bạn.
+    </p>
+
+    <div class="admonition note">
+      <p>
+        Vì file cấu hình chuẩn <code>logback.xml</code> được nạp quá sớm, bạn không thể dùng các phần mở rộng trong
+        đó. Bạn cần dùng <code>logback-spring.xml</code> hoặc định nghĩa thuộc tính <code>logging.config</code>.
+      </p>
+    </div>
+
+    <div class="admonition warn">
+      <p>
+        Các phần mở rộng không thể được dùng cùng với
+        <a href="https://logback.qos.ch/manual/configuration.html#autoScan" target="_blank" rel="noopener">configuration scanning</a>
+        của Logback. Nếu bạn cố làm vậy, việc thay đổi file cấu hình sẽ dẫn đến lỗi tương tự một trong các lỗi sau
+        được log:
+      </p>
+      <pre><code>ERROR in ch.qos.logback.core.joran.spi.Interpreter@4:71 - no applicable action for [springProperty], current ElementPath is [[configuration][springProperty]]
+ERROR in ch.qos.logback.core.joran.spi.Interpreter@4:71 - no applicable action for [springProfile], current ElementPath is [[configuration][springProfile]]</code></pre>
+    </div>
+
+    <h3 id="logback-profile">Profile-specific Configuration (Cấu hình theo profile)</h3>
+
+    <p>
+      Tag <code>&lt;springProfile&gt;</code> cho phép bạn tuỳ chọn bao gồm hoặc loại trừ các phần cấu hình dựa trên
+      các Spring profile đang active. Các phần profile được hỗ trợ ở bất kỳ vị trí nào bên trong phần tử
+      <code>&lt;configuration&gt;</code>. Dùng thuộc tính <code>name</code> để chỉ định profile nào chấp nhận cấu hình.
+      Tag <code>&lt;springProfile&gt;</code> có thể chứa tên profile (ví dụ <code>staging</code>) hoặc một biểu thức
+      profile. Biểu thức profile cho phép biểu diễn logic profile phức tạp hơn, ví dụ
+      <code>production &amp; (eu-central | eu-west)</code>. Xem
+      <a href="https://docs.spring.io/spring-framework/reference/6.2/core/beans/environment.html#beans-definition-profiles-java" target="_blank" rel="noopener">tài liệu tham khảo Spring Framework</a>
+      để biết thêm chi tiết. Listing sau cho thấy ba ví dụ profile:
+    </p>
+
+    <pre><code>&lt;springProfile name="staging"&gt;
+    &lt;!-- cấu hình được bật khi profile "staging" đang active --&gt;
+&lt;/springProfile&gt;
+
+&lt;springProfile name="dev | staging"&gt;
+    &lt;!-- cấu hình được bật khi profile "dev" hoặc "staging" đang active --&gt;
+&lt;/springProfile&gt;
+
+&lt;springProfile name="!production"&gt;
+    &lt;!-- cấu hình được bật khi profile "production" KHÔNG active --&gt;
+&lt;/springProfile&gt;</code></pre>
+
+    <h3 id="logback-environment">Environment Properties (Thuộc tính từ Environment)</h3>
+
+    <p>
+      Tag <code>&lt;springProperty&gt;</code> cho phép bạn phơi bày các thuộc tính từ Spring
+      <a href="https://docs.spring.io/spring-framework/docs/6.2.x/javadoc-api/org/springframework/core/env/Environment.html" target="_blank" rel="noopener"><code>Environment</code></a>
+      để dùng trong Logback. Việc này hữu ích nếu bạn muốn truy cập giá trị từ file <code>application.properties</code>
+      trong cấu hình Logback. Tag này hoạt động tương tự tag <code>&lt;property&gt;</code> chuẩn của Logback. Tuy
+      nhiên, thay vì chỉ định <code>value</code> trực tiếp, bạn chỉ định <code>source</code> của thuộc tính (từ
+      <code>Environment</code>). Nếu bạn cần lưu thuộc tính ở phạm vi khác <code>local</code>, bạn có thể dùng thuộc
+      tính <code>scope</code>. Nếu bạn cần giá trị fallback (trong trường hợp thuộc tính không được đặt trong
+      <code>Environment</code>), bạn có thể dùng thuộc tính <code>defaultValue</code>. Ví dụ sau cho thấy cách phơi
+      bày thuộc tính để dùng trong Logback:
+    </p>
+
+    <pre><code>&lt;springProperty scope="context" name="fluentHost" source="myapp.fluentd.host"
+        defaultValue="localhost"/&gt;
+&lt;appender name="FLUENT" class="ch.qos.logback.more.appenders.DataFluentAppender"&gt;
+    &lt;remoteHost&gt;${fluentHost}&lt;/remoteHost&gt;
+    ...
+&lt;/appender&gt;</code></pre>
+
+    <div class="admonition note">
+      <p>
+        <code>source</code> phải được chỉ định ở dạng kebab case (ví dụ <code>my.property-name</code>). Tuy nhiên,
+        các thuộc tính có thể được thêm vào <code>Environment</code> bằng cách dùng các quy tắc relaxed.
+      </p>
+    </div>
+
+    <h2 id="log4j2-extensions">Log4j2 Extensions (Phần mở rộng Log4j2)</h2>
+
+    <p>
+      Spring Boot bao gồm một số phần mở rộng cho Log4j2 có thể giúp ích trong cấu hình nâng cao. Bạn có thể dùng
+      các phần mở rộng này trong bất kỳ file cấu hình <code>log4j2-spring.xml</code> nào.
+    </p>
+
+    <div class="admonition note">
+      <p>
+        Vì file cấu hình chuẩn <code>log4j2.xml</code> được nạp quá sớm, bạn không thể dùng các phần mở rộng trong
+        đó. Bạn cần dùng <code>log4j2-spring.xml</code> hoặc định nghĩa thuộc tính <code>logging.config</code>.
+      </p>
+    </div>
+
+    <div class="admonition note">
+      <p>
+        Các phần mở rộng thay thế cho
+        <a href="https://logging.apache.org/log4j/2.x/log4j-spring-boot.html" target="_blank" rel="noopener">phần hỗ trợ Spring Boot</a>
+        do Log4J cung cấp. Bạn nên đảm bảo không bao gồm module
+        <code>org.apache.logging.log4j:log4j-spring-boot</code> trong build của mình.
+      </p>
+    </div>
+
+    <h3 id="log4j2-profile">Profile-specific Configuration (Cấu hình theo profile)</h3>
+
+    <p>
+      Tag <code>&lt;SpringProfile&gt;</code> cho phép bạn tuỳ chọn bao gồm hoặc loại trừ các phần cấu hình dựa trên
+      các Spring profile đang active. Các phần profile được hỗ trợ ở bất kỳ vị trí nào bên trong phần tử
+      <code>&lt;Configuration&gt;</code>. Dùng thuộc tính <code>name</code> để chỉ định profile nào chấp nhận cấu hình.
+      Tag <code>&lt;SpringProfile&gt;</code> có thể chứa tên profile (ví dụ <code>staging</code>) hoặc một biểu thức
+      profile. Biểu thức profile cho phép biểu diễn logic profile phức tạp hơn, ví dụ
+      <code>production &amp; (eu-central | eu-west)</code>. Xem
+      <a href="https://docs.spring.io/spring-framework/reference/6.2/core/beans/environment.html#beans-definition-profiles-java" target="_blank" rel="noopener">tài liệu tham khảo Spring Framework</a>
+      để biết thêm chi tiết. Listing sau cho thấy ba ví dụ profile:
+    </p>
+
+    <pre><code>&lt;SpringProfile name="staging"&gt;
+    &lt;!-- cấu hình được bật khi profile "staging" đang active --&gt;
+&lt;/SpringProfile&gt;
+
+&lt;SpringProfile name="dev | staging"&gt;
+    &lt;!-- cấu hình được bật khi profile "dev" hoặc "staging" đang active --&gt;
+&lt;/SpringProfile&gt;
+
+&lt;SpringProfile name="!production"&gt;
+    &lt;!-- cấu hình được bật khi profile "production" KHÔNG active --&gt;
+&lt;/SpringProfile&gt;</code></pre>
+
+    <h3 id="log4j2-lookup">Environment Properties Lookup (Tra cứu thuộc tính Environment)</h3>
+
+    <p>
+      Nếu bạn muốn tham chiếu đến các thuộc tính từ Spring
+      <a href="https://docs.spring.io/spring-framework/docs/6.2.x/javadoc-api/org/springframework/core/env/Environment.html" target="_blank" rel="noopener"><code>Environment</code></a>
+      bên trong cấu hình Log4j2 của mình, bạn có thể dùng
+      <a href="https://logging.apache.org/log4j/2.x/manual/lookups.html" target="_blank" rel="noopener">lookups</a>
+      có tiền tố <code>spring:</code>. Việc này hữu ích nếu bạn muốn truy cập giá trị từ file
+      <code>application.properties</code> trong cấu hình Log4j2.
+    </p>
+
+    <p>
+      Ví dụ sau cho thấy cách thiết lập các thuộc tính Log4j2 tên là <code>applicationName</code> và
+      <code>applicationGroup</code> đọc <code>spring.application.name</code> và <code>spring.application.group</code>
+      từ Spring <code>Environment</code>:
+    </p>
+
+    <pre><code>&lt;Properties&gt;
+    &lt;Property name="applicationName"&gt;${spring:spring.application.name}&lt;/Property&gt;
+    &lt;Property name="applicationGroup"&gt;${spring:spring.application.group}&lt;/Property&gt;
+&lt;/Properties&gt;</code></pre>
+
+    <div class="admonition note">
+      <p>Khoá lookup phải được chỉ định ở dạng kebab case (ví dụ <code>my.property-name</code>).</p>
+    </div>
+
+    <h3 id="log4j2-system-properties">Log4j2 System Properties</h3>
+
+    <p>
+      Log4j2 hỗ trợ một số
+      <a href="https://logging.apache.org/log4j/2.x/manual/systemproperties.html" target="_blank" rel="noopener">System Properties</a>
+      có thể được dùng để cấu hình nhiều thứ. Ví dụ, system property <code>log4j2.skipJansi</code> có thể được dùng
+      để cấu hình xem
+      <a href="https://logging.apache.org/log4j/2.x/javadoc/log4j-core/org/apache/logging/log4j/core/appender/ConsoleAppender.html" target="_blank" rel="noopener"><code>ConsoleAppender</code></a>
+      có cố gắng dùng output stream <a href="https://github.com/fusesource/jansi" target="_blank" rel="noopener">Jansi</a>
+      trên Windows hay không.
+    </p>
+
+    <p>
+      Tất cả system property được nạp <em>sau</em> khi Log4j2 khởi tạo có thể được lấy từ Spring
+      <code>Environment</code>. Ví dụ, bạn có thể thêm <code>log4j2.skipJansi=false</code> vào file
+      <code>application.properties</code> để buộc <code>ConsoleAppender</code> dùng Jansi trên Windows.
+    </p>
+
+    <div class="admonition note">
+      <p>
+        Spring <code>Environment</code> chỉ được xét đến khi system properties và biến môi trường OS không chứa
+        giá trị đang được nạp.
+      </p>
+    </div>
+
+    <div class="admonition warn">
+      <p>
+        System property được nạp trong giai đoạn khởi tạo sớm của Log4j2 không thể tham chiếu Spring
+        <code>Environment</code>. Ví dụ, thuộc tính mà Log4j2 dùng để cho phép chọn triển khai Log4j2 mặc định được
+        dùng trước khi Spring Environment khả dụng.
+      </p>
+    </div>
+
+    <nav id="page-nav" class="page-nav" aria-label="Điều hướng trang"></nav>
+  </main>
+</div>
+
+<footer id="site-footer" class="site-footer"></footer>
+
+</body>
+</html>

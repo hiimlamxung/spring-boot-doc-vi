@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Nested JARs - Spring Boot 3.5.14 (Tiếng Việt)</title>
+<meta name="description" content="Bản dịch tiếng Việt của tài liệu Spring Boot 3.5.14 - Executable Jar: Nested JARs">
+<link rel="stylesheet" href="../../styles.css">
+<script src="../../nav.js" defer></script>
+<script src="../../app.js" defer></script>
+</head>
+<body data-page="specifications/executable-jar/nested-jars.html">
+<header id="site-header" class="site-header"></header>
+<div class="layout">
+  <aside id="sidebar" class="sidebar" aria-label="Mục lục"></aside>
+  <main class="main">
+    <h1>Nested JARs</h1>
+
+    <p>Java không cung cấp một cách thức tiêu chuẩn để load các nested jar file (các jar file được chứa bên trong một jar khác). Spring Boot giải quyết vấn đề này bằng cách cho phép bạn nest các jar trực tiếp, thay vì sử dụng các "shaded" jar gói toàn bộ class vào một uber jar duy nhất.</p>
+
+    <h2 id="executable-jar-file-structure">The Executable Jar File Structure</h2>
+
+    <p>Các Spring Boot Loader-compatible jar file nên có cấu trúc như sau:</p>
+
+    <pre><code>example.jar
+ |
+ +-META-INF
+ |  +-MANIFEST.MF
+ +-org
+ |  +-springframework
+ |     +-boot
+ |        +-loader
+ |           +-&lt;spring boot loader classes&gt;
+ +-BOOT-INF
+    +-classes
+    |  +-mycompany
+    |     +-project
+    |        +-YourClasses.class
+    +-lib
+       +-dependency1.jar
+       +-dependency2.jar
+</code></pre>
+
+    <p>Các class của ứng dụng nên được đặt trong nested directory <code>BOOT-INF/classes</code>. Các dependency nên được đặt trong nested directory <code>BOOT-INF/lib</code>.</p>
+
+    <h2 id="executable-war-file-structure">The Executable War File Structure</h2>
+
+    <p>Các Spring Boot Loader-compatible war file nên có cấu trúc như sau:</p>
+
+    <pre><code>example.war
+ |
+ +-META-INF
+ |  +-MANIFEST.MF
+ +-org
+ |  +-springframework
+ |     +-boot
+ |        +-loader
+ |           +-&lt;spring boot loader classes&gt;
+ +-WEB-INF
+    +-classes
+    |  +-com
+    |     +-mycompany
+    |        +-project
+    |           +-YourClasses.class
+    +-lib
+    |  +-dependency1.jar
+    |  +-dependency2.jar
+    +-lib-provided
+       +-servlet-api.jar
+       +-dependency3.jar
+</code></pre>
+
+    <p>Các dependency nên được đặt trong directory <code>WEB-INF/lib</code>. Bất kỳ dependency nào chỉ cần thiết khi chạy embedded mà không cần khi triển khai vào một web container truyền thống thì nên được đặt trong <code>WEB-INF/lib-provided</code>.</p>
+
+    <h2 id="index-files">Index Files</h2>
+
+    <p>Các Spring Boot Loader-compatible jar và war archive có thể bao gồm các index file bổ sung dưới directory <code>BOOT-INF/</code>. Một file <code>classpath.idx</code> có thể được cung cấp cho cả jar và war, và nó cung cấp thứ tự mà các jar nên được thêm vào classpath. File <code>layers.idx</code> chỉ có thể được sử dụng cho jar, và nó cho phép một jar được chia thành các logical layer để tạo Docker/OCI image.</p>
+
+    <p>Các index file tuân theo cú pháp tương thích YAML để chúng có thể được đọc dễ dàng bằng nhiều công cụ khác nhau. Tuy nhiên, các file này <em>không</em> được parse nội bộ dưới dạng YAML và chúng <strong>phải</strong> được viết đúng theo các định dạng được mô tả bên dưới để có thể được sử dụng.</p>
+
+    <h2 id="classpath-index">Classpath Index</h2>
+
+    <p>Classpath index file có thể được cung cấp trong <code>BOOT-INF/classpath.idx</code>. Nó cung cấp một danh sách các tên jar (bao gồm cả directory) theo thứ tự mà chúng nên được thêm vào classpath. Mỗi dòng phải bắt đầu bằng dấu gạch ngang khoảng trắng (<code>"- "</code>) và các tên phải nằm trong dấu ngoặc kép.</p>
+
+    <p>Ví dụ, với jar có cấu trúc sau:</p>
+
+    <pre><code>example.jar
+ |
+ +-META-INF
+ |  +-...
+ +-BOOT-INF
+    +-classes
+    |  +...
+    +-lib
+       +-dependency1.jar
+       +-dependency2.jar
+</code></pre>
+
+    <p>Index file sẽ trông như sau:</p>
+
+    <pre><code>- "BOOT-INF/lib/dependency2.jar"
+- "BOOT-INF/lib/dependency1.jar"
+</code></pre>
+
+    <div class="admonition note">
+      <p>Classpath index được đọc bởi launcher khi <code>java -jar</code> được sử dụng. Nó không được sử dụng khi chạy ứng dụng từ IDE hoặc sử dụng Maven goal <code>spring-boot:run</code> hoặc Gradle task <code>bootRun</code>.</p>
+    </div>
+
+    <p>Classpath index thường được tạo tự động bởi các Spring Boot Maven và Gradle build plugin. Khi được tạo bởi các plugin này, classpath ordering khớp với thứ tự được sử dụng bởi build system khi chạy và testing ứng dụng. Khi reproducible builds được bật, các entry sẽ được sắp xếp theo thứ tự alphabet.</p>
+
+    <h2 id="layer-index">Layer Index</h2>
+
+    <p>Layers index file có thể được cung cấp trong <code>BOOT-INF/layers.idx</code>. Nó cung cấp một danh sách các layer và các phần của jar nên được chứa trong chúng. Các layer được ghi theo thứ tự mà chúng nên được thêm vào Docker/OCI image. Tên layer được ghi dưới dạng chuỗi trong dấu ngoặc kép có tiền tố là dấu gạch ngang khoảng trắng (<code>"- "</code>) và có hậu tố là dấu hai chấm (<code>":"</code>). Nội dung layer là tên file hoặc directory được ghi dưới dạng chuỗi trong dấu ngoặc kép có tiền tố là khoảng trắng khoảng trắng dấu gạch ngang khoảng trắng (<code>"  - "</code>). Tên directory kết thúc bằng <code>/</code>, tên file thì không. Khi sử dụng tên directory thì tất cả các file bên trong directory đó đều thuộc cùng một layer.</p>
+
+    <p>Một ví dụ điển hình của layers index sẽ trông như sau:</p>
+
+    <pre><code>- "dependencies":
+  - "BOOT-INF/lib/dependency1.jar"
+  - "BOOT-INF/lib/dependency2.jar"
+- "application":
+  - "BOOT-INF/classes/"
+  - "META-INF/"
+</code></pre>
+
+    <nav id="page-nav" class="page-nav" aria-label="Điều hướng trang"></nav>
+  </main>
+</div>
+<footer id="site-footer" class="site-footer"></footer>
+</body>
+</html>

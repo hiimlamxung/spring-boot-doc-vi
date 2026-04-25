@@ -1,0 +1,309 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Logging - Spring Boot 3.5.14 (Tiếng Việt)</title>
+<meta name="description" content="Bản dịch tiếng Việt của tài liệu Spring Boot 3.5.14 - How-to: Logging">
+<link rel="stylesheet" href="../styles.css">
+<script src="../nav.js" defer></script>
+<script src="../app.js" defer></script>
+</head>
+<body data-page="how-to-guides/logging.html">
+
+<header id="site-header" class="site-header"></header>
+
+<div class="layout">
+  <aside id="sidebar" class="sidebar" aria-label="Mục lục"></aside>
+
+  <main class="main">
+    <h1>Logging</h1>
+
+    <p>
+      Spring Boot không có phụ thuộc logging bắt buộc, ngoại trừ Commons Logging API, vốn thường được cung cấp bởi
+      module <code>spring-jcl</code> của Spring Framework. Để sử dụng
+      <a href="https://logback.qos.ch" target="_blank" rel="noopener">Logback</a>, bạn cần đưa nó cùng với
+      <code>spring-jcl</code> vào classpath. Cách được khuyến nghị là thông qua các starter, vì tất cả đều phụ thuộc vào
+      <code>spring-boot-starter-logging</code>. Đối với một ứng dụng web, bạn chỉ cần
+      <code>spring-boot-starter-web</code>, vì nó phụ thuộc bắc cầu vào logging starter. Nếu bạn dùng Maven, dependency
+      sau sẽ thêm logging cho bạn:
+    </p>
+
+    <pre><code>&lt;dependency&gt;
+    &lt;groupId&gt;org.springframework.boot&lt;/groupId&gt;
+    &lt;artifactId&gt;spring-boot-starter-web&lt;/artifactId&gt;
+&lt;/dependency&gt;</code></pre>
+
+    <p>
+      Spring Boot có một abstraction
+      <a href="https://docs.spring.io/spring-boot/3.5.14/api/java/org/springframework/boot/logging/LoggingSystem.html" target="_blank" rel="noopener"><code>LoggingSystem</code></a>
+      cố gắng cấu hình logging dựa trên nội dung của classpath. Nếu Logback có sẵn, nó sẽ là lựa chọn đầu tiên.
+    </p>
+
+    <p>
+      Nếu thay đổi duy nhất bạn cần thực hiện đối với logging là đặt level cho các logger khác nhau, bạn có thể làm
+      điều đó trong <code>application.properties</code> bằng cách sử dụng prefix "logging.level", như được trình bày
+      trong ví dụ sau:
+    </p>
+
+    <h4>Properties</h4>
+    <pre><code>logging.level.org.springframework.web=debug
+logging.level.org.hibernate=error</code></pre>
+
+    <h4>YAML</h4>
+    <pre><code>logging:
+  level:
+    org.springframework.web: "debug"
+    org.hibernate: "error"</code></pre>
+
+    <p>
+      Bạn cũng có thể đặt vị trí của một file mà log sẽ được ghi vào (ngoài console) bằng cách sử dụng
+      <code>logging.file.name</code>.
+    </p>
+
+    <p>
+      Để cấu hình các thiết lập chi tiết hơn của một logging system, bạn cần sử dụng định dạng cấu hình native được hỗ
+      trợ bởi
+      <a href="https://docs.spring.io/spring-boot/3.5.14/api/java/org/springframework/boot/logging/LoggingSystem.html" target="_blank" rel="noopener"><code>LoggingSystem</code></a>
+      tương ứng. Mặc định, Spring Boot lấy cấu hình native từ vị trí mặc định cho hệ thống đó (chẳng hạn
+      <code>classpath:logback.xml</code> đối với Logback), nhưng bạn có thể đặt vị trí của file cấu hình bằng cách sử
+      dụng property <code>logging.config</code>.
+    </p>
+
+    <h2 id="howto.logging.logback">Configure Logback for Logging</h2>
+
+    <p>
+      Nếu bạn cần áp dụng các tuỳ chỉnh cho logback vượt ra ngoài những gì có thể đạt được với
+      <code>application.properties</code>, bạn sẽ cần thêm một file cấu hình logback chuẩn. Bạn có thể thêm một file
+      <code>logback.xml</code> vào thư mục gốc của classpath để logback tìm thấy. Bạn cũng có thể sử dụng
+      <code>logback-spring.xml</code> nếu muốn dùng
+      <a href="https://docs.spring.io/spring-boot/3.5/reference/features/logging.html#features.logging.logback-extensions" target="_blank" rel="noopener">Logback Extensions</a>
+      của Spring Boot.
+    </p>
+
+    <div class="admonition tip">
+      <strong>Tip:</strong> Tài liệu Logback có một
+      <a href="https://logback.qos.ch/manual/configuration.html" target="_blank" rel="noopener">phần riêng đề cập đến cấu hình</a>
+      khá chi tiết.
+    </div>
+
+    <p>
+      Spring Boot cung cấp một số cấu hình logback có thể được <code>include</code> vào cấu hình của riêng bạn. Các
+      include này được thiết kế để cho phép tái áp dụng một số quy ước phổ biến của Spring Boot.
+    </p>
+
+    <p>Các file sau được cung cấp tại <code>org/springframework/boot/logging/logback/</code>:</p>
+
+    <ul>
+      <li><code>defaults.xml</code> - Cung cấp các quy tắc chuyển đổi (conversion rules), thuộc tính pattern và cấu hình logger phổ biến.</li>
+      <li><code>console-appender.xml</code> - Thêm một
+        <a href="https://logback.qos.ch/apidocs/ch.qos.logback.core/ch/qos/logback/core/ConsoleAppender.html" target="_blank" rel="noopener"><code>ConsoleAppender</code></a>
+        sử dụng <code>CONSOLE_LOG_PATTERN</code>.</li>
+      <li><code>structured-console-appender.xml</code> - Thêm một
+        <a href="https://logback.qos.ch/apidocs/ch.qos.logback.core/ch/qos/logback/core/ConsoleAppender.html" target="_blank" rel="noopener"><code>ConsoleAppender</code></a>
+        sử dụng structured logging theo <code>CONSOLE_LOG_STRUCTURED_FORMAT</code>.</li>
+      <li><code>file-appender.xml</code> - Thêm một
+        <a href="https://logback.qos.ch/apidocs/ch.qos.logback.core/ch/qos/logback/core/rolling/RollingFileAppender.html" target="_blank" rel="noopener"><code>RollingFileAppender</code></a>
+        sử dụng <code>FILE_LOG_PATTERN</code> và <code>ROLLING_FILE_NAME_PATTERN</code> với các thiết lập phù hợp.</li>
+      <li><code>structured-file-appender.xml</code> - Thêm một
+        <a href="https://logback.qos.ch/apidocs/ch.qos.logback.core/ch/qos/logback/core/rolling/RollingFileAppender.html" target="_blank" rel="noopener"><code>RollingFileAppender</code></a>
+        sử dụng <code>ROLLING_FILE_NAME_PATTERN</code> với structured logging theo <code>FILE_LOG_STRUCTURED_FORMAT</code>.</li>
+    </ul>
+
+    <p>
+      Ngoài ra, một file <code>base.xml</code> kế thừa cũng được cung cấp để tương thích với các phiên bản Spring Boot
+      trước đây.
+    </p>
+
+    <p>Một file <code>logback.xml</code> tuỳ chỉnh điển hình sẽ trông như sau:</p>
+
+    <pre><code>&lt;?xml version="1.0" encoding="UTF-8"?&gt;
+&lt;configuration&gt;
+    &lt;include resource="org/springframework/boot/logging/logback/defaults.xml"/&gt;
+    &lt;include resource="org/springframework/boot/logging/logback/console-appender.xml" /&gt;
+    &lt;root level="INFO"&gt;
+        &lt;appender-ref ref="CONSOLE" /&gt;
+    &lt;/root&gt;
+    &lt;logger name="org.springframework.web" level="DEBUG"/&gt;
+&lt;/configuration&gt;</code></pre>
+
+    <p>
+      File cấu hình logback của bạn cũng có thể sử dụng các System properties mà
+      <a href="https://docs.spring.io/spring-boot/3.5.14/api/java/org/springframework/boot/logging/LoggingSystem.html" target="_blank" rel="noopener"><code>LoggingSystem</code></a>
+      lo việc tạo cho bạn:
+    </p>
+
+    <ul>
+      <li><code>${PID}</code>: Process ID hiện tại.</li>
+      <li><code>${LOG_FILE}</code>: Liệu <code>logging.file.name</code> đã được đặt trong cấu hình bên ngoài của Boot hay chưa.</li>
+      <li><code>${LOG_PATH}</code>: Liệu <code>logging.file.path</code> (đại diện cho thư mục chứa các file log) đã được đặt trong cấu hình bên ngoài của Boot hay chưa.</li>
+      <li><code>${LOG_EXCEPTION_CONVERSION_WORD}</code>: Liệu <code>logging.exception-conversion-word</code> đã được đặt trong cấu hình bên ngoài của Boot hay chưa.</li>
+      <li><code>${ROLLING_FILE_NAME_PATTERN}</code>: Liệu <code>logging.pattern.rolling-file-name</code> đã được đặt trong cấu hình bên ngoài của Boot hay chưa.</li>
+    </ul>
+
+    <p>
+      Spring Boot cũng cung cấp một số đầu ra terminal màu ANSI đẹp mắt trên console (nhưng không có trong file log)
+      bằng cách sử dụng một Logback converter tuỳ chỉnh. Xem <code>CONSOLE_LOG_PATTERN</code> trong cấu hình
+      <code>defaults.xml</code> để có ví dụ.
+    </p>
+
+    <p>
+      Nếu Groovy có trên classpath, bạn cũng có thể cấu hình Logback bằng <code>logback.groovy</code>. Nếu có mặt,
+      thiết lập này được ưu tiên.
+    </p>
+
+    <div class="admonition note">
+      <strong>Note:</strong> Các Spring extension không được hỗ trợ với cấu hình Groovy. Mọi file
+      <code>logback-spring.groovy</code> sẽ không được phát hiện.
+    </div>
+
+    <h3 id="howto.logging.logback.file-only-output">Configure Logback for File-only Output</h3>
+
+    <p>
+      Nếu bạn muốn vô hiệu hoá console logging và chỉ ghi đầu ra ra file, bạn cần một <code>logback-spring.xml</code>
+      tuỳ chỉnh import <code>file-appender.xml</code> nhưng không import <code>console-appender.xml</code>, như được
+      trình bày trong ví dụ sau:
+    </p>
+
+    <pre><code>&lt;?xml version="1.0" encoding="UTF-8"?&gt;
+&lt;configuration&gt;
+    &lt;include resource="org/springframework/boot/logging/logback/defaults.xml" /&gt;
+    &lt;property name="LOG_FILE" value="${LOG_FILE:-${LOG_PATH:-${LOG_TEMP:-${java.io.tmpdir:-/tmp}}/}spring.log}"/&gt;
+    &lt;include resource="org/springframework/boot/logging/logback/file-appender.xml" /&gt;
+    &lt;root level="INFO"&gt;
+        &lt;appender-ref ref="FILE" /&gt;
+    &lt;/root&gt;
+&lt;/configuration&gt;</code></pre>
+
+    <p>
+      Bạn cũng cần thêm <code>logging.file.name</code> vào <code>application.properties</code> hoặc
+      <code>application.yaml</code> của mình, như được trình bày trong ví dụ sau:
+    </p>
+
+    <h4>Properties</h4>
+    <pre><code>logging.file.name=myapplication.log</code></pre>
+
+    <h4>YAML</h4>
+    <pre><code>logging:
+  file:
+    name: "myapplication.log"</code></pre>
+
+    <h2 id="howto.logging.log4j">Configure Log4j for Logging</h2>
+
+    <p>
+      Spring Boot hỗ trợ <a href="https://logging.apache.org/log4j/2.x/" target="_blank" rel="noopener">Log4j 2</a> cho
+      cấu hình logging nếu nó có trên classpath. Nếu bạn dùng các starter để lắp ráp dependency, bạn phải loại trừ
+      Logback và sau đó thêm Log4j 2 vào thay thế. Nếu bạn không dùng starter, bạn cần cung cấp (ít nhất)
+      <code>spring-jcl</code> bên cạnh Log4j 2.
+    </p>
+
+    <p>
+      Đường đi được khuyến nghị là thông qua các starter, mặc dù điều đó đòi hỏi một chút điều chỉnh. Ví dụ sau cho
+      thấy cách thiết lập các starter trong Maven:
+    </p>
+
+    <pre><code>&lt;dependency&gt;
+    &lt;groupId&gt;org.springframework.boot&lt;/groupId&gt;
+    &lt;artifactId&gt;spring-boot-starter-web&lt;/artifactId&gt;
+&lt;/dependency&gt;
+&lt;dependency&gt;
+    &lt;groupId&gt;org.springframework.boot&lt;/groupId&gt;
+    &lt;artifactId&gt;spring-boot-starter&lt;/artifactId&gt;
+    &lt;exclusions&gt;
+        &lt;exclusion&gt;
+            &lt;groupId&gt;org.springframework.boot&lt;/groupId&gt;
+            &lt;artifactId&gt;spring-boot-starter-logging&lt;/artifactId&gt;
+        &lt;/exclusion&gt;
+    &lt;/exclusions&gt;
+&lt;/dependency&gt;
+&lt;dependency&gt;
+    &lt;groupId&gt;org.springframework.boot&lt;/groupId&gt;
+    &lt;artifactId&gt;spring-boot-starter-log4j2&lt;/artifactId&gt;
+&lt;/dependency&gt;</code></pre>
+
+    <p>
+      Gradle cung cấp một vài cách khác nhau để thiết lập các starter. Một cách là sử dụng
+      <a href="https://docs.gradle.org/current/userguide/resolution_rules.html#sec:module_replacement" target="_blank" rel="noopener">module replacement</a>.
+      Để làm vậy, khai báo một dependency vào Log4j 2 starter và bảo Gradle rằng mọi lần xuất hiện của logging starter
+      mặc định nên được thay thế bởi Log4j 2 starter, như được trình bày trong ví dụ sau:
+    </p>
+
+    <pre><code>dependencies {
+    implementation "org.springframework.boot:spring-boot-starter-log4j2"
+    modules {
+        module("org.springframework.boot:spring-boot-starter-logging") {
+            replacedBy("org.springframework.boot:spring-boot-starter-log4j2", "Use Log4j2 instead of Logback")
+        }
+    }
+}</code></pre>
+
+    <div class="admonition note">
+      <strong>Note:</strong> Các Log4j starter gom lại các dependency cho những yêu cầu logging phổ biến (chẳng hạn như
+      việc Tomcat sử dụng <code>java.util.logging</code> nhưng cấu hình đầu ra bằng Log4j 2).
+    </div>
+
+    <div class="admonition note">
+      <strong>Note:</strong> Để đảm bảo rằng debug logging được thực hiện bằng <code>java.util.logging</code> được
+      định tuyến vào Log4j 2, hãy cấu hình
+      <a href="https://logging.apache.org/log4j/2.x/log4j-jul.html" target="_blank" rel="noopener">JDK logging adapter</a>
+      của nó bằng cách đặt system property <code>java.util.logging.manager</code> thành
+      <code>org.apache.logging.log4j.jul.LogManager</code>.
+    </div>
+
+    <h3 id="howto.logging.log4j.yaml-or-json-config">Use YAML or JSON to Configure Log4j 2</h3>
+
+    <p>
+      Ngoài định dạng cấu hình XML mặc định, Log4j 2 cũng hỗ trợ các file cấu hình YAML và JSON. Để cấu hình Log4j 2
+      sử dụng định dạng file cấu hình thay thế, hãy thêm các dependency phù hợp vào classpath và đặt tên các file cấu
+      hình của bạn khớp với định dạng đã chọn, như được trình bày trong ví dụ sau:
+    </p>
+
+    <table>
+      <thead>
+        <tr>
+          <th>Format</th>
+          <th>Dependencies</th>
+          <th>File names</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>YAML</td>
+          <td><code>com.fasterxml.jackson.core:jackson-databind</code> + <code>com.fasterxml.jackson.dataformat:jackson-dataformat-yaml</code></td>
+          <td><code>log4j2.yaml</code> + <code>log4j2.yml</code></td>
+        </tr>
+        <tr>
+          <td>JSON</td>
+          <td><code>com.fasterxml.jackson.core:jackson-databind</code></td>
+          <td><code>log4j2.json</code> + <code>log4j2.jsn</code></td>
+        </tr>
+      </tbody>
+    </table>
+
+    <h3 id="howto.logging.log4j.composite-configuration">Use Composite Configuration to Configure Log4j 2</h3>
+
+    <p>
+      Log4j 2 hỗ trợ kết hợp nhiều file cấu hình thành một cấu hình composite duy nhất. Để sử dụng tính năng này trong
+      Spring Boot, hãy cấu hình <code>logging.log4j2.config.override</code> với các vị trí của một hoặc nhiều file cấu
+      hình phụ. Các file cấu hình phụ sẽ được merge với cấu hình chính, bất kể nguồn cấu hình chính là cấu hình mặc
+      định của Spring Boot, một vị trí chuẩn như <code>log4j.xml</code>, hay vị trí được cấu hình bởi property
+      <code>logging.config</code>.
+    </p>
+
+    <div class="admonition note">
+      <strong>Note:</strong>
+      <p>
+        Vị trí của các file override configuration của Log4j2 có thể được prefix bằng <code>optional:</code>. Ví dụ,
+        <code>optional:classpath:log4j2-override.xml</code> chỉ ra rằng <code>log4j2-override.xml</code> chỉ nên được
+        load nếu resource đó tồn tại.
+      </p>
+    </div>
+
+    <nav id="page-nav" class="page-nav" aria-label="Điều hướng trang"></nav>
+  </main>
+</div>
+
+<footer id="site-footer" class="site-footer"></footer>
+
+</body>
+</html>

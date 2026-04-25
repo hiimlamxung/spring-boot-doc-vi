@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Using the Plugin - Maven Plugin - Spring Boot 3.5.14 (Tiếng Việt)</title>
+<meta name="description" content="Bản dịch tiếng Việt của tài liệu Spring Boot 3.5.14 - Maven Plugin: Using">
+<link rel="stylesheet" href="../../styles.css">
+<script src="../../nav.js" defer></script>
+<script src="../../app.js" defer></script>
+</head>
+<body data-page="build-tool-plugins/maven-plugin/using.html">
+
+<header id="site-header" class="site-header"></header>
+
+<div class="layout">
+  <aside id="sidebar" class="sidebar" aria-label="Mục lục"></aside>
+
+  <main class="main">
+    <h1>Using the Plugin</h1>
+
+    <p>Người dùng Maven có thể kế thừa từ project <code>spring-boot-starter-parent</code> để có được những giá trị mặc định hợp lý. Parent project cung cấp các tính năng sau:</p>
+    <ul>
+      <li>Java 17 làm cấp độ compiler mặc định</li>
+      <li>Source encoding UTF-8</li>
+      <li>Compile với tùy chọn <code>-parameters</code></li>
+      <li>Một section dependency management được kế thừa từ POM <code>spring-boot-dependencies</code> giúp quản lý version của các dependency phổ biến</li>
+      <li>Một execution của goal <code>repackage</code> với execution id là <code>repackage</code></li>
+      <li>Một profile <code>native</code> cấu hình build để sinh ra Native image</li>
+      <li>Resource filtering hợp lý</li>
+      <li>Cấu hình plugin hợp lý (Git Commit Id Plugin và shade)</li>
+      <li>Resource filtering hợp lý cho <code>application.properties</code> và <code>application.yml</code> bao gồm cả các file theo profile</li>
+    </ul>
+
+    <p>Các file <code>application.properties</code> và <code>application.yml</code> chấp nhận placeholder kiểu Spring (<code>${…}</code>), với Maven filtering được đổi sang dùng placeholder <code>@..@</code>. Hành vi này có thể được override bằng cách thiết lập property Maven tên là <code>resource.delimiter</code>.</p>
+
+    <h2 id="inheriting-the-starter-parent-pom">Kế thừa Starter Parent POM</h2>
+
+    <p>Để cấu hình project kế thừa từ <code>spring-boot-starter-parent</code>, hãy thiết lập parent như sau:</p>
+
+<pre><code>&lt;!-- Inherit defaults from Spring Boot --&gt;
+&lt;parent&gt;
+    &lt;groupId&gt;org.springframework.boot&lt;/groupId&gt;
+    &lt;artifactId&gt;spring-boot-starter-parent&lt;/artifactId&gt;
+    &lt;version&gt;3.5.14&lt;/version&gt;
+&lt;/parent&gt;
+</code></pre>
+
+    <p>Bạn chỉ cần chỉ định Spring Boot version number. Khi import thêm các starter khác, bạn có thể an tâm bỏ qua version number.</p>
+
+    <h3 id="overriding-individual-dependencies">Override các dependency riêng lẻ</h3>
+
+    <p>Bạn có thể override các dependency riêng lẻ bằng cách thiết lập property trong <code>pom.xml</code>:</p>
+
+<pre><code>&lt;properties&gt;
+    &lt;slf4j.version&gt;1.7.30&lt;/slf4j.version&gt;
+    &lt;spring-data-bom.version&gt;2024.1.10&lt;/spring-data-bom.version&gt;
+&lt;/properties&gt;
+</code></pre>
+
+    <p>Tham khảo phần <a href="../appendix/dependency-versions/properties.html">Dependency Versions Properties</a> để xem danh sách đầy đủ các property version dependency.</p>
+
+    <div class="admonition note">
+      <p><strong>Lưu ý:</strong> Mỗi Spring Boot release được thiết kế và kiểm thử với những dependency third-party cụ thể. Việc override version có thể gây ra vấn đề về tương thích và nên được thực hiện một cách cẩn thận.</p>
+    </div>
+
+    <h2 id="using-spring-boot-without-the-parent-pom">Sử dụng Spring Boot mà không cần Parent POM</h2>
+
+    <p>Nếu bạn không thể kế thừa từ <code>spring-boot-starter-parent</code>, bạn vẫn có thể tận dụng tính năng dependency management bằng cách dùng dependency có scope là <code>import</code>:</p>
+
+<pre><code>&lt;dependencyManagement&gt;
+    &lt;dependencies&gt;
+        &lt;dependency&gt;
+            &lt;!-- Import dependency management from Spring Boot --&gt;
+            &lt;groupId&gt;org.springframework.boot&lt;/groupId&gt;
+            &lt;artifactId&gt;spring-boot-dependencies&lt;/artifactId&gt;
+            &lt;version&gt;3.5.14&lt;/version&gt;
+            &lt;type&gt;pom&lt;/type&gt;
+            &lt;scope&gt;import&lt;/scope&gt;
+        &lt;/dependency&gt;
+    &lt;/dependencies&gt;
+&lt;/dependencyManagement&gt;
+</code></pre>
+
+    <p>Để override các dependency riêng lẻ theo cách này, hãy thêm các entry trong section <code>dependencyManagement</code> <strong>trước</strong> entry <code>spring-boot-dependencies</code>:</p>
+
+<pre><code>&lt;dependencyManagement&gt;
+    &lt;dependencies&gt;
+        &lt;!-- Override SLF4J provided by Spring Boot --&gt;
+        &lt;dependency&gt;
+            &lt;groupId&gt;org.slf4j&lt;/groupId&gt;
+            &lt;artifactId&gt;slf4j-api&lt;/artifactId&gt;
+            &lt;version&gt;1.7.30&lt;/version&gt;
+        &lt;/dependency&gt;
+        &lt;!-- Override Spring Data release train provided by Spring Boot --&gt;
+        &lt;dependency&gt;
+            &lt;groupId&gt;org.springframework.data&lt;/groupId&gt;
+            &lt;artifactId&gt;spring-data-bom&lt;/artifactId&gt;
+            &lt;version&gt;2024.1.10&lt;/version&gt;
+            &lt;type&gt;pom&lt;/type&gt;
+            &lt;scope&gt;import&lt;/scope&gt;
+        &lt;/dependency&gt;
+        &lt;dependency&gt;
+            &lt;groupId&gt;org.springframework.boot&lt;/groupId&gt;
+            &lt;artifactId&gt;spring-boot-dependencies&lt;/artifactId&gt;
+            &lt;version&gt;3.5.14&lt;/version&gt;
+            &lt;type&gt;pom&lt;/type&gt;
+            &lt;scope&gt;import&lt;/scope&gt;
+        &lt;/dependency&gt;
+    &lt;/dependencies&gt;
+&lt;/dependencyManagement&gt;
+</code></pre>
+
+    <h2 id="overriding-settings-on-the-command-line">Override các thiết lập trên Command Line</h2>
+
+    <p>Plugin cung cấp các user property bắt đầu bằng <code>spring-boot</code> để tùy biến cấu hình từ command line.</p>
+
+    <h3 id="example-tuning-profiles">Ví dụ: Tinh chỉnh Profile</h3>
+
+<pre><code>$ mvn spring-boot:run -Dspring-boot.run.profiles=dev,local
+</code></pre>
+
+    <h3 id="combining-project-properties-with-command-line-overrides">Kết hợp Project Properties với Command Line Override</h3>
+
+    <p>Để hỗ trợ cả giá trị mặc định lẫn việc override từ command line:</p>
+
+<pre><code>&lt;project&gt;
+    &lt;properties&gt;
+        &lt;app.profiles&gt;local,dev&lt;/app.profiles&gt;
+    &lt;/properties&gt;
+    &lt;build&gt;
+        &lt;plugins&gt;
+            &lt;plugin&gt;
+                &lt;groupId&gt;org.springframework.boot&lt;/groupId&gt;
+                &lt;artifactId&gt;spring-boot-maven-plugin&lt;/artifactId&gt;
+                &lt;configuration&gt;
+                    &lt;profiles&gt;${app.profiles}&lt;/profiles&gt;
+                &lt;/configuration&gt;
+            &lt;/plugin&gt;
+        &lt;/plugins&gt;
+    &lt;/build&gt;
+&lt;/project&gt;
+</code></pre>
+
+    <p>Cấu hình này đảm bảo rằng <code>local</code> và <code>dev</code> được kích hoạt mặc định nhưng vẫn có thể bị override từ command line:</p>
+
+<pre><code>$ mvn spring-boot:run -Dapp.profiles=test
+</code></pre>
+
+    <h2 id="compiler-release-property">Compiler Release Property</h2>
+
+    <p><code>spring-boot-starter-parent</code> đặt property <code>maven.compiler.release</code>, property này hạn chế các tùy chọn <code>--add-exports</code>, <code>--add-reads</code> và <code>--patch-module</code> nếu chúng sửa đổi system module.</p>
+
+    <p>Để sử dụng các tùy chọn này, hãy unset <code>maven.compiler.release</code>:</p>
+
+<pre><code>&lt;maven.compiler.release&gt;&lt;/maven.compiler.release&gt;
+</code></pre>
+
+    <p>Sau đó cấu hình các tùy chọn source và target thay thế:</p>
+
+<pre><code>&lt;maven.compiler.source&gt;${java.version}&lt;/maven.compiler.source&gt;
+&lt;maven.compiler.target&gt;${java.version}&lt;/maven.compiler.target&gt;
+</code></pre>
+
+    <nav id="page-nav" class="page-nav" aria-label="Điều hướng trang"></nav>
+  </main>
+</div>
+
+<footer id="site-footer" class="site-footer"></footer>
+
+</body>
+</html>

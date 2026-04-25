@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Running Your Application - Spring Boot 3.5.14 (Tiếng Việt)</title>
+<meta name="description" content="Bản dịch tiếng Việt của tài liệu Spring Boot 3.5.14 - Running Your Application (Chạy ứng dụng của bạn)">
+<link rel="stylesheet" href="../../styles.css">
+<script src="../../nav.js" defer></script>
+<script src="../../app.js" defer></script>
+</head>
+<body data-page="reference/developing-with-spring-boot/running-your-application.html">
+
+<header id="site-header" class="site-header"></header>
+
+<div class="layout">
+  <aside id="sidebar" class="sidebar" aria-label="Mục lục"></aside>
+
+  <main class="main">
+    <h1>Chạy ứng dụng của bạn (Running Your Application)</h1>
+
+    <p>
+      Một trong những lợi ích lớn nhất của việc đóng gói ứng dụng dưới dạng jar và
+      sử dụng <em>embedded HTTP server</em> (máy chủ HTTP nhúng) là bạn có thể chạy
+      ứng dụng của mình giống như chạy bất kỳ ứng dụng nào khác. Điều tương tự cũng
+      áp dụng khi <em>debug</em> các ứng dụng Spring Boot. Bạn không cần bất kỳ
+      plugin hay extension đặc biệt nào của IDE.
+    </p>
+
+    <div class="admonition note">
+      <p>
+        Các tùy chọn dưới đây phù hợp nhất cho việc chạy ứng dụng cục bộ trong quá
+        trình phát triển. Đối với việc triển khai <em>production</em>, hãy xem
+        <a href="packaging-your-application-for-production.html">Packaging Your Application for Production</a>.
+      </p>
+    </div>
+
+    <div class="admonition note">
+      <p>
+        Phần này chỉ đề cập đến đóng gói dưới dạng jar. Nếu bạn chọn đóng gói ứng
+        dụng dưới dạng tệp war, hãy xem tài liệu của máy chủ và IDE bạn dùng.
+      </p>
+    </div>
+
+    <h2>Chạy từ một IDE (Running From an IDE)</h2>
+
+    <p>
+      Bạn có thể chạy một ứng dụng Spring Boot từ IDE của mình giống như chạy một
+      ứng dụng Java thông thường. Tuy nhiên, trước hết bạn cần <em>import</em>
+      project vào IDE. Các bước import sẽ khác nhau tùy theo IDE và build system
+      bạn sử dụng. Hầu hết các IDE đều có thể import trực tiếp các project Maven.
+      Ví dụ, người dùng Eclipse có thể chọn <code>Import…</code> →
+      <code>Existing Maven Projects</code> từ menu <code>File</code>.
+    </p>
+
+    <p>
+      Nếu bạn không thể import trực tiếp project vào IDE, bạn có thể sinh
+      <em>IDE metadata</em> bằng cách dùng một build plugin. Maven cung cấp plugin
+      cho <a href="https://maven.apache.org/plugins/maven-eclipse-plugin/" target="_blank" rel="noopener">Eclipse</a>
+      và <a href="https://maven.apache.org/plugins/maven-idea-plugin/" target="_blank" rel="noopener">IDEA</a>.
+      Gradle cung cấp các plugin cho
+      <a href="https://docs.gradle.org/current/userguide/userguide.html" target="_blank" rel="noopener">nhiều IDE khác nhau</a>.
+    </p>
+
+    <div class="admonition tip">
+      <p>
+        Nếu bạn vô tình chạy một ứng dụng web hai lần, bạn sẽ thấy lỗi
+        <em>"Port already in use"</em> (cổng đã được sử dụng). Người dùng Spring
+        Tools có thể dùng nút <code>Relaunch</code> thay vì nút <code>Run</code>
+        để đảm bảo mọi instance hiện có đã được đóng lại.
+      </p>
+    </div>
+
+    <h2>Chạy dưới dạng ứng dụng đã đóng gói (Running as a Packaged Application)</h2>
+
+    <p>
+      Nếu bạn dùng Spring Boot Maven plugin hoặc Gradle plugin để tạo một
+      <em>executable jar</em>, bạn có thể chạy ứng dụng của mình bằng
+      <code>java -jar</code>, như trong ví dụ sau:
+    </p>
+
+    <pre><code>$ java -jar target/myapplication-0.0.1-SNAPSHOT.jar</code></pre>
+
+    <p>
+      Cũng có thể chạy một ứng dụng đã đóng gói với hỗ trợ <em>remote debugging</em>
+      được bật. Việc này cho phép bạn gắn (attach) một debugger vào ứng dụng đã
+      đóng gói, như trong ví dụ sau:
+    </p>
+
+    <pre><code>$ java -agentlib:jdwp=server=y,transport=dt_socket,address=8000,suspend=n \
+       -jar target/myapplication-0.0.1-SNAPSHOT.jar</code></pre>
+
+    <h2>Sử dụng Maven Plugin (Using the Maven Plugin)</h2>
+
+    <p>
+      Spring Boot Maven plugin có một <em>goal</em> tên là <code>run</code> có thể
+      dùng để biên dịch và chạy ứng dụng của bạn nhanh chóng. Các ứng dụng được
+      chạy ở dạng <em>exploded</em> (đã giải nén), giống như khi chạy trong IDE.
+      Ví dụ sau đây thể hiện một câu lệnh Maven điển hình để chạy một ứng dụng
+      Spring Boot:
+    </p>
+
+    <pre><code>$ mvn spring-boot:run</code></pre>
+
+    <p>
+      Bạn cũng có thể muốn sử dụng biến môi trường hệ điều hành
+      <code>MAVEN_OPTS</code>, như trong ví dụ sau:
+    </p>
+
+    <pre><code>$ export MAVEN_OPTS=-Xmx1024m</code></pre>
+
+    <h2>Sử dụng Gradle Plugin (Using the Gradle Plugin)</h2>
+
+    <p>
+      Spring Boot Gradle plugin cũng có một task tên là <code>bootRun</code> có
+      thể dùng để chạy ứng dụng của bạn ở dạng <em>exploded</em>. Task
+      <code>bootRun</code> được thêm vào bất cứ khi nào bạn áp dụng các plugin
+      <code>org.springframework.boot</code> và <code>java</code>, như trong ví dụ
+      sau:
+    </p>
+
+    <pre><code>$ gradle bootRun</code></pre>
+
+    <p>
+      Bạn cũng có thể muốn sử dụng biến môi trường hệ điều hành
+      <code>JAVA_OPTS</code>, như trong ví dụ sau:
+    </p>
+
+    <pre><code>$ export JAVA_OPTS=-Xmx1024m</code></pre>
+
+    <h2>Hot Swapping</h2>
+
+    <p>
+      Vì các ứng dụng Spring Boot là các ứng dụng Java thuần, JVM <em>hot-swapping</em>
+      sẽ hoạt động ngay (out of the box). JVM hot swapping có phần hạn chế đối với
+      <em>bytecode</em> mà nó có thể thay thế. Để có giải pháp hoàn chỉnh hơn, bạn
+      có thể sử dụng
+      <a href="https://www.jrebel.com/products/jrebel" target="_blank" rel="noopener">JRebel</a>.
+    </p>
+
+    <p>
+      Module <code>spring-boot-devtools</code> cũng có hỗ trợ <em>quick application
+      restarts</em> (khởi động lại ứng dụng nhanh). Xem phần
+      <a href="https://docs.spring.io/spring-boot/3.5/how-to/hotswapping.html" target="_blank" rel="noopener">Hot Swapping</a>
+      trong "How-to Guides" để biết chi tiết.
+    </p>
+
+    <nav id="page-nav" class="page-nav" aria-label="Điều hướng trang"></nav>
+  </main>
+</div>
+
+<footer id="site-footer" class="site-footer"></footer>
+
+</body>
+</html>

@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Docker Compose - Spring Boot 3.5.14 (Tiếng Việt)</title>
+<meta name="description" content="Bản dịch tiếng Việt của tài liệu Spring Boot 3.5.14 - How-to: Docker Compose">
+<link rel="stylesheet" href="../styles.css">
+<script src="../nav.js" defer></script>
+<script src="../app.js" defer></script>
+</head>
+<body data-page="how-to-guides/docker-compose.html">
+
+<header id="site-header" class="site-header"></header>
+
+<div class="layout">
+  <aside id="sidebar" class="sidebar" aria-label="Mục lục"></aside>
+
+  <main class="main">
+    <h1>Docker Compose</h1>
+
+    <div id="preamble">
+      <p>Mục này bao gồm các chủ đề liên quan đến hỗ trợ Docker Compose trong Spring Boot.</p>
+    </div>
+
+    <section class="sect1">
+      <h2 id="howto.docker-compose.jdbc-url">Tùy chỉnh JDBC URL</h2>
+      <p>Khi sử dụng <a href="https://docs.spring.io/spring-boot/3.5.14/api/java/org/springframework/boot/autoconfigure/jdbc/JdbcConnectionDetails.html"><code>JdbcConnectionDetails</code></a> với Docker Compose, các tham số của JDBC URL có thể được tùy chỉnh bằng cách áp dụng nhãn (label) <code>org.springframework.boot.jdbc.parameters</code> cho service. Ví dụ:</p>
+
+      <pre><code class="language-yaml">services:
+  postgres:
+    image: 'postgres:15.3'
+    environment:
+      - 'POSTGRES_USER=myuser'
+      - 'POSTGRES_PASSWORD=secret'
+      - 'POSTGRES_DB=mydb'
+    ports:
+      - '5432:5432'
+    labels:
+      org.springframework.boot.jdbc.parameters: 'ssl=true&amp;sslmode=require'</code></pre>
+
+      <p>Với file Docker Compose này, JDBC URL được sử dụng sẽ là <code>jdbc:postgresql://127.0.0.1:5432/mydb?ssl=true&amp;sslmode=require</code>.</p>
+    </section>
+
+    <section class="sect1">
+      <h2 id="howto.docker-compose.sharing-services">Chia sẻ Services Giữa Nhiều Ứng dụng</h2>
+      <p>Nếu bạn muốn chia sẻ services giữa nhiều ứng dụng, hãy tạo file <code>compose.yaml</code> trong một trong các ứng dụng, sau đó sử dụng thuộc tính cấu hình <code>spring.docker.compose.file</code> trong các ứng dụng khác để tham chiếu đến file <code>compose.yaml</code> đó.
+      Bạn cũng nên đặt <code>spring.docker.compose.lifecycle-management</code> thành <code>start-only</code>, vì giá trị mặc định là <code>start-and-stop</code> và việc dừng một ứng dụng sẽ tắt các services được chia sẻ cho cả các ứng dụng khác đang chạy.
+      Đặt thành <code>start-only</code> sẽ không dừng các shared services khi ứng dụng dừng, nhưng có một lưu ý là nếu bạn tắt tất cả ứng dụng, các services vẫn sẽ tiếp tục chạy.
+      Bạn có thể dừng các services thủ công bằng cách chạy lệnh <code>docker compose stop</code> trên dòng lệnh trong thư mục chứa file <code>compose.yaml</code>.</p>
+    </section>
+
+    <nav class="pagination">
+      <span class="prev"><a href="deployment/installing.html">Cài đặt Spring Boot Applications</a></span>
+      <span class="next"><a href="../build-tool-plugin/index.html">Build Tool Plugins</a></span>
+    </nav>
+
+    <nav id="page-nav" class="page-nav" aria-label="Điều hướng trang"></nav>
+  </main>
+</div>
+
+<footer id="site-footer" class="site-footer"></footer>
+
+</body>
+</html>

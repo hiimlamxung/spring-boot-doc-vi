@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Jersey - Spring Boot 3.5.14 (Tiếng Việt)</title>
+<meta name="description" content="Bản dịch tiếng Việt của tài liệu Spring Boot 3.5.14 - How-to: Jersey">
+<link rel="stylesheet" href="../styles.css">
+<script src="../nav.js" defer></script>
+<script src="../app.js" defer></script>
+</head>
+<body data-page="how-to-guides/jersey.html">
+
+<header id="site-header" class="site-header"></header>
+
+<div class="layout">
+  <aside id="sidebar" class="sidebar" aria-label="Mục lục"></aside>
+
+  <main class="main">
+    <h1>Jersey</h1>
+
+    <section class="sect1">
+      <h2 id="howto.jersey.spring-security">Bảo mật Jersey Endpoints với Spring Security</h2>
+      <p>Spring Security có thể được sử dụng để bảo mật một ứng dụng web dựa trên Jersey theo cách tương tự như khi bảo mật một ứng dụng web dựa trên Spring MVC. Tuy nhiên, nếu bạn muốn sử dụng tính năng bảo mật ở cấp phương thức (method-level security) của Spring Security với Jersey, bạn phải cấu hình Jersey để dùng <code>setStatus(int)</code> thay vì <code>sendError(int)</code>. Điều này ngăn Jersey commit response trước khi Spring Security có cơ hội báo cáo lỗi xác thực (authentication) hoặc lỗi phân quyền (authorization) đến client.</p>
+      <p>Thuộc tính <code>jersey.config.server.response.setStatusOverSendError</code> phải được đặt thành <code>true</code> trên bean <a href="https://javadoc.io/doc/org.glassfish.jersey.core/jersey-server/3.1.11/org/glassfish/jersey/server/ResourceConfig.html"><code>ResourceConfig</code></a> của ứng dụng, như được minh họa trong ví dụ sau:</p>
+      <pre><code class="language-java">import java.util.Collections;
+
+import org.glassfish.jersey.server.ResourceConfig;
+
+import org.springframework.stereotype.Component;
+
+@Component
+public class JerseySetStatusOverSendErrorConfig extends ResourceConfig {
+
+	public JerseySetStatusOverSendErrorConfig() {
+		register(Endpoint.class);
+		setProperties(Collections.singletonMap("jersey.config.server.response.setStatusOverSendError", true));
+	}
+
+}</code></pre>
+    </section>
+
+    <section class="sect1">
+      <h2 id="howto.jersey.alongside-another-web-framework">Sử dụng Jersey cùng với một Web Framework khác</h2>
+      <p>Để sử dụng Jersey song song với một web framework khác, ví dụ như Spring MVC, bạn cần cấu hình Jersey sao cho nó cho phép framework kia xử lý các request mà nó không thể xử lý. Đầu tiên, cấu hình Jersey để dùng filter thay vì servlet bằng cách đặt thuộc tính ứng dụng <code>spring.jersey.type</code> với giá trị là <code>filter</code>. Thứ hai, cấu hình <a href="https://javadoc.io/doc/org.glassfish.jersey.core/jersey-server/3.1.11/org/glassfish/jersey/server/ResourceConfig.html"><code>ResourceConfig</code></a> của bạn để chuyển tiếp (forward) các request mà sẽ dẫn đến lỗi 404, như được minh họa trong ví dụ sau.</p>
+      <pre><code class="language-java">import org.glassfish.jersey.server.ResourceConfig;
+import org.glassfish.jersey.servlet.ServletProperties;
+
+import org.springframework.stereotype.Component;
+
+@Component
+public class JerseyConfig extends ResourceConfig {
+
+	public JerseyConfig() {
+		register(Endpoint.class);
+		property(ServletProperties.FILTER_FORWARD_ON_404, true);
+	}
+
+}</code></pre>
+    </section>
+
+    <nav class="pagination">
+      <span class="prev"><a href="spring-mvc.html">Spring MVC</a></span>
+      <span class="next"><a href="http-clients.html">HTTP Clients</a></span>
+    </nav>
+
+    <nav id="page-nav" class="page-nav" aria-label="Điều hướng trang"></nav>
+  </main>
+</div>
+
+<footer id="site-footer" class="site-footer"></footer>
+
+</body>
+</html>

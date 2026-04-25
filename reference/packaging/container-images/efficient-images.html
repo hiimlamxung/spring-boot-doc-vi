@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Efficient Container Images - Spring Boot 3.5.14 (Tiếng Việt)</title>
+<meta name="description" content="Bản dịch tiếng Việt của tài liệu Spring Boot 3.5.14 - Efficient Container Images">
+<link rel="stylesheet" href="../../../styles.css">
+<script src="../../../nav.js" defer></script>
+<script src="../../../app.js" defer></script>
+</head>
+<body data-page="reference/packaging/container-images/efficient-images.html">
+
+<header id="site-header" class="site-header"></header>
+
+<div class="layout">
+  <aside id="sidebar" class="sidebar" aria-label="Mục lục"></aside>
+
+  <main class="main">
+    <h1>Efficient Container Images</h1>
+
+    <p>Việc đóng gói một Spring Boot uber jar thành Docker image là khá dễ dàng. Tuy nhiên, có nhiều nhược điểm khi sao chép và chạy uber jar nguyên xi trong Docker image. Luôn tồn tại một mức overhead nhất định khi chạy uber jar mà không giải nén nó, và trong môi trường container hóa thì điều này có thể trở nên đáng kể. Vấn đề khác là việc đặt code ứng dụng cùng toàn bộ dependencies của nó vào một layer duy nhất trong Docker image không phải là cách tối ưu. Vì bạn có thể biên dịch lại code thường xuyên hơn so với việc nâng cấp phiên bản Spring Boot đang dùng, nên thường tốt hơn là tách bạch các thành phần này ra. Nếu bạn đặt các file jar vào layer phía trước các class ứng dụng, Docker thường chỉ cần thay đổi layer dưới cùng và có thể lấy các layer khác từ cache.</p>
+
+    <h2 id="layering-docker-images">Layering Docker Images</h2>
+
+    <p>Để giúp việc tạo Docker image tối ưu trở nên dễ dàng hơn, Spring Boot hỗ trợ thêm một file layer index vào jar. File này cung cấp danh sách các layer cùng với các phần của jar được chứa trong từng layer. Danh sách các layer trong index được sắp xếp dựa trên thứ tự mà các layer sẽ được thêm vào Docker/OCI image. Mặc định, các layer sau được hỗ trợ:</p>
+
+    <ul>
+      <li><code>dependencies</code> (dành cho các dependencies đã release thông thường)</li>
+      <li><code>spring-boot-loader</code> (dành cho mọi thứ bên dưới <code>org/springframework/boot/loader</code>)</li>
+      <li><code>snapshot-dependencies</code> (dành cho các snapshot dependencies)</li>
+      <li><code>application</code> (dành cho các class và resources của ứng dụng)</li>
+    </ul>
+
+    <p>Dưới đây là ví dụ về một file <code>layers.idx</code>:</p>
+
+    <pre><code class="language-yaml">- "dependencies":
+  - BOOT-INF/lib/library1.jar
+  - BOOT-INF/lib/library2.jar
+- "spring-boot-loader":
+  - org/springframework/boot/loader/launch/JarLauncher.class
+  - ... &lt;other classes&gt;
+- "snapshot-dependencies":
+  - BOOT-INF/lib/library3-SNAPSHOT.jar
+- "application":
+  - META-INF/MANIFEST.MF
+  - BOOT-INF/classes/a/b/C.class</code></pre>
+
+    <p>Cách phân layer này được thiết kế nhằm tách code dựa trên mức độ khả năng thay đổi giữa các lần build ứng dụng. Code thư viện ít có khả năng thay đổi giữa các lần build, nên nó được đặt vào các layer riêng để cho phép tooling tái sử dụng các layer từ cache. Code ứng dụng có nhiều khả năng thay đổi giữa các lần build hơn nên được tách riêng vào một layer độc lập.</p>
+
+    <p>Spring Boot cũng hỗ trợ phân layer cho file war thông qua <code>layers.idx</code>.</p>
+
+    <p>Đối với Maven, xem <a href="https://docs.spring.io/spring-boot/3.5/maven-plugin/packaging.html#packaging.layers">phần packaging layered jar hoặc war</a> để biết thêm chi tiết về cách thêm layer index vào archive. Đối với Gradle, xem <a href="https://docs.spring.io/spring-boot/3.5/gradle-plugin/packaging.html#packaging-executable.configuring.layered-archives">phần packaging layered jar hoặc war</a> trong tài liệu của Gradle plugin.</p>
+
+    <nav id="page-nav" class="page-nav" aria-label="Điều hướng trang"></nav>
+  </main>
+</div>
+
+<footer id="site-footer" class="site-footer"></footer>
+
+</body>
+</html>

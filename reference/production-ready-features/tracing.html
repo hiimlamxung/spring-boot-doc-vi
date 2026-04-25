@@ -1,0 +1,349 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Tracing - Spring Boot 3.5.14 (Tiếng Việt)</title>
+<meta name="description" content="Bản dịch tiếng Việt của tài liệu Spring Boot 3.5.14 - Tracing">
+<link rel="stylesheet" href="../../styles.css">
+<script src="../../nav.js" defer></script>
+<script src="../../app.js" defer></script>
+</head>
+<body data-page="reference/production-ready-features/tracing.html">
+
+<header id="site-header" class="site-header"></header>
+
+<div class="layout">
+  <aside id="sidebar" class="sidebar" aria-label="Mục lục"></aside>
+
+  <main class="main">
+    <h1>Tracing</h1>
+
+    <p>Spring Boot Actuator cung cấp quản lý phụ thuộc (dependency management) và auto-configuration cho <a href="https://docs.micrometer.io/tracing/reference/1.5" target="_blank" rel="noopener">Micrometer Tracing</a>, một facade cho các thư viện tracer phổ biến.</p>
+
+    <div class="admonition tip">
+      <p>Để tìm hiểu thêm về các khả năng của Micrometer Tracing, hãy xem <a href="https://docs.micrometer.io/tracing/reference/1.5" target="_blank" rel="noopener">tài liệu tham khảo</a> của nó.</p>
+    </div>
+
+    <h2 id="supported-tracers">Các Tracer được hỗ trợ</h2>
+    <p>Spring Boot cung cấp auto-configuration cho các tracer sau:</p>
+    <ul>
+      <li><strong>OpenTelemetry</strong> với <a href="https://zipkin.io/" target="_blank" rel="noopener">Zipkin</a>, <a href="https://docs.wavefront.com/" target="_blank" rel="noopener">Wavefront</a>, hoặc <a href="https://opentelemetry.io/docs/reference/specification/protocol/" target="_blank" rel="noopener">OTLP</a></li>
+      <li><strong>OpenZipkin Brave</strong> với <a href="https://zipkin.io/" target="_blank" rel="noopener">Zipkin</a> hoặc <a href="https://docs.wavefront.com/" target="_blank" rel="noopener">Wavefront</a></li>
+    </ul>
+
+    <h2 id="getting-started">Bắt đầu</h2>
+    <p>Chúng ta cần một ví dụ ứng dụng để có thể bắt đầu với tracing. Để phục vụ mục đích này, ứng dụng web "Hello World!" đơn giản trong phần <a href="https://docs.spring.io/spring-boot/3.5/tutorial/first-application/index.html" target="_blank" rel="noopener">Phát triển ứng dụng Spring Boot đầu tiên</a> sẽ là đủ. Chúng ta sẽ sử dụng tracer OpenTelemetry với Zipkin làm trace backend.</p>
+
+    <p>Tóm tắt, code ví dụ của chúng ta trông như thế này:</p>
+
+    <h3>Mã nguồn ứng dụng chính</h3>
+
+    <p><strong>Java:</strong></p>
+    <pre><code>import org.apache.commons.logging.Log;
+import org.apache.commons.logging.LogFactory;
+
+import org.springframework.boot.SpringApplication;
+import org.springframework.boot.autoconfigure.SpringBootApplication;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RestController;
+
+@RestController
+@SpringBootApplication
+public class MyApplication {
+
+	private static final Log logger = LogFactory.getLog(MyApplication.class);
+
+	@RequestMapping("/")
+	String home() {
+		logger.info("home() has been called");
+		return "Hello World!";
+	}
+
+	public static void main(String[] args) {
+		SpringApplication.run(MyApplication.class, args);
+	}
+
+}</code></pre>
+
+    <p><strong>Kotlin:</strong></p>
+    <pre><code>import org.apache.commons.logging.Log
+import org.apache.commons.logging.LogFactory
+import org.springframework.boot.autoconfigure.SpringBootApplication
+import org.springframework.boot.runApplication
+import org.springframework.web.bind.annotation.RequestMapping
+import org.springframework.web.bind.annotation.RestController
+
+@RestController
+@SpringBootApplication
+class MyApplication {
+
+	private val logger: Log = LogFactory.getLog(MyApplication::class.java)
+
+	@RequestMapping("/")
+	fun home(): String {
+		logger.info("home() has been called")
+		return "Hello, World!"
+	}
+
+}
+
+fun main(args: Array&lt;String&gt;) {
+	runApplication&lt;MyApplication&gt;(*args)
+}</code></pre>
+
+    <h3>Các phụ thuộc bắt buộc</h3>
+    <p>Thêm các phụ thuộc sau vào ứng dụng:</p>
+    <ul>
+      <li><code>org.springframework.boot:spring-boot-starter-actuator</code> - thêm Actuator để kích hoạt các tính năng production-ready.</li>
+      <li><code>io.micrometer:micrometer-tracing-bridge-otel</code> - cầu nối từ Micrometer Observation API sang OpenTelemetry.</li>
+      <li><code>io.opentelemetry:opentelemetry-exporter-zipkin</code> - báo cáo các trace tới Zipkin.</li>
+    </ul>
+
+    <h3>Cấu hình</h3>
+    <p>Thêm thuộc tính cấu hình sau:</p>
+
+    <p><strong>Properties:</strong></p>
+    <pre><code>management.tracing.sampling.probability=1</code></pre>
+
+    <p><strong>YAML:</strong></p>
+    <pre><code>management:
+  tracing:
+    sampling:
+      probability: 1.0</code></pre>
+
+    <div class="admonition note">
+      <p>Theo mặc định, Spring Boot chỉ lấy mẫu (sampling) 10% các request để tránh làm quá tải trace backend. Thuộc tính này chuyển sang 100% để mọi request đều được gửi tới trace backend.</p>
+    </div>
+
+    <h3>Chạy ví dụ</h3>
+    <ol>
+      <li>Khởi động Zipkin cục bộ theo <a href="https://zipkin.io/pages/quickstart" target="_blank" rel="noopener">hướng dẫn Zipkin Quickstart</a>.</li>
+      <li>Khởi động ứng dụng của bạn.</li>
+      <li>Mở trình duyệt tới <code>http://localhost:8080</code>, bạn sẽ thấy thông báo: <code>Hello World!</code></li>
+      <li>Mở giao diện Zipkin tại <code>http://localhost:9411</code> và nhấn nút "Run Query" để liệt kê tất cả các trace đã được thu thập.</li>
+      <li>Nhấn nút "Show" để xem chi tiết của một trace.</li>
+    </ol>
+
+    <h2 id="logging-correlation-ids">Correlation ID trong logs</h2>
+    <p>Correlation ID cung cấp một cách hữu ích để liên kết các dòng trong file log của bạn với các span/trace. Nếu bạn đang sử dụng Micrometer Tracing, Spring Boot sẽ mặc định bao gồm correlation ID trong logs.</p>
+
+    <h3>Định dạng mặc định</h3>
+    <p>Correlation ID mặc định được xây dựng từ các giá trị <code>traceId</code> và <code>spanId</code> <a href="https://logback.qos.ch/manual/mdc.html" target="_blank" rel="noopener">MDC</a>.</p>
+
+    <p><strong>Ví dụ:</strong> Nếu Micrometer Tracing đã thêm:</p>
+    <ul>
+      <li>MDC <code>traceId</code>: <code>803B448A0489F84084905D3093480352</code></li>
+      <li>MDC <code>spanId</code>: <code>3425F23BB2432450</code></li>
+    </ul>
+    <p>Thì output log sẽ chứa: <code>[803B448A0489F84084905D3093480352-3425F23BB2432450]</code></p>
+
+    <h3>Định dạng tùy chỉnh</h3>
+    <p>Nếu bạn muốn sử dụng định dạng khác cho correlation ID của mình, bạn có thể dùng thuộc tính <code>logging.pattern.correlation</code> để định nghĩa một định dạng tùy chỉnh.</p>
+
+    <p><strong>Ví dụ - định dạng kiểu Spring Cloud Sleuth:</strong></p>
+
+    <p><strong>Properties:</strong></p>
+    <pre><code>logging.pattern.correlation=[${spring.application.name:},%X{traceId:-},%X{spanId:-}]
+logging.include-application-name=false</code></pre>
+
+    <p><strong>YAML:</strong></p>
+    <pre><code>logging:
+  pattern:
+    correlation: "[${spring.application.name:},%X{traceId:-},%X{spanId:-}] "
+  include-application-name: false</code></pre>
+
+    <div class="admonition note">
+      <p>Trong ví dụ trên, <code>logging.include-application-name</code> được đặt là <code>false</code> để tránh việc tên ứng dụng bị hiển thị hai lần trong log (vì correlation pattern cũng đã chứa nó). Đồng thời, lưu ý rằng correlation pattern chứa một dấu cách ở cuối để phân tách correlation ID khỏi tên logger phía sau.</p>
+    </div>
+
+    <h3>Context Propagation</h3>
+    <p>Correlation ID phụ thuộc vào context propagation. Xem <a href="https://docs.spring.io/spring-boot/3.5/reference/actuator/observability.html#actuator.observability.context-propagation" target="_blank" rel="noopener">tài liệu observability context propagation</a> để biết thêm chi tiết.</p>
+
+    <h2 id="propagating-traces">Lan truyền (Propagating) traces</h2>
+    <p>Để tự động lan truyền trace qua mạng, hãy sử dụng các builder đã được auto-configured:</p>
+    <ul>
+      <li><a href="https://docs.spring.io/spring-boot/3.5/reference/io/rest-client.html#io.rest-client.resttemplate" target="_blank" rel="noopener"><code>RestTemplateBuilder</code></a></li>
+      <li><a href="https://docs.spring.io/spring-boot/3.5/reference/io/rest-client.html#io.rest-client.restclient" target="_blank" rel="noopener"><code>RestClient.Builder</code></a></li>
+      <li><a href="https://docs.spring.io/spring-boot/3.5/reference/io/rest-client.html#io.rest-client.webclient" target="_blank" rel="noopener"><code>WebClient.Builder</code></a></li>
+    </ul>
+
+    <div class="admonition warn">
+      <p>Nếu bạn tạo <code>RestTemplate</code>, <code>RestClient</code>, hoặc <code>WebClient</code> mà không sử dụng các builder đã được auto-configured, việc tự động lan truyền trace sẽ không hoạt động!</p>
+    </div>
+
+    <h2 id="tracer-implementations">Các Tracer Implementation</h2>
+    <p>Vì Micrometer Tracer hỗ trợ nhiều tracer implementation khác nhau, có nhiều tổ hợp phụ thuộc khả dĩ với Spring Boot.</p>
+
+    <p>Tất cả các tracer implementation đều cần phụ thuộc <code>org.springframework.boot:spring-boot-starter-actuator</code>.</p>
+
+    <h3>OpenTelemetry với Zipkin</h3>
+    <p>Tracing với OpenTelemetry và báo cáo tới Zipkin yêu cầu các phụ thuộc sau:</p>
+    <ul>
+      <li><code>io.micrometer:micrometer-tracing-bridge-otel</code> - cầu nối từ Micrometer Observation API sang OpenTelemetry.</li>
+      <li><code>io.opentelemetry:opentelemetry-exporter-zipkin</code> - báo cáo các trace tới Zipkin.</li>
+    </ul>
+    <p>Sử dụng thuộc tính cấu hình <code>management.zipkin.tracing.*</code> để cấu hình việc báo cáo tới Zipkin.</p>
+
+    <h3>OpenTelemetry với Wavefront</h3>
+    <p>Tracing với OpenTelemetry và báo cáo tới Wavefront yêu cầu các phụ thuộc sau:</p>
+    <ul>
+      <li><code>io.micrometer:micrometer-tracing-bridge-otel</code> - cầu nối từ Micrometer Observation API sang OpenTelemetry.</li>
+      <li><code>io.micrometer:micrometer-tracing-reporter-wavefront</code> - báo cáo các trace tới Wavefront.</li>
+    </ul>
+    <p>Sử dụng thuộc tính cấu hình <code>management.wavefront.*</code> để cấu hình việc báo cáo tới Wavefront.</p>
+
+    <h3>OpenTelemetry với OTLP</h3>
+    <p>Tracing với OpenTelemetry và báo cáo qua OTLP yêu cầu các phụ thuộc sau:</p>
+    <ul>
+      <li><code>io.micrometer:micrometer-tracing-bridge-otel</code> - cầu nối từ Micrometer Observation API sang OpenTelemetry.</li>
+      <li><code>io.opentelemetry:opentelemetry-exporter-otlp</code> - báo cáo các trace tới một collector có thể chấp nhận OTLP.</li>
+    </ul>
+    <p>Sử dụng thuộc tính cấu hình <code>management.otlp.tracing.*</code> để cấu hình việc báo cáo bằng OTLP.</p>
+
+    <h4>Tùy chỉnh OTLP nâng cao</h4>
+    <p>Để có các tùy chỉnh nâng cao đối với OTLP span exporters, hãy đăng ký các bean kiểu:</p>
+    <ul>
+      <li><a href="https://docs.spring.io/spring-boot/3.5.14/api/java/org/springframework/boot/actuate/autoconfigure/tracing/otlp/OtlpHttpSpanExporterBuilderCustomizer.html" target="_blank" rel="noopener"><code>OtlpHttpSpanExporterBuilderCustomizer</code></a></li>
+      <li><a href="https://docs.spring.io/spring-boot/3.5.14/api/java/org/springframework/boot/actuate/autoconfigure/tracing/otlp/OtlpGrpcSpanExporterBuilderCustomizer.html" target="_blank" rel="noopener"><code>OtlpGrpcSpanExporterBuilderCustomizer</code></a></li>
+    </ul>
+    <p>Các customizer này sẽ được gọi trước khi tạo <code>OtlpHttpSpanExporter</code> hoặc <code>OtlpGrpcSpanExporter</code>, và sẽ được ưu tiên cao hơn so với auto-configuration.</p>
+
+    <h3>OpenZipkin Brave với Zipkin</h3>
+    <p>Tracing với OpenZipkin Brave và báo cáo tới Zipkin yêu cầu các phụ thuộc sau:</p>
+    <ul>
+      <li><code>io.micrometer:micrometer-tracing-bridge-brave</code> - cầu nối từ Micrometer Observation API sang Brave.</li>
+      <li><code>io.zipkin.reporter2:zipkin-reporter-brave</code> - báo cáo các trace tới Zipkin.</li>
+    </ul>
+    <p>Sử dụng thuộc tính cấu hình <code>management.zipkin.tracing.*</code> để cấu hình việc báo cáo tới Zipkin.</p>
+
+    <h3>OpenZipkin Brave với Wavefront</h3>
+    <p>Tracing với OpenZipkin Brave và báo cáo tới Wavefront yêu cầu các phụ thuộc sau:</p>
+    <ul>
+      <li><code>io.micrometer:micrometer-tracing-bridge-brave</code> - cầu nối từ Micrometer Observation API sang Brave.</li>
+      <li><code>io.micrometer:micrometer-tracing-reporter-wavefront</code> - báo cáo các trace tới Wavefront.</li>
+    </ul>
+    <p>Sử dụng thuộc tính cấu hình <code>management.wavefront.*</code> để cấu hình việc báo cáo tới Wavefront.</p>
+
+    <h2 id="micrometer-observation-integration">Tích hợp với Micrometer Observation</h2>
+    <p>Một <a href="https://javadoc.io/doc/io.micrometer/micrometer-tracing/1.5.11/io/micrometer/tracing/handler/TracingAwareMeterObservationHandler.html" target="_blank" rel="noopener"><code>TracingAwareMeterObservationHandler</code></a> sẽ được tự động đăng ký trên <a href="https://javadoc.io/doc/io.micrometer/micrometer-observation/1.15.11/io/micrometer/observation/ObservationRegistry.html" target="_blank" rel="noopener"><code>ObservationRegistry</code></a>, handler này sẽ tạo span cho mọi observation đã hoàn thành.</p>
+
+    <h2 id="creating-custom-spans">Tạo Span tùy chỉnh</h2>
+    <p>Bạn có thể tự tạo span của riêng mình bằng cách bắt đầu một observation. Để làm điều này, hãy inject <a href="https://javadoc.io/doc/io.micrometer/micrometer-observation/1.15.11/io/micrometer/observation/ObservationRegistry.html" target="_blank" rel="noopener"><code>ObservationRegistry</code></a> vào component của bạn:</p>
+
+    <p><strong>Java:</strong></p>
+    <pre><code>import io.micrometer.observation.Observation;
+import io.micrometer.observation.ObservationRegistry;
+
+import org.springframework.stereotype.Component;
+
+@Component
+class CustomObservation {
+
+	private final ObservationRegistry observationRegistry;
+
+	CustomObservation(ObservationRegistry observationRegistry) {
+		this.observationRegistry = observationRegistry;
+	}
+
+	void someOperation() {
+		Observation observation = Observation.createNotStarted("some-operation", this.observationRegistry);
+		observation.lowCardinalityKeyValue("some-tag", "some-value");
+		observation.observe(() -&gt; {
+			// Business logic ...
+		});
+	}
+
+}</code></pre>
+
+    <p><strong>Kotlin:</strong></p>
+    <pre><code>import io.micrometer.observation.Observation
+import io.micrometer.observation.ObservationRegistry
+import org.springframework.stereotype.Component
+
+@Component
+class CustomObservation(private val observationRegistry: ObservationRegistry) {
+
+	fun someOperation() {
+		Observation.createNotStarted("some-operation", observationRegistry)
+			.lowCardinalityKeyValue("some-tag", "some-value")
+			.observe {
+				// Business logic ...
+			}
+	}
+
+}</code></pre>
+
+    <p>Đoạn code trên sẽ tạo một observation tên là "some-operation" với tag "some-tag=some-value".</p>
+
+    <div class="admonition tip">
+      <p>Nếu bạn muốn tạo một span mà không tạo metric, bạn cần sử dụng <a href="https://docs.micrometer.io/tracing/reference/1.5/api" target="_blank" rel="noopener">API <code>Tracer</code> ở mức thấp hơn</a> từ Micrometer.</p>
+    </div>
+
+    <h2 id="baggage">Baggage</h2>
+    <p>Bạn có thể tạo baggage bằng API <a href="https://javadoc.io/doc/io.micrometer/micrometer-tracing/1.5.11/io/micrometer/tracing/Tracer.html" target="_blank" rel="noopener"><code>Tracer</code></a>:</p>
+
+    <p><strong>Java:</strong></p>
+    <pre><code>import io.micrometer.tracing.BaggageInScope;
+import io.micrometer.tracing.Tracer;
+
+import org.springframework.stereotype.Component;
+
+@Component
+class CreatingBaggage {
+
+	private final Tracer tracer;
+
+	CreatingBaggage(Tracer tracer) {
+		this.tracer = tracer;
+	}
+
+	void doSomething() {
+		try (BaggageInScope scope = this.tracer.createBaggageInScope("baggage1", "value1")) {
+			// Business logic
+		}
+	}
+
+}</code></pre>
+
+    <p><strong>Kotlin:</strong></p>
+    <pre><code>import io.micrometer.tracing.Tracer
+import org.springframework.stereotype.Component
+
+@Component
+class CreatingBaggage(private val tracer: Tracer) {
+
+	fun doSomething() {
+		tracer.createBaggageInScope("baggage1", "value1").use {
+			// Business logic
+		}
+	}
+
+}</code></pre>
+
+    <h3>Lan truyền (Propagation) Baggage</h3>
+    <p>Ví dụ trên tạo baggage tên là <code>baggage1</code> với giá trị <code>value1</code>. Baggage sẽ được tự động lan truyền qua mạng nếu bạn đang sử dụng W3C propagation.</p>
+
+    <p><strong>Với B3 propagation:</strong> Baggage không được lan truyền tự động. Để lan truyền baggage thủ công qua mạng, hãy sử dụng:</p>
+    <ul>
+      <li><code>management.tracing.baggage.remote-fields</code> - để lan truyền qua mạng (ví dụ: HTTP header <code>baggage1: value1</code>).</li>
+    </ul>
+
+    <p><strong>Với MDC propagation:</strong> Sử dụng:</p>
+    <ul>
+      <li><code>management.tracing.baggage.correlation.fields</code> - để lan truyền tới MDC (ví dụ: tạo một entry MDC tên là <code>baggage1</code>).</li>
+    </ul>
+
+    <h2 id="tests">Tests</h2>
+    <p>Các thành phần tracing có nhiệm vụ báo cáo dữ liệu sẽ không được auto-configured khi sử dụng <a href="https://docs.spring.io/spring-boot/3.5.14/api/java/org/springframework/boot/test/context/SpringBootTest.html" target="_blank" rel="noopener"><code>@SpringBootTest</code></a>.</p>
+
+    <p>Xem <a href="https://docs.spring.io/spring-boot/3.5/reference/testing/spring-boot-applications.html#testing.spring-boot-applications.tracing" target="_blank" rel="noopener">Sử dụng Tracing</a> trong tài liệu testing để biết thêm chi tiết.</p>
+
+    <nav id="page-nav" class="page-nav" aria-label="Điều hướng trang"></nav>
+  </main>
+</div>
+
+<footer id="site-footer" class="site-footer"></footer>
+
+</body>
+</html>

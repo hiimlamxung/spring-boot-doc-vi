@@ -1,0 +1,404 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Providing Manual Hints - Spring Boot 3.5.14 (Tiếng Việt)</title>
+<meta name="description" content="Bản dịch tiếng Việt của tài liệu Spring Boot 3.5.14 - Configuration Metadata: Manual Hints">
+<link rel="stylesheet" href="../../styles.css">
+<script src="../../nav.js" defer></script>
+<script src="../../app.js" defer></script>
+</head>
+<body data-page="specifications/configuration-metadata/manual-hints.html">
+<header id="site-header" class="site-header"></header>
+<div class="layout">
+  <aside id="sidebar" class="sidebar" aria-label="Mục lục"></aside>
+  <main class="main">
+    <h1>Providing Manual Hints</h1>
+
+    <p>Để cải thiện trải nghiệm người dùng và hỗ trợ người dùng trong việc cấu hình các property, bạn có thể cung cấp metadata bổ sung nhằm:</p>
+    <ul>
+      <li>Mô tả danh sách các giá trị tiềm năng cho một property.</li>
+      <li>Liên kết một provider để gắn ý nghĩa ngữ nghĩa (semantic meaning) cho một property, cho phép các công cụ khám phá các giá trị tiềm năng dựa trên ngữ cảnh dự án.</li>
+    </ul>
+
+    <h2 id="value-hints">Value Hints</h2>
+    <p>Thuộc tính <code>name</code> của mỗi hint tham chiếu đến tên property. Đối với các property kiểu <code>Map</code>, hãy sử dụng các hậu tố đặc biệt <code>.keys</code> và <code>.values</code> để cung cấp hints cho keys và values tương ứng.</p>
+
+    <p>Ví dụ, hãy xem xét property <code>my.contexts</code> sau đây ánh xạ các tên viết tắt thành kiểu <code>Integer</code>:</p>
+
+    <p><strong>Java:</strong></p>
+<pre><code>import java.util.Map;
+
+import org.springframework.boot.context.properties.ConfigurationProperties;
+
+@ConfigurationProperties("my")
+public class MyProperties {
+
+    private Map&lt;String, Integer&gt; contexts;
+
+    public Map&lt;String, Integer&gt; getContexts() {
+        return this.contexts;
+    }
+
+    public void setContexts(Map&lt;String, Integer&gt; contexts) {
+        this.contexts = contexts;
+    }
+
+}
+</code></pre>
+
+    <p><strong>Kotlin:</strong></p>
+<pre><code>import org.springframework.boot.context.properties.ConfigurationProperties
+
+@ConfigurationProperties("my")
+class MyProperties(val contexts: Map&lt;String, Int&gt;)
+</code></pre>
+
+    <p>Các giá trị magic value (theo tài liệu) là <code>sample1</code> và <code>sample2</code>. Để cung cấp auto-completion bổ sung cho các keys, bạn có thể thêm metadata thủ công sau đây:</p>
+
+<pre><code>{"hints": [
+    {
+        "name": "my.contexts.keys",
+        "values": [
+            {
+                "value": "sample1"
+            },
+            {
+                "value": "sample2"
+            }
+        ]
+    }
+]}
+</code></pre>
+
+    <div class="admonition tip">
+      <p><strong>Tip:</strong> Chúng tôi khuyến nghị sử dụng <code>Enum</code> cho các giá trị đó. Nếu IDE của bạn hỗ trợ, đây là hình thức auto-completion hiệu quả nhất.</p>
+    </div>
+
+    <h2 id="value-providers">Value Providers</h2>
+    <p>Providers là một phần mạnh mẽ của tính năng metadata để cung cấp ý nghĩa ngữ nghĩa cho một property. Trong phần này, chúng tôi xem xét các value providers hiện có sẵn để bạn sử dụng.</p>
+
+    <p>Mỗi lần chỉ có thể có một provider hoạt động đối với một property nhất định, nhưng bạn có thể chỉ định nhiều providers nếu mỗi provider có thể xử lý property đó theo cách riêng. Hãy đặt provider mạnh nhất ở đầu vì runtime sẽ thử các provider tiếp theo theo thứ tự cho đến khi tìm thấy provider có thể xử lý được. Trong một phiên bản nhất định của Spring Boot, nếu một provider không được hỗ trợ, nó cũng có thể bị coi là không thể xử lý property này.</p>
+
+    <p>Hãy đảm bảo IDE của bạn (hoặc bất kỳ công cụ nào khác) hỗ trợ các providers mà bạn muốn sử dụng. Đôi khi có thể bạn sẽ muốn thêm <code>any</code> như một fallback nếu provider mà bạn muốn sử dụng chưa được hỗ trợ.</p>
+
+    <p>Bảng sau liệt kê các value providers được hỗ trợ:</p>
+
+    <table>
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><code>any</code></td>
+          <td>Cho phép cung cấp bất kỳ giá trị bổ sung nào.</td>
+        </tr>
+        <tr>
+          <td><code>class-reference</code></td>
+          <td>Auto-completes các classes có sẵn trong dự án. Thường bị ràng buộc bởi một base class được chỉ định bởi tham số <code>target</code>.</td>
+        </tr>
+        <tr>
+          <td><code>handle-as</code></td>
+          <td>Xử lý property như thể nó được định nghĩa bởi kiểu được chỉ định trong tham số <code>target</code> bắt buộc.</td>
+        </tr>
+        <tr>
+          <td><code>logger-name</code></td>
+          <td>Auto-completes các logger names và logger groups hợp lệ. Các package name và class name có sẵn trong dự án hiện tại cũng có thể được auto-complete.</td>
+        </tr>
+        <tr>
+          <td><code>spring-bean-reference</code></td>
+          <td>Auto-completes các bean names có sẵn trong dự án hiện tại. Thường bị ràng buộc bởi một base class được chỉ định bởi tham số <code>target</code>.</td>
+        </tr>
+        <tr>
+          <td><code>spring-profile-name</code></td>
+          <td>Auto-completes các Spring profile names có sẵn trong dự án.</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <div class="admonition tip">
+      <p><strong>Tip:</strong> Mỗi lần chỉ có thể có một provider hoạt động đối với một property nhất định. Nếu bạn cung cấp nhiều providers cho cùng một property, bạn nên đặt provider mạnh nhất ở đầu.</p>
+    </div>
+
+    <h3 id="any">Any</h3>
+    <p>Provider đặc biệt <strong>any</strong> cho phép cung cấp bất kỳ giá trị bổ sung nào. Validation thông thường dựa trên kiểu của property nên được áp dụng nếu nó được hỗ trợ.</p>
+
+    <p>Provider này thường được sử dụng nếu bạn có một danh sách các giá trị và bất kỳ giá trị bổ sung nào vẫn nên được coi là hợp lệ.</p>
+
+    <p>Ví dụ sau đây cung cấp <code>on</code> và <code>off</code> như những giá trị auto-completion cho <code>system.state</code>:</p>
+
+<pre><code>{"hints": [
+    {
+        "name": "system.state",
+        "values": [
+            {
+                "value": "on"
+            },
+            {
+                "value": "off"
+            }
+        ],
+        "providers": [
+            {
+                "name": "any"
+            }
+        ]
+    }
+]}
+</code></pre>
+
+    <p>Lưu ý rằng, ở ví dụ trên, bất kỳ giá trị nào khác cũng được phép.</p>
+
+    <h3 id="class-reference">Class Reference</h3>
+    <p>Provider <strong>class-reference</strong> auto-completes các classes có sẵn trong dự án. Provider này hỗ trợ các parameters sau:</p>
+
+    <table>
+      <thead>
+        <tr>
+          <th>Parameter</th>
+          <th>Type</th>
+          <th>Default value</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><code>target</code></td>
+          <td><code>String</code> (<code>Class</code>)</td>
+          <td><em>none</em></td>
+          <td>Tên đầy đủ (fully qualified name) của class mà giá trị được chọn phải có thể assignable đến nó. Thường dùng để lọc các candidate classes không phù hợp. Lưu ý rằng thông tin này có thể được cung cấp bởi cận trên (upper bound) của kiểu.</td>
+        </tr>
+        <tr>
+          <td><code>concrete</code></td>
+          <td><code>boolean</code></td>
+          <td><code>true</code></td>
+          <td>Chỉ định liệu chỉ những concrete class mới được coi là candidate hợp lệ hay không.</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <p>Đoạn metadata sau đây tương ứng với property tiêu chuẩn <code>server.servlet.jsp.class-name</code> định nghĩa <code>JspServlet</code> class name cần sử dụng:</p>
+
+<pre><code>{"hints": [
+    {
+        "name": "server.servlet.jsp.class-name",
+        "providers": [
+            {
+                "name": "class-reference",
+                "parameters": {
+                    "target": "jakarta.servlet.http.HttpServlet"
+                }
+            }
+        ]
+    }
+]}
+</code></pre>
+
+    <h3 id="handle-as">Handle As</h3>
+    <p>Provider <strong>handle-as</strong> cho phép bạn thay thế kiểu của property bằng một kiểu cấp cao hơn (more high-level). Điều này thường xảy ra khi property có kiểu <code>String</code>, vì bạn không muốn class cấu hình của mình phụ thuộc vào các classes có thể không có trong classpath. Provider này hỗ trợ các parameters sau:</p>
+
+    <table>
+      <thead>
+        <tr>
+          <th>Parameter</th>
+          <th>Type</th>
+          <th>Default value</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><code>target</code></td>
+          <td><code>String</code> (<code>Class</code>)</td>
+          <td><em>none</em></td>
+          <td>Tên đầy đủ (fully qualified name) của kiểu cần xem xét cho property. Tham số này là <strong>bắt buộc</strong>.</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <p>Các kiểu sau có thể được sử dụng:</p>
+
+    <ul>
+      <li>Bất kỳ kiểu <code>java.lang.Enum</code> nào: Liệt kê các giá trị có thể có của property. (Chúng tôi khuyến nghị định nghĩa property bằng kiểu <code>Enum</code> vì IDE có thể tự động xử lý mà không cần dùng đến hint).</li>
+      <li><code>java.nio.charset.Charset</code>: Hỗ trợ auto-completion cho các giá trị charset/encoding (chẳng hạn như <code>UTF-8</code>).</li>
+      <li><code>java.util.Locale</code>: auto-completion cho các locales (chẳng hạn như <code>en_US</code>).</li>
+      <li><code>org.springframework.util.MimeType</code>: Hỗ trợ auto-completion cho các giá trị content type (chẳng hạn như <code>text/plain</code>).</li>
+      <li><code>org.springframework.core.io.Resource</code>: Hỗ trợ auto-completion cho Spring's Resource abstraction để tham chiếu đến một file trên filesystem hoặc trên classpath (chẳng hạn như <code>classpath:/sample.properties</code>).</li>
+    </ul>
+
+    <div class="admonition tip">
+      <p><strong>Tip:</strong> Nếu có thể cung cấp nhiều giá trị, hãy sử dụng kiểu <code>Collection</code> hoặc <em>Array</em> để công cụ phát hiện được điều này.</p>
+    </div>
+
+    <p>Đoạn metadata sau đây tương ứng với property tiêu chuẩn <code>spring.liquibase.change-log</code> định nghĩa đường dẫn đến change log để sử dụng. Nó thực ra được sử dụng nội bộ như một <code>org.springframework.core.io.Resource</code> nhưng không thể bị expose như vậy vì chúng ta cần giữ nguyên giá trị gốc để truyền nó vào Liquibase API.</p>
+
+<pre><code>{"hints": [
+    {
+        "name": "spring.liquibase.change-log",
+        "providers": [
+            {
+                "name": "handle-as",
+                "parameters": {
+                    "target": "org.springframework.core.io.Resource"
+                }
+            }
+        ]
+    }
+]}
+</code></pre>
+
+    <h3 id="logger-name">Logger Name</h3>
+    <p>Provider <strong>logger-name</strong> auto-completes các logger names và logger groups hợp lệ. Các package name và class name có sẵn trong dự án hiện tại có thể được auto-complete. Nếu các groups được kích hoạt (mặc định) và nếu một logger group tùy chỉnh được xác định, auto-completion cho group đó nên được cung cấp. Các thư viện cụ thể có thể mở rộng danh sách này.</p>
+
+    <p>Provider này hỗ trợ các parameters sau:</p>
+
+    <table>
+      <thead>
+        <tr>
+          <th>Parameter</th>
+          <th>Type</th>
+          <th>Default value</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><code>group</code></td>
+          <td><code>boolean</code></td>
+          <td><code>true</code></td>
+          <td>Chỉ định liệu các groups đã biết có nên được xem xét hay không.</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <p>Vì các logger names có thể là bất kỳ giá trị tùy ý nào, provider này nên cho phép bất kỳ giá trị nào nhưng có thể làm nổi bật các package và class names hợp lệ chưa được dự án sử dụng.</p>
+
+    <p>Đoạn metadata sau đây tương ứng với property tiêu chuẩn <code>logging.level</code>. Keys là <em>logger names</em>, và values tương ứng với <code>LogLevel</code> tiêu chuẩn cũng như một số flags tùy chỉnh được hỗ trợ. Vì Spring Boot định nghĩa một vài logger groups out-of-the-box, các groups đó đã được thêm vào dưới dạng các giá trị riêng biệt.</p>
+
+<pre><code>{"hints": [
+    {
+        "name": "logging.level.keys",
+        "values": [
+            {
+                "value": "root",
+                "description": "Root logger used to assign the default logging level."
+            },
+            {
+                "value": "sql",
+                "description": "SQL logging group including Hibernate SQL logger."
+            },
+            {
+                "value": "web",
+                "description": "Web logging group including codecs."
+            }
+        ],
+        "providers": [
+            {
+                "name": "logger-name"
+            }
+        ]
+    },
+    {
+        "name": "logging.level.values",
+        "values": [
+            {
+                "value": "trace"
+            },
+            {
+                "value": "debug"
+            },
+            {
+                "value": "info"
+            },
+            {
+                "value": "warn"
+            },
+            {
+                "value": "error"
+            },
+            {
+                "value": "fatal"
+            },
+            {
+                "value": "off"
+            }
+        ],
+        "providers": [
+            {
+                "name": "any"
+            }
+        ]
+    }
+]}
+</code></pre>
+
+    <h3 id="spring-bean-reference">Spring Bean Reference</h3>
+    <p>Provider <strong>spring-bean-reference</strong> auto-completes các beans được định nghĩa trong cấu hình của dự án hiện tại. Provider này hỗ trợ các parameters sau:</p>
+
+    <table>
+      <thead>
+        <tr>
+          <th>Parameter</th>
+          <th>Type</th>
+          <th>Default value</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><code>target</code></td>
+          <td><code>String</code> (<code>Class</code>)</td>
+          <td><em>none</em></td>
+          <td>Tên đầy đủ (fully qualified name) của bean class mà candidate phải có thể assignable đến nó. Thường dùng để lọc các candidate beans không phù hợp.</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <p>Đoạn metadata sau đây tương ứng với property tiêu chuẩn <code>spring.jmx.server</code> định nghĩa tên của <code>MBeanServer</code> bean cần sử dụng:</p>
+
+<pre><code>{"hints": [
+    {
+        "name": "spring.jmx.server",
+        "providers": [
+            {
+                "name": "spring-bean-reference",
+                "parameters": {
+                    "target": "javax.management.MBeanServer"
+                }
+            }
+        ]
+    }
+]}
+</code></pre>
+
+    <div class="admonition note">
+      <p><strong>Note:</strong> Binder không nhận biết được metadata này. Nếu bạn cung cấp hint đó, bạn vẫn cần phải transform tên bean thành một Bean reference thực tế bằng cách sử dụng <code>ApplicationContext</code>.</p>
+    </div>
+
+    <h3 id="spring-profile-name">Spring Profile Name</h3>
+    <p>Provider <strong>spring-profile-name</strong> auto-completes các Spring profiles được định nghĩa trong cấu hình của dự án hiện tại.</p>
+
+    <p>Đoạn metadata sau đây tương ứng với property tiêu chuẩn <code>spring.profiles.active</code> định nghĩa tên của Spring profile cần được kích hoạt:</p>
+
+<pre><code>{"hints": [
+    {
+        "name": "spring.profiles.active",
+        "providers": [
+            {
+                "name": "spring-profile-name"
+            }
+        ]
+    }
+]}
+</code></pre>
+
+    <nav id="page-nav" class="page-nav" aria-label="Điều hướng trang"></nav>
+  </main>
+</div>
+<footer id="site-footer" class="site-footer"></footer>
+</body>
+</html>

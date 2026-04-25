@@ -1,0 +1,656 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Quartz (quartz) - Actuator REST APIs - Spring Boot 3.5.14 (Tiếng Việt)</title>
+<meta name="description" content="Bản dịch tiếng Việt của tài liệu Spring Boot 3.5.14 - Actuator endpoint: Quartz">
+<link rel="stylesheet" href="../styles.css">
+<script src="../nav.js" defer></script>
+<script src="../app.js" defer></script>
+</head>
+<body data-page="rest-api/quartz.html">
+
+<header id="site-header" class="site-header"></header>
+
+<div class="layout">
+  <aside id="sidebar" class="sidebar" aria-label="Mục lục"></aside>
+
+  <main class="main">
+    <h1>Quartz (quartz)</h1>
+
+    <p>Endpoint <code>quartz</code> cung cấp thông tin về các job và trigger được quản lý bởi Quartz Scheduler.</p>
+
+    <h2 id="retrieving-groups">1. Lấy danh sách các group đã đăng ký</h2>
+
+    <p>Để lấy danh sách các group của job và trigger, gửi một request <code>GET</code> tới <code>/actuator/quartz</code>, như ví dụ curl bên dưới:</p>
+
+    <pre><code>$ curl 'http://localhost:8080/actuator/quartz' -i -X GET</code></pre>
+
+    <p>Response thu được tương tự như sau:</p>
+
+    <pre><code>HTTP/1.1 200 OK
+Content-Type: application/vnd.spring-boot.actuator.v3+json
+Content-Length: 120
+
+{
+  "jobs" : {
+    "groups" : [ "samples", "tests" ]
+  },
+  "triggers" : {
+    "groups" : [ "samples", "DEFAULT" ]
+  }
+}</code></pre>
+
+    <h3 id="retrieving-groups-response-structure">1.1. Cấu trúc response</h3>
+
+    <p>Response chứa thông tin chi tiết về các group của job và trigger. Bảng sau mô tả cấu trúc của response:</p>
+
+    <table>
+      <thead>
+        <tr><th>Path</th><th>Type</th><th>Mô tả</th></tr>
+      </thead>
+      <tbody>
+        <tr><td><code>jobs.groups</code></td><td><code>Array</code></td><td>Mảng các tên group của job.</td></tr>
+        <tr><td><code>triggers.groups</code></td><td><code>Array</code></td><td>Mảng các tên group của trigger.</td></tr>
+      </tbody>
+    </table>
+
+    <h2 id="retrieving-job-names">2. Lấy danh sách tên các job đã đăng ký</h2>
+
+    <p>Để lấy danh sách tên của các job, gửi một request <code>GET</code> tới <code>/actuator/quartz/jobs</code>, như ví dụ curl bên dưới:</p>
+
+    <pre><code>$ curl 'http://localhost:8080/actuator/quartz/jobs' -i -X GET</code></pre>
+
+    <p>Response thu được tương tự như sau:</p>
+
+    <pre><code>HTTP/1.1 200 OK
+Content-Type: application/vnd.spring-boot.actuator.v3+json
+Content-Length: 137
+
+{
+  "groups" : {
+    "samples" : {
+      "jobs" : [ "jobOne", "jobTwo" ]
+    },
+    "tests" : {
+      "jobs" : [ "jobThree" ]
+    }
+  }
+}</code></pre>
+
+    <h3 id="retrieving-job-names-response-structure">2.1. Cấu trúc response</h3>
+
+    <p>Response chứa thông tin chi tiết về tên các job được nhóm theo group. Bảng sau mô tả cấu trúc của response:</p>
+
+    <table>
+      <thead>
+        <tr><th>Path</th><th>Type</th><th>Mô tả</th></tr>
+      </thead>
+      <tbody>
+        <tr><td><code>groups</code></td><td><code>Object</code></td><td>Các group của job được khoá theo tên.</td></tr>
+        <tr><td><code>groups.*.jobs</code></td><td><code>Array</code></td><td>Mảng các tên job.</td></tr>
+      </tbody>
+    </table>
+
+    <h2 id="retrieving-trigger-names">3. Lấy danh sách tên các trigger đã đăng ký</h2>
+
+    <p>Để lấy danh sách tên của các trigger, gửi một request <code>GET</code> tới <code>/actuator/quartz/triggers</code>, như ví dụ curl bên dưới:</p>
+
+    <pre><code>$ curl 'http://localhost:8080/actuator/quartz/triggers' -i -X GET</code></pre>
+
+    <p>Response thu được tương tự như sau:</p>
+
+    <pre><code>HTTP/1.1 200 OK
+Content-Type: application/vnd.spring-boot.actuator.v3+json
+Content-Length: 229
+
+{
+  "groups" : {
+    "samples" : {
+      "paused" : false,
+      "triggers" : [ "3am-weekdays", "every-day", "once-a-week" ]
+    },
+    "DEFAULT" : {
+      "paused" : false,
+      "triggers" : [ "every-hour-tue-thu" ]
+    }
+  }
+}</code></pre>
+
+    <h3 id="retrieving-trigger-names-response-structure">3.1. Cấu trúc response</h3>
+
+    <p>Response chứa thông tin chi tiết về tên các trigger được nhóm theo group. Bảng sau mô tả cấu trúc của response:</p>
+
+    <table>
+      <thead>
+        <tr><th>Path</th><th>Type</th><th>Mô tả</th></tr>
+      </thead>
+      <tbody>
+        <tr><td><code>groups</code></td><td><code>Object</code></td><td>Các group của trigger được khoá theo tên.</td></tr>
+        <tr><td><code>groups.*.paused</code></td><td><code>Boolean</code></td><td>Group trigger này có đang bị tạm dừng (paused) hay không.</td></tr>
+        <tr><td><code>groups.*.triggers</code></td><td><code>Array</code></td><td>Mảng các tên trigger.</td></tr>
+      </tbody>
+    </table>
+
+    <h2 id="retrieving-job-group">4. Lấy thông tin tổng quan của một job group</h2>
+
+    <p>Để lấy thông tin tổng quan của một job group, gửi một request <code>GET</code> tới <code>/actuator/quartz/jobs/{groupName}</code>, như ví dụ curl bên dưới:</p>
+
+    <pre><code>$ curl 'http://localhost:8080/actuator/quartz/jobs/samples' -i -X GET</code></pre>
+
+    <p>Response trên ví dụ trước thu được như sau:</p>
+
+    <pre><code>HTTP/1.1 200 OK
+Content-Type: application/vnd.spring-boot.actuator.v3+json
+Content-Length: 201
+
+{
+  "group" : "samples",
+  "jobs" : {
+    "jobOne" : {
+      "className" : "org.springframework.scheduling.quartz.DelegatingJob"
+    },
+    "jobTwo" : {
+      "className" : "org.quartz.Job"
+    }
+  }
+}</code></pre>
+
+    <h3 id="retrieving-job-group-response-structure">4.1. Cấu trúc response</h3>
+
+    <p>Response chứa thông tin tổng quan về các job thuộc một group cụ thể. Bảng sau mô tả cấu trúc của response:</p>
+
+    <table>
+      <thead>
+        <tr><th>Path</th><th>Type</th><th>Mô tả</th></tr>
+      </thead>
+      <tbody>
+        <tr><td><code>group</code></td><td><code>String</code></td><td>Tên của group.</td></tr>
+        <tr><td><code>jobs</code></td><td><code>Object</code></td><td>Chi tiết các job được khoá theo tên.</td></tr>
+        <tr><td><code>jobs.*.className</code></td><td><code>String</code></td><td>Tên đầy đủ (fully qualified) của lớp triển khai job.</td></tr>
+      </tbody>
+    </table>
+
+    <h2 id="retrieving-trigger-group">5. Lấy thông tin tổng quan của một trigger group</h2>
+
+    <p>Để lấy thông tin tổng quan của một trigger group, gửi một request <code>GET</code> tới <code>/actuator/quartz/triggers/{groupName}</code>, như ví dụ curl bên dưới:</p>
+
+    <pre><code>$ curl 'http://localhost:8080/actuator/quartz/triggers/tests' -i -X GET</code></pre>
+
+    <p>Response trên ví dụ trước thu được như sau:</p>
+
+    <pre><code>HTTP/1.1 200 OK
+Content-Type: application/vnd.spring-boot.actuator.v3+json
+Content-Length: 1268
+
+{
+  "group" : "tests",
+  "paused" : false,
+  "triggers" : {
+    "cron" : {
+      "3am-week" : {
+        "previousFireTime" : "2020-12-04T03:00:00.000+00:00",
+        "nextFireTime" : "2020-12-07T03:00:00.000+00:00",
+        "priority" : 3,
+        "expression" : "0 0 3 ? * 1,2,3,4,5",
+        "timeZone" : "Europe/Paris"
+      }
+    },
+    "simple" : {
+      "every-day" : {
+        "nextFireTime" : "2020-12-04T12:00:00.000+00:00",
+        "priority" : 7,
+        "interval" : 86400000
+      }
+    },
+    "dailyTimeInterval" : {
+      "tue-thu" : {
+        "priority" : 5,
+        "interval" : 3600000,
+        "daysOfWeek" : [ 3, 5 ],
+        "startTimeOfDay" : "09:00:00",
+        "endTimeOfDay" : "18:00:00"
+      }
+    },
+    "calendarInterval" : {
+      "once-a-week" : {
+        "previousFireTime" : "2020-12-02T14:00:00.000+00:00",
+        "nextFireTime" : "2020-12-08T14:00:00.000+00:00",
+        "priority" : 5,
+        "interval" : 604800000,
+        "timeZone" : "Etc/UTC"
+      }
+    },
+    "custom" : {
+      "once-a-year-custom" : {
+        "previousFireTime" : "2020-07-14T16:00:00.000+00:00",
+        "nextFireTime" : "2021-07-14T16:00:00.000+00:00",
+        "priority" : 10,
+        "trigger" : "com.example.CustomTrigger@fdsfsd"
+      }
+    }
+  }
+}</code></pre>
+
+    <h3 id="retrieving-trigger-group-response-structure">5.1. Cấu trúc response</h3>
+
+    <p>Response chứa thông tin tổng quan về các trigger thuộc một group cụ thể, được phân loại theo từng kiểu trigger. Bảng sau mô tả cấu trúc của response:</p>
+
+    <table>
+      <thead>
+        <tr><th>Path</th><th>Type</th><th>Mô tả</th></tr>
+      </thead>
+      <tbody>
+        <tr><td><code>group</code></td><td><code>String</code></td><td>Tên của group.</td></tr>
+        <tr><td><code>paused</code></td><td><code>Boolean</code></td><td>Group có đang bị tạm dừng hay không.</td></tr>
+        <tr><td><code>triggers.cron</code></td><td><code>Object</code></td><td>Các cron trigger được khoá theo tên, nếu có.</td></tr>
+        <tr><td><code>triggers.simple</code></td><td><code>Object</code></td><td>Các simple trigger được khoá theo tên, nếu có.</td></tr>
+        <tr><td><code>triggers.dailyTimeInterval</code></td><td><code>Object</code></td><td>Các daily time interval trigger được khoá theo tên, nếu có.</td></tr>
+        <tr><td><code>triggers.calendarInterval</code></td><td><code>Object</code></td><td>Các calendar interval trigger được khoá theo tên, nếu có.</td></tr>
+        <tr><td><code>triggers.custom</code></td><td><code>Object</code></td><td>Các trigger khác được khoá theo tên, nếu có.</td></tr>
+        <tr><td><code>triggers.cron.*.previousFireTime</code></td><td><code>String</code></td><td>Lần cuối trigger được kích hoạt (fire), nếu có.</td></tr>
+        <tr><td><code>triggers.cron.*.nextFireTime</code></td><td><code>String</code></td><td>Lần kế tiếp trigger được lên lịch để kích hoạt, nếu có.</td></tr>
+        <tr><td><code>triggers.cron.*.priority</code></td><td><code>Number</code></td><td>Mức ưu tiên (priority) được sử dụng nếu hai trigger có cùng thời điểm kích hoạt được lên lịch.</td></tr>
+        <tr><td><code>triggers.cron.*.expression</code></td><td><code>String</code></td><td>Biểu thức cron được sử dụng.</td></tr>
+        <tr><td><code>triggers.cron.*.timeZone</code></td><td><code>String</code></td><td>Múi giờ (time zone) mà biểu thức sẽ được phân giải, nếu có.</td></tr>
+        <tr><td><code>triggers.simple.*.previousFireTime</code></td><td><code>String</code></td><td>Lần cuối trigger được kích hoạt, nếu có.</td></tr>
+        <tr><td><code>triggers.simple.*.nextFireTime</code></td><td><code>String</code></td><td>Lần kế tiếp trigger được lên lịch để kích hoạt, nếu có.</td></tr>
+        <tr><td><code>triggers.simple.*.priority</code></td><td><code>Number</code></td><td>Mức ưu tiên được sử dụng nếu hai trigger có cùng thời điểm kích hoạt được lên lịch.</td></tr>
+        <tr><td><code>triggers.simple.*.interval</code></td><td><code>Number</code></td><td>Khoảng thời gian (tính bằng mili giây) giữa hai lần thực thi.</td></tr>
+        <tr><td><code>triggers.dailyTimeInterval.*.previousFireTime</code></td><td><code>String</code></td><td>Lần cuối trigger được kích hoạt, nếu có.</td></tr>
+        <tr><td><code>triggers.dailyTimeInterval.*.nextFireTime</code></td><td><code>String</code></td><td>Lần kế tiếp trigger được lên lịch để kích hoạt, nếu có.</td></tr>
+        <tr><td><code>triggers.dailyTimeInterval.*.priority</code></td><td><code>Number</code></td><td>Mức ưu tiên được sử dụng nếu hai trigger có cùng thời điểm kích hoạt được lên lịch.</td></tr>
+        <tr><td><code>triggers.dailyTimeInterval.*.interval</code></td><td><code>Number</code></td><td>Khoảng thời gian (tính bằng mili giây) được cộng vào thời điểm kích hoạt để tính ra thời điểm lặp kế tiếp của trigger.</td></tr>
+        <tr><td><code>triggers.dailyTimeInterval.*.daysOfWeek</code></td><td><code>Array</code></td><td>Mảng các ngày trong tuần mà trigger sẽ được kích hoạt.</td></tr>
+        <tr><td><code>triggers.dailyTimeInterval.*.startTimeOfDay</code></td><td><code>String</code></td><td>Thời điểm trong ngày để bắt đầu kích hoạt theo khoảng thời gian (interval) đã cho, nếu có.</td></tr>
+        <tr><td><code>triggers.dailyTimeInterval.*.endTimeOfDay</code></td><td><code>String</code></td><td>Thời điểm trong ngày để kết thúc kích hoạt theo khoảng thời gian đã cho, nếu có.</td></tr>
+        <tr><td><code>triggers.calendarInterval.*.previousFireTime</code></td><td><code>String</code></td><td>Lần cuối trigger được kích hoạt, nếu có.</td></tr>
+        <tr><td><code>triggers.calendarInterval.*.nextFireTime</code></td><td><code>String</code></td><td>Lần kế tiếp trigger được lên lịch để kích hoạt, nếu có.</td></tr>
+        <tr><td><code>triggers.calendarInterval.*.priority</code></td><td><code>Number</code></td><td>Mức ưu tiên được sử dụng nếu hai trigger có cùng thời điểm kích hoạt được lên lịch.</td></tr>
+        <tr><td><code>triggers.calendarInterval.*.interval</code></td><td><code>Number</code></td><td>Khoảng thời gian (tính bằng mili giây) được cộng vào thời điểm kích hoạt để tính ra thời điểm lặp kế tiếp của trigger.</td></tr>
+        <tr><td><code>triggers.calendarInterval.*.timeZone</code></td><td><code>String</code></td><td>Múi giờ mà các phép tính thời gian sẽ được thực hiện, nếu có.</td></tr>
+        <tr><td><code>triggers.custom.*.previousFireTime</code></td><td><code>String</code></td><td>Lần cuối trigger được kích hoạt, nếu có.</td></tr>
+        <tr><td><code>triggers.custom.*.nextFireTime</code></td><td><code>String</code></td><td>Lần kế tiếp trigger được lên lịch để kích hoạt, nếu có.</td></tr>
+        <tr><td><code>triggers.custom.*.priority</code></td><td><code>Number</code></td><td>Mức ưu tiên được sử dụng nếu hai trigger có cùng thời điểm kích hoạt được lên lịch.</td></tr>
+        <tr><td><code>triggers.custom.*.trigger</code></td><td><code>String</code></td><td>Biểu diễn dạng <code>toString</code> của instance custom trigger.</td></tr>
+      </tbody>
+    </table>
+
+    <h2 id="retrieving-job">6. Lấy chi tiết của một job</h2>
+
+    <p>Để lấy chi tiết của một job cụ thể, gửi một request <code>GET</code> tới <code>/actuator/quartz/jobs/{groupName}/{jobName}</code>, như ví dụ curl bên dưới:</p>
+
+    <pre><code>$ curl 'http://localhost:8080/actuator/quartz/jobs/samples/jobOne' -i -X GET</code></pre>
+
+    <p>Response trên ví dụ trước thu được như sau:</p>
+
+    <pre><code>HTTP/1.1 200 OK
+Content-Type: application/vnd.spring-boot.actuator.v3+json
+Content-Length: 609
+
+{
+  "group" : "samples",
+  "name" : "jobOne",
+  "description" : "A sample job",
+  "className" : "org.springframework.scheduling.quartz.DelegatingJob",
+  "durable" : false,
+  "requestRecovery" : false,
+  "data" : {
+    "password" : "secret",
+    "user" : "admin"
+  },
+  "triggers" : [ {
+    "group" : "samples",
+    "name" : "every-day",
+    "previousFireTime" : "2020-12-04T03:00:00.000+00:00",
+    "nextFireTime" : "2020-12-04T12:00:00.000+00:00",
+    "priority" : 7
+  }, {
+    "group" : "samples",
+    "name" : "3am-weekdays",
+    "nextFireTime" : "2020-12-07T03:00:00.000+00:00",
+    "priority" : 3
+  } ]
+}</code></pre>
+
+    <div class="admonition">
+      <p><strong>Lưu ý:</strong> Nếu một key trong data map được nhận diện là nhạy cảm (sensitive), giá trị của nó sẽ được làm sạch (sanitized).</p>
+    </div>
+
+    <h3 id="retrieving-job-response-structure">6.1. Cấu trúc response</h3>
+
+    <p>Response chứa thông tin chi tiết về một job cụ thể. Bảng sau mô tả cấu trúc của response:</p>
+
+    <table>
+      <thead>
+        <tr><th>Path</th><th>Type</th><th>Mô tả</th></tr>
+      </thead>
+      <tbody>
+        <tr><td><code>group</code></td><td><code>String</code></td><td>Tên của group.</td></tr>
+        <tr><td><code>name</code></td><td><code>String</code></td><td>Tên của job.</td></tr>
+        <tr><td><code>description</code></td><td><code>String</code></td><td>Mô tả của job, nếu có.</td></tr>
+        <tr><td><code>className</code></td><td><code>String</code></td><td>Tên đầy đủ (fully qualified) của lớp triển khai job.</td></tr>
+        <tr><td><code>durable</code></td><td><code>Boolean</code></td><td>Job có nên được lưu lại sau khi bị bỏ rơi (orphaned) hay không.</td></tr>
+        <tr><td><code>requestRecovery</code></td><td><code>Boolean</code></td><td>Job có nên được thực thi lại khi gặp tình huống "recovery" hoặc "fail-over" hay không.</td></tr>
+        <tr><td><code>data.*</code></td><td><code>String</code></td><td>Job data map dưới dạng các cặp key/value, nếu có.</td></tr>
+        <tr><td><code>triggers</code></td><td><code>Array</code></td><td>Mảng các trigger được liên kết với job, nếu có.</td></tr>
+        <tr><td><code>triggers.[].group</code></td><td><code>String</code></td><td>Tên của trigger group.</td></tr>
+        <tr><td><code>triggers.[].name</code></td><td><code>String</code></td><td>Tên của trigger.</td></tr>
+        <tr><td><code>triggers.[].previousFireTime</code></td><td><code>String</code></td><td>Lần cuối trigger được kích hoạt, nếu có.</td></tr>
+        <tr><td><code>triggers.[].nextFireTime</code></td><td><code>String</code></td><td>Lần kế tiếp trigger được lên lịch để kích hoạt, nếu có.</td></tr>
+        <tr><td><code>triggers.[].priority</code></td><td><code>Number</code></td><td>Mức ưu tiên được sử dụng nếu hai trigger có cùng thời điểm kích hoạt được lên lịch.</td></tr>
+      </tbody>
+    </table>
+
+    <h2 id="trigger-job">7. Kích hoạt Quartz Job theo yêu cầu</h2>
+
+    <p>Để kích hoạt (trigger) một Quartz job theo yêu cầu (on demand), gửi một request <code>POST</code> tới <code>/actuator/quartz/jobs/{groupName}/{jobName}</code>, như ví dụ curl bên dưới:</p>
+
+    <pre><code>$ curl 'http://localhost:8080/actuator/quartz/jobs/samples/jobOne' -i -X POST \
+    -H 'Content-Type: application/json' \
+    -d '{"state":"running"}'</code></pre>
+
+    <p>Response trên ví dụ trước thu được như sau:</p>
+
+    <pre><code>HTTP/1.1 200 OK
+Content-Type: application/vnd.spring-boot.actuator.v3+json
+Content-Length: 169
+
+{
+  "group" : "samples",
+  "name" : "jobOne",
+  "className" : "org.springframework.scheduling.quartz.DelegatingJob",
+  "triggerTime" : "2026-04-23T13:48:22.748733306Z"
+}</code></pre>
+
+    <h3 id="trigger-job-request-structure">7.1. Cấu trúc request</h3>
+
+    <p>Bảng sau mô tả cấu trúc của request:</p>
+
+    <table>
+      <thead>
+        <tr><th>Path</th><th>Type</th><th>Mô tả</th></tr>
+      </thead>
+      <tbody>
+        <tr><td><code>state</code></td><td><code>String</code></td><td>Trạng thái mong muốn của job. Phải là <code>running</code>.</td></tr>
+      </tbody>
+    </table>
+
+    <h3 id="trigger-job-response-structure">7.2. Cấu trúc response</h3>
+
+    <p>Bảng sau mô tả cấu trúc của response:</p>
+
+    <table>
+      <thead>
+        <tr><th>Path</th><th>Type</th><th>Mô tả</th></tr>
+      </thead>
+      <tbody>
+        <tr><td><code>group</code></td><td><code>String</code></td><td>Tên của group.</td></tr>
+        <tr><td><code>name</code></td><td><code>String</code></td><td>Tên của job.</td></tr>
+        <tr><td><code>className</code></td><td><code>String</code></td><td>Tên đầy đủ (fully qualified) của lớp triển khai job.</td></tr>
+        <tr><td><code>triggerTime</code></td><td><code>String</code></td><td>Thời điểm job được kích hoạt.</td></tr>
+      </tbody>
+    </table>
+
+    <h2 id="retrieving-trigger">8. Lấy chi tiết của một trigger</h2>
+
+    <p>Để lấy chi tiết của một trigger cụ thể, gửi một request <code>GET</code> tới <code>/actuator/quartz/triggers/{groupName}/{triggerName}</code>, như ví dụ curl bên dưới:</p>
+
+    <pre><code>$ curl 'http://localhost:8080/actuator/quartz/triggers/samples/example' -i -X GET</code></pre>
+
+    <h3 id="retrieving-trigger-common-response-structure">8.1. Cấu trúc response chung</h3>
+
+    <p>Response có một cấu trúc chung và một object bổ sung dành riêng cho kiểu của trigger. Có năm kiểu được hỗ trợ:</p>
+
+    <ul>
+      <li><code>cron</code> dành cho <code>CronTrigger</code></li>
+      <li><code>simple</code> dành cho <code>SimpleTrigger</code></li>
+      <li><code>dailyTimeInterval</code> dành cho <code>DailyTimeIntervalTrigger</code></li>
+      <li><code>calendarInterval</code> dành cho <code>CalendarIntervalTrigger</code></li>
+      <li><code>custom</code> dành cho bất kỳ triển khai trigger nào khác</li>
+    </ul>
+
+    <p>Bảng sau mô tả cấu trúc chung của response:</p>
+
+    <table>
+      <thead>
+        <tr><th>Path</th><th>Type</th><th>Mô tả</th></tr>
+      </thead>
+      <tbody>
+        <tr><td><code>group</code></td><td><code>String</code></td><td>Tên của group.</td></tr>
+        <tr><td><code>name</code></td><td><code>String</code></td><td>Tên của trigger.</td></tr>
+        <tr><td><code>description</code></td><td><code>String</code></td><td>Mô tả của trigger, nếu có.</td></tr>
+        <tr><td><code>state</code></td><td><code>String</code></td><td>Trạng thái của trigger (<code>NONE</code>, <code>NORMAL</code>, <code>PAUSED</code>, <code>COMPLETE</code>, <code>ERROR</code>, <code>BLOCKED</code>).</td></tr>
+        <tr><td><code>type</code></td><td><code>String</code></td><td>Kiểu của trigger (<code>calendarInterval</code>, <code>cron</code>, <code>custom</code>, <code>dailyTimeInterval</code>, <code>simple</code>). Xác định khoá (key) của object chứa các chi tiết riêng cho từng kiểu.</td></tr>
+        <tr><td><code>calendarName</code></td><td><code>String</code></td><td>Tên của Calendar được liên kết với Trigger này, nếu có.</td></tr>
+        <tr><td><code>startTime</code></td><td><code>String</code></td><td>Thời điểm Trigger có hiệu lực, nếu có.</td></tr>
+        <tr><td><code>endTime</code></td><td><code>String</code></td><td>Thời điểm Trigger ngừng lặp lại, bất kể số lần lặp còn lại, nếu có.</td></tr>
+        <tr><td><code>previousFireTime</code></td><td><code>String</code></td><td>Lần cuối trigger được kích hoạt, nếu có.</td></tr>
+        <tr><td><code>nextFireTime</code></td><td><code>String</code></td><td>Lần kế tiếp Trigger được lên lịch để kích hoạt, nếu có.</td></tr>
+        <tr><td><code>priority</code></td><td><code>Number</code></td><td>Mức ưu tiên được sử dụng nếu hai trigger có cùng thời điểm kích hoạt được lên lịch.</td></tr>
+        <tr><td><code>finalFireTime</code></td><td><code>String</code></td><td>Lần cuối Trigger sẽ được kích hoạt, nếu có.</td></tr>
+        <tr><td><code>data</code></td><td><code>Object</code></td><td>Job data map được khoá theo tên, nếu có.</td></tr>
+        <tr><td><code>calendarInterval</code></td><td><code>Object</code></td><td>Chi tiết của calendar time interval trigger, nếu có. Hiện diện khi <code>type</code> là <code>calendarInterval</code>.</td></tr>
+        <tr><td><code>custom</code></td><td><code>Object</code></td><td>Chi tiết của custom trigger, nếu có. Hiện diện khi <code>type</code> là <code>custom</code>.</td></tr>
+        <tr><td><code>cron</code></td><td><code>Object</code></td><td>Chi tiết của cron trigger, nếu có. Hiện diện khi <code>type</code> là <code>cron</code>.</td></tr>
+        <tr><td><code>dailyTimeInterval</code></td><td><code>Object</code></td><td>Chi tiết của daily time interval trigger, nếu có. Hiện diện khi <code>type</code> là <code>dailyTimeInterval</code>.</td></tr>
+        <tr><td><code>simple</code></td><td><code>Object</code></td><td>Chi tiết của simple trigger, nếu có. Hiện diện khi <code>type</code> là <code>simple</code>.</td></tr>
+      </tbody>
+    </table>
+
+    <h3 id="retrieving-trigger-cron-response-structure">8.2. Cấu trúc response của Cron Trigger</h3>
+
+    <p>Phần sau mô tả các trường được trả về khi đó là một <code>CronTrigger</code>:</p>
+
+    <pre><code>HTTP/1.1 200 OK
+Content-Type: application/vnd.spring-boot.actuator.v3+json
+Content-Length: 543
+
+{
+  "group" : "samples",
+  "name" : "example",
+  "description" : "Example trigger",
+  "state" : "NORMAL",
+  "type" : "cron",
+  "calendarName" : "bankHolidays",
+  "startTime" : "2020-11-30T17:00:00.000+00:00",
+  "endTime" : "2020-12-30T03:00:00.000+00:00",
+  "previousFireTime" : "2020-12-04T03:00:00.000+00:00",
+  "nextFireTime" : "2020-12-07T03:00:00.000+00:00",
+  "priority" : 3,
+  "finalFireTime" : "2020-12-30T02:00:00.000+00:00",
+  "data" : { },
+  "cron" : {
+    "expression" : "0 0 3 ? * 1,2,3,4,5",
+    "timeZone" : "Europe/Paris"
+  }
+}</code></pre>
+
+    <table>
+      <thead>
+        <tr><th>Path</th><th>Type</th><th>Mô tả</th></tr>
+      </thead>
+      <tbody>
+        <tr><td><code>cron</code></td><td><code>Object</code></td><td>Các chi tiết riêng của cron trigger.</td></tr>
+        <tr><td><code>cron.expression</code></td><td><code>String</code></td><td>Biểu thức cron được sử dụng.</td></tr>
+        <tr><td><code>cron.timeZone</code></td><td><code>String</code></td><td>Múi giờ mà biểu thức sẽ được phân giải, nếu có.</td></tr>
+      </tbody>
+    </table>
+
+    <h3 id="retrieving-trigger-simple-response-structure">8.3. Cấu trúc response của Simple Trigger</h3>
+
+    <p>Phần sau mô tả các trường được trả về khi đó là một <code>SimpleTrigger</code>:</p>
+
+    <pre><code>HTTP/1.1 200 OK
+Content-Type: application/vnd.spring-boot.actuator.v3+json
+Content-Length: 549
+
+{
+  "group" : "samples",
+  "name" : "example",
+  "description" : "Example trigger",
+  "state" : "NORMAL",
+  "type" : "simple",
+  "calendarName" : "bankHolidays",
+  "startTime" : "2020-11-30T17:00:00.000+00:00",
+  "endTime" : "2020-12-30T03:00:00.000+00:00",
+  "previousFireTime" : "2020-12-04T03:00:00.000+00:00",
+  "nextFireTime" : "2020-12-07T03:00:00.000+00:00",
+  "priority" : 7,
+  "finalFireTime" : "2020-12-29T17:00:00.000+00:00",
+  "data" : { },
+  "simple" : {
+    "interval" : 86400000,
+    "repeatCount" : -1,
+    "timesTriggered" : 0
+  }
+}</code></pre>
+
+    <table>
+      <thead>
+        <tr><th>Path</th><th>Type</th><th>Mô tả</th></tr>
+      </thead>
+      <tbody>
+        <tr><td><code>simple</code></td><td><code>Object</code></td><td>Các chi tiết riêng của simple trigger.</td></tr>
+        <tr><td><code>simple.interval</code></td><td><code>Number</code></td><td>Khoảng thời gian (tính bằng mili giây) giữa hai lần thực thi.</td></tr>
+        <tr><td><code>simple.repeatCount</code></td><td><code>Number</code></td><td>Số lần trigger nên lặp lại, hoặc -1 để lặp vô hạn.</td></tr>
+        <tr><td><code>simple.timesTriggered</code></td><td><code>Number</code></td><td>Số lần trigger đã được kích hoạt.</td></tr>
+      </tbody>
+    </table>
+
+    <h3 id="retrieving-trigger-daily-response-structure">8.4. Cấu trúc response của Daily Time Interval Trigger</h3>
+
+    <p>Phần sau mô tả các trường được trả về khi đó là một <code>DailyTimeIntervalTrigger</code>:</p>
+
+    <pre><code>HTTP/1.1 200 OK
+Content-Type: application/vnd.spring-boot.actuator.v3+json
+Content-Length: 667
+
+{
+  "group" : "samples",
+  "name" : "example",
+  "description" : "Example trigger",
+  "state" : "PAUSED",
+  "type" : "dailyTimeInterval",
+  "calendarName" : "bankHolidays",
+  "startTime" : "2020-11-30T17:00:00.000+00:00",
+  "endTime" : "2020-12-30T03:00:00.000+00:00",
+  "previousFireTime" : "2020-12-04T03:00:00.000+00:00",
+  "nextFireTime" : "2020-12-07T03:00:00.000+00:00",
+  "priority" : 5,
+  "finalFireTime" : "2020-12-30T18:00:00.000+00:00",
+  "data" : { },
+  "dailyTimeInterval" : {
+    "interval" : 3600000,
+    "daysOfWeek" : [ 3, 5 ],
+    "startTimeOfDay" : "09:00:00",
+    "endTimeOfDay" : "18:00:00",
+    "repeatCount" : -1,
+    "timesTriggered" : 0
+  }
+}</code></pre>
+
+    <table>
+      <thead>
+        <tr><th>Path</th><th>Type</th><th>Mô tả</th></tr>
+      </thead>
+      <tbody>
+        <tr><td><code>dailyTimeInterval</code></td><td><code>Object</code></td><td>Các chi tiết riêng của daily time interval trigger.</td></tr>
+        <tr><td><code>dailyTimeInterval.interval</code></td><td><code>Number</code></td><td>Khoảng thời gian (tính bằng mili giây) được cộng vào thời điểm kích hoạt để tính ra thời điểm lặp kế tiếp của trigger.</td></tr>
+        <tr><td><code>dailyTimeInterval.daysOfWeek</code></td><td><code>Array</code></td><td>Mảng các ngày trong tuần mà trigger sẽ được kích hoạt.</td></tr>
+        <tr><td><code>dailyTimeInterval.startTimeOfDay</code></td><td><code>String</code></td><td>Thời điểm trong ngày để bắt đầu kích hoạt theo khoảng thời gian (interval) đã cho, nếu có.</td></tr>
+        <tr><td><code>dailyTimeInterval.endTimeOfDay</code></td><td><code>String</code></td><td>Thời điểm trong ngày để kết thúc kích hoạt theo khoảng thời gian đã cho, nếu có.</td></tr>
+        <tr><td><code>dailyTimeInterval.repeatCount</code></td><td><code>Number</code></td><td>Số lần trigger nên lặp lại, hoặc -1 để lặp vô hạn.</td></tr>
+        <tr><td><code>dailyTimeInterval.timesTriggered</code></td><td><code>Number</code></td><td>Số lần trigger đã được kích hoạt.</td></tr>
+      </tbody>
+    </table>
+
+    <h3 id="retrieving-trigger-calendar-response-structure">8.5. Cấu trúc response của Calendar Interval Trigger</h3>
+
+    <p>Phần sau mô tả các trường được trả về khi đó là một <code>CalendarIntervalTrigger</code>:</p>
+
+    <pre><code>HTTP/1.1 200 OK
+Content-Type: application/vnd.spring-boot.actuator.v3+json
+Content-Length: 669
+
+{
+  "group" : "samples",
+  "name" : "example",
+  "description" : "Example trigger",
+  "state" : "NORMAL",
+  "type" : "calendarInterval",
+  "calendarName" : "bankHolidays",
+  "startTime" : "2020-11-30T17:00:00.000+00:00",
+  "endTime" : "2020-12-30T03:00:00.000+00:00",
+  "previousFireTime" : "2020-12-04T03:00:00.000+00:00",
+  "nextFireTime" : "2020-12-07T03:00:00.000+00:00",
+  "priority" : 5,
+  "finalFireTime" : "2020-12-28T17:00:00.000+00:00",
+  "data" : { },
+  "calendarInterval" : {
+    "interval" : 604800000,
+    "timeZone" : "Etc/UTC",
+    "timesTriggered" : 0,
+    "preserveHourOfDayAcrossDaylightSavings" : false,
+    "skipDayIfHourDoesNotExist" : false
+  }
+}</code></pre>
+
+    <table>
+      <thead>
+        <tr><th>Path</th><th>Type</th><th>Mô tả</th></tr>
+      </thead>
+      <tbody>
+        <tr><td><code>calendarInterval</code></td><td><code>Object</code></td><td>Các chi tiết riêng của calendar interval trigger.</td></tr>
+        <tr><td><code>calendarInterval.interval</code></td><td><code>Number</code></td><td>Khoảng thời gian (tính bằng mili giây) được cộng vào thời điểm kích hoạt để tính ra thời điểm lặp kế tiếp của trigger.</td></tr>
+        <tr><td><code>calendarInterval.timeZone</code></td><td><code>String</code></td><td>Múi giờ mà các phép tính thời gian sẽ được thực hiện, nếu có.</td></tr>
+        <tr><td><code>calendarInterval.timesTriggered</code></td><td><code>Number</code></td><td>Số lần trigger đã được kích hoạt.</td></tr>
+        <tr><td><code>calendarInterval.preserveHourOfDayAcrossDaylightSavings</code></td><td><code>Boolean</code></td><td>Có nên kích hoạt trigger vào cùng một thời điểm trong ngày, bất kể các thay đổi do giờ tiết kiệm ánh sáng (daylight saving time) hay không.</td></tr>
+        <tr><td><code>calendarInterval.skipDayIfHourDoesNotExist</code></td><td><code>Boolean</code></td><td>Có nên bỏ qua nếu giờ trong ngày không tồn tại vào một ngày cụ thể hay không.</td></tr>
+      </tbody>
+    </table>
+
+    <h3 id="retrieving-trigger-custom-response-structure">8.6. Cấu trúc response của Custom Trigger</h3>
+
+    <p>Phần sau mô tả các trường được trả về cho một custom trigger:</p>
+
+    <pre><code>HTTP/1.1 200 OK
+Content-Type: application/vnd.spring-boot.actuator.v3+json
+Content-Length: 457
+
+{
+  "group" : "samples",
+  "name" : "example",
+  "description" : "Example trigger.",
+  "state" : "NORMAL",
+  "type" : "custom",
+  "calendarName" : "bankHolidays",
+  "startTime" : "2020-11-30T17:00:00.000+00:00",
+  "endTime" : "2020-12-30T03:00:00.000+00:00",
+  "previousFireTime" : "2020-12-04T03:00:00.000+00:00",
+  "nextFireTime" : "2020-12-07T03:00:00.000+00:00",
+  "priority" : 10,
+  "custom" : {
+    "trigger" : "com.example.CustomTrigger@fdsfsd"
+  }
+}</code></pre>
+
+    <table>
+      <thead>
+        <tr><th>Path</th><th>Type</th><th>Mô tả</th></tr>
+      </thead>
+      <tbody>
+        <tr><td><code>custom</code></td><td><code>Object</code></td><td>Các chi tiết riêng của custom trigger.</td></tr>
+        <tr><td><code>custom.trigger</code></td><td><code>String</code></td><td>Biểu diễn dạng <code>toString</code> của instance custom trigger.</td></tr>
+      </tbody>
+    </table>
+
+    <nav id="page-nav" class="page-nav" aria-label="Điều hướng trang"></nav>
+  </main>
+</div>
+
+<footer id="site-footer" class="site-footer"></footer>
+
+</body>
+</html>

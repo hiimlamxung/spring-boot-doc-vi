@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Enabling Production-ready Features - Spring Boot 3.5.14 (Tiếng Việt)</title>
+<meta name="description" content="Bản dịch tiếng Việt của tài liệu Spring Boot 3.5.14 - Enabling Production-ready Features">
+<link rel="stylesheet" href="../../styles.css">
+<script src="../../nav.js" defer></script>
+<script src="../../app.js" defer></script>
+</head>
+<body data-page="reference/production-ready-features/enabling.html">
+
+<header id="site-header" class="site-header"></header>
+
+<div class="layout">
+  <aside id="sidebar" class="sidebar" aria-label="Mục lục"></aside>
+
+  <main class="main">
+    <h1>Enabling Production-ready Features</h1>
+
+    <p>Module <a href="https://github.com/spring-projects/spring-boot/tree/v3.5.14/spring-boot-project/spring-boot-actuator"><code>spring-boot-actuator</code></a> cung cấp toàn bộ các tính năng sẵn sàng cho production của Spring Boot. Cách được khuyến nghị để bật các tính năng này là thêm dependency vào starter <code>spring-boot-starter-actuator</code>.</p>
+
+    <div class="admonition note">
+      <div class="admonition-title">Định nghĩa về Actuator</div>
+      <p>Actuator là một thuật ngữ trong ngành sản xuất, dùng để chỉ một thiết bị cơ khí dùng để di chuyển hoặc điều khiển một thứ gì đó. Actuator có thể tạo ra một lượng chuyển động lớn từ một thay đổi nhỏ.</p>
+    </div>
+
+    <p>Để thêm actuator vào một project sử dụng Maven, hãy thêm starter dependency sau:</p>
+
+    <div class="code-block-wrapper"><div class="code-tabs"><button class="code-tab active">Maven</button><button class="code-tab">Gradle</button></div><div class="code-tab-content active"><pre><code>&lt;dependencies&gt;
+    &lt;dependency&gt;
+        &lt;groupId&gt;org.springframework.boot&lt;/groupId&gt;
+        &lt;artifactId&gt;spring-boot-starter-actuator&lt;/artifactId&gt;
+    &lt;/dependency&gt;
+&lt;/dependencies&gt;</code></pre></div><div class="code-tab-content"><pre><code>dependencies {
+    implementation 'org.springframework.boot:spring-boot-starter-actuator'
+}</code></pre></div></div>
+
+    <p>Đối với Gradle, hãy sử dụng khai báo bên trên (tab Gradle).</p>
+
+    <nav id="page-nav" class="page-nav" aria-label="Điều hướng trang"></nav>
+  </main>
+</div>
+
+<footer id="site-footer" class="site-footer"></footer>
+
+</body>
+</html>

@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Aspect-Oriented Programming - Spring Boot 3.5.14 (Tiếng Việt)</title>
+<meta name="description" content="Bản dịch tiếng Việt của tài liệu Spring Boot 3.5.14 - Aspect-Oriented Programming (AOP)">
+<link rel="stylesheet" href="../../styles.css">
+<script src="../../nav.js" defer></script>
+<script src="../../app.js" defer></script>
+</head>
+<body data-page="reference/core-features/aop.html">
+
+<header id="site-header" class="site-header"></header>
+
+<div class="layout">
+  <aside id="sidebar" class="sidebar" aria-label="Mục lục"></aside>
+
+  <main class="main">
+    <h1>Aspect-Oriented Programming (Lập trình hướng khía cạnh)</h1>
+
+    <p>
+      Spring Boot cung cấp <em>auto-configuration</em> (cấu hình tự động) cho
+      <strong>aspect-oriented programming</strong> (AOP — lập trình hướng khía cạnh).
+      Bạn có thể tìm hiểu thêm về AOP trong Spring tại
+      <a href="https://docs.spring.io/spring-framework/reference/6.2/core/aop-api.html" target="_blank" rel="noopener">tài liệu tham khảo Spring Framework</a>.
+    </p>
+
+    <p>
+      Mặc định, auto-configuration của Spring Boot cấu hình Spring AOP để sử dụng
+      <strong>CGLib proxy</strong>. Để dùng <strong>JDK proxy</strong> thay vì CGLib proxy,
+      hãy đặt thuộc tính cấu hình
+      <a href="https://docs.spring.io/spring-boot/3.5/appendix/application-properties/index.html#application-properties.core.spring.aop.proxy-target-class" target="_blank" rel="noopener"><code>spring.aop.proxy-target-class</code></a>
+      về <code>false</code>.
+    </p>
+
+    <pre><code>spring.aop.proxy-target-class=false</code></pre>
+
+    <p>
+      Nếu <strong>AspectJ</strong> có mặt trên <em>classpath</em>, auto-configuration của Spring Boot
+      sẽ tự động bật AspectJ <em>auto proxy</em>, do đó <em>không cần</em> sử dụng annotation
+      <a href="https://docs.spring.io/spring-framework/docs/6.2.x/javadoc-api/org/springframework/context/annotation/EnableAspectJAutoProxy.html" target="_blank" rel="noopener"><code>@EnableAspectJAutoProxy</code></a>.
+    </p>
+
+    <div class="admonition tip">
+      <p>
+        <strong>Mẹo:</strong> Với cơ chế trên, bạn chỉ cần khai báo <em>aspect</em> bằng
+        annotation <code>@Aspect</code> kèm các <em>pointcut</em> qua <code>@Pointcut</code>
+        (cùng các <em>advice</em> như <code>@Before</code>, <code>@After</code>, <code>@Around</code>...);
+        Spring Boot sẽ lo phần còn lại — bao gồm việc lựa chọn cơ chế <em>weaving</em> phù hợp
+        thông qua proxy (CGLib hoặc JDK proxy) tại runtime.
+      </p>
+    </div>
+
+    <h2>Tóm tắt nhanh</h2>
+    <ul>
+      <li>
+        <strong>Mặc định:</strong> dùng <em>CGLib proxy</em> (proxy-target-class = <code>true</code>),
+        cho phép proxy cả những lớp không hiện thực interface.
+      </li>
+      <li>
+        <strong>Chuyển sang JDK proxy:</strong> đặt <code>spring.aop.proxy-target-class=false</code> trong
+        <code>application.properties</code> (hoặc <code>application.yml</code>).
+      </li>
+      <li>
+        <strong>Có AspectJ trên classpath:</strong> Spring Boot tự bật
+        <code>@EnableAspectJAutoProxy</code> — bạn không phải tự thêm annotation đó.
+      </li>
+    </ul>
+
+    <nav id="page-nav" class="page-nav" aria-label="Điều hướng trang"></nav>
+  </main>
+</div>
+
+<footer id="site-footer" class="site-footer"></footer>
+
+</body>
+</html>

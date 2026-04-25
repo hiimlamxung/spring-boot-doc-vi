@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Tổng quan - Spring Boot 3.5.14 (Tiếng Việt)</title>
+<meta name="description" content="Bản dịch tiếng Việt của tài liệu Spring Boot 3.5.14 - Tổng quan">
+<link rel="stylesheet" href="styles.css">
+<script src="nav.js" defer></script>
+<script src="app.js" defer></script>
+</head>
+<body data-page="overview.html">
+
+<header id="site-header" class="site-header"></header>
+
+<div class="layout">
+  <aside id="sidebar" class="sidebar" aria-label="Mục lục"></aside>
+
+  <main class="main">
+    <h1>Spring Boot</h1>
+
+    <p>
+      Spring Boot giúp bạn tạo ra các ứng dụng Spring <em>stand-alone</em>
+      (tự chạy độc lập) ở cấp độ <em>production</em> mà bạn có thể chạy trực tiếp.
+      Chúng tôi áp dụng quan điểm <em>opinionated</em> (định kiến — đã chọn sẵn cấu hình hợp lý)
+      về nền tảng Spring và các thư viện bên thứ ba, để bạn có thể bắt đầu với mức cấu hình tối thiểu.
+      Phần lớn ứng dụng Spring Boot cần rất ít cấu hình Spring.
+    </p>
+
+    <p>
+      Bạn có thể dùng Spring Boot để tạo các ứng dụng Java có thể được khởi chạy bằng
+      <code>java -jar</code> hoặc triển khai theo cách truyền thống dưới dạng <em>war</em>.
+    </p>
+
+    <h2>Mục tiêu chính của chúng tôi</h2>
+
+    <ul>
+      <li>
+        Cung cấp trải nghiệm <em>getting-started</em> nhanh hơn rõ rệt và dễ tiếp cận
+        rộng rãi cho mọi việc phát triển với Spring.
+      </li>
+      <li>
+        Mặc định <em>opinionated</em> nhưng <em>nhường đường</em> nhanh chóng khi
+        yêu cầu của bạn bắt đầu khác với mặc định.
+      </li>
+      <li>
+        Cung cấp loạt tính năng <em>non-functional</em> phổ biến cho nhiều nhóm
+        dự án (chẳng hạn embedded server, security, metrics, health check, và
+        externalized configuration).
+      </li>
+      <li>
+        Tuyệt đối <strong>không</strong> sinh code (<em>code generation</em> — khi không
+        nhắm tới native image) và <strong>không</strong> bắt buộc cấu hình XML.
+      </li>
+    </ul>
+
+    <hr>
+
+    <h2>Các phiên bản tài liệu</h2>
+
+    <div class="version-list">
+      <div class="version-group">
+        <h4>Stable</h4>
+        <ul>
+          <li><a href="https://docs.spring.io/spring-boot/index.html" target="_blank" rel="noopener">4.0.6</a></li>
+          <li><a href="https://docs.spring.io/spring-boot/3.5/index.html" target="_blank" rel="noopener">3.5.14 (hiện tại)</a></li>
+          <li><a href="https://docs.spring.io/spring-boot/3.4/index.html" target="_blank" rel="noopener">3.4.13</a></li>
+          <li><a href="https://docs.spring.io/spring-boot/3.3/index.html" target="_blank" rel="noopener">3.3.13</a></li>
+        </ul>
+      </div>
+      <div class="version-group">
+        <h4>Preview</h4>
+        <ul>
+          <li><a href="https://docs.spring.io/spring-boot/4.1/index.html" target="_blank" rel="noopener">4.1.0-RC1</a></li>
+        </ul>
+      </div>
+      <div class="version-group">
+        <h4>Snapshot</h4>
+        <ul>
+          <li><a href="https://docs.spring.io/spring-boot/4.1-SNAPSHOT/index.html" target="_blank" rel="noopener">4.1.0-SNAPSHOT</a></li>
+          <li><a href="https://docs.spring.io/spring-boot/4.0-SNAPSHOT/index.html" target="_blank" rel="noopener">4.0.7-SNAPSHOT</a></li>
+          <li><a href="https://docs.spring.io/spring-boot/3.5-SNAPSHOT/index.html" target="_blank" rel="noopener">3.5.15-SNAPSHOT</a></li>
+        </ul>
+      </div>
+    </div>
+
+    <hr>
+
+    <h2>Tài liệu Spring liên quan</h2>
+
+    <div class="doc-grid">
+      <div>
+        <h4>Spring Boot &amp; Framework</h4>
+        <ul>
+          <li><a href="https://docs.spring.io/spring-boot/" target="_blank" rel="noopener">Spring Boot</a></li>
+          <li><a href="https://docs.spring.io/spring-framework/reference/" target="_blank" rel="noopener">Spring Framework</a></li>
+        </ul>
+      </div>
+      <div>
+        <h4>Spring Cloud</h4>
+        <ul>
+          <li><a href="https://docs.spring.io/spring-cloud-build/reference/" target="_blank" rel="noopener">Spring Cloud Build</a></li>
+          <li><a href="https://docs.spring.io/spring-cloud-bus/reference/" target="_blank" rel="noopener">Spring Cloud Bus</a></li>
+          <li><a href="https://docs.spring.io/spring-cloud-circuitbreaker/reference/" target="_blank" rel="noopener">Spring Cloud Circuit Breaker</a></li>
+          <li><a href="https://docs.spring.io/spring-cloud-commons/reference/" target="_blank" rel="noopener">Spring Cloud Commons</a></li>
+          <li><a href="https://docs.spring.io/spring-cloud-config/reference/" target="_blank" rel="noopener">Spring Cloud Config</a></li>
+          <li><a href="https://docs.spring.io/spring-cloud-consul/reference/" target="_blank" rel="noopener">Spring Cloud Consul</a></li>
+          <li><a href="https://docs.spring.io/spring-cloud-contract/reference/" target="_blank" rel="noopener">Spring Cloud Contract</a></li>
+          <li><a href="https://docs.spring.io/spring-cloud-function/reference/" target="_blank" rel="noopener">Spring Cloud Function</a></li>
+          <li><a href="https://docs.spring.io/spring-cloud-gateway/reference/" target="_blank" rel="noopener">Spring Cloud Gateway</a></li>
+          <li><a href="https://docs.spring.io/spring-cloud-kubernetes/reference/" target="_blank" rel="noopener">Spring Cloud Kubernetes</a></li>
+          <li><a href="https://docs.spring.io/spring-cloud-netflix/reference/" target="_blank" rel="noopener">Spring Cloud Netflix</a></li>
+          <li><a href="https://docs.spring.io/spring-cloud-openfeign/reference/" target="_blank" rel="noopener">Spring Cloud OpenFeign</a></li>
+          <li><a href="https://docs.spring.io/spring-cloud-stream/reference/" target="_blank" rel="noopener">Spring Cloud Stream</a></li>
+          <li><a href="https://docs.spring.io/spring-cloud-task/reference/" target="_blank" rel="noopener">Spring Cloud Task</a></li>
+          <li><a href="https://docs.spring.io/spring-cloud-vault/reference/" target="_blank" rel="noopener">Spring Cloud Vault</a></li>
+          <li><a href="https://docs.spring.io/spring-cloud-zookeeper/reference/" target="_blank" rel="noopener">Spring Cloud Zookeeper</a></li>
+        </ul>
+      </div>
+      <div>
+        <h4>Spring Data</h4>
+        <ul>
+          <li><a href="https://docs.spring.io/spring-data/cassandra/reference/" target="_blank" rel="noopener">Spring Data Cassandra</a></li>
+          <li><a href="https://docs.spring.io/spring-data/commons/reference/" target="_blank" rel="noopener">Spring Data Commons</a></li>
+          <li><a href="https://docs.spring.io/spring-data/couchbase/reference/" target="_blank" rel="noopener">Spring Data Couchbase</a></li>
+          <li><a href="https://docs.spring.io/spring-data/elasticsearch/reference/" target="_blank" rel="noopener">Spring Data Elasticsearch</a></li>
+          <li><a href="https://docs.spring.io/spring-data/jpa/reference/" target="_blank" rel="noopener">Spring Data JPA</a></li>
+          <li><a href="https://docs.spring.io/spring-data/keyvalue/reference/" target="_blank" rel="noopener">Spring Data KeyValue</a></li>
+          <li><a href="https://docs.spring.io/spring-data/ldap/reference/" target="_blank" rel="noopener">Spring Data LDAP</a></li>
+          <li><a href="https://docs.spring.io/spring-data/mongodb/reference/" target="_blank" rel="noopener">Spring Data MongoDB</a></li>
+          <li><a href="https://docs.spring.io/spring-data/neo4j/reference/" target="_blank" rel="noopener">Spring Data Neo4j</a></li>
+          <li><a href="https://docs.spring.io/spring-data/redis/reference/" target="_blank" rel="noopener">Spring Data Redis</a></li>
+          <li><a href="https://docs.spring.io/spring-data/relational/reference/" target="_blank" rel="noopener">Spring Data JDBC &amp; R2DBC</a></li>
+          <li><a href="https://docs.spring.io/spring-data/rest/reference/" target="_blank" rel="noopener">Spring Data REST</a></li>
+        </ul>
+      </div>
+      <div>
+        <h4>Các dự án Spring khác</h4>
+        <ul>
+          <li><a href="https://docs.spring.io/spring-integration/reference/" target="_blank" rel="noopener">Spring Integration</a></li>
+          <li><a href="https://docs.spring.io/spring-batch/reference/" target="_blank" rel="noopener">Spring Batch</a></li>
+          <li>
+            <a href="https://docs.spring.io/spring-security/reference/" target="_blank" rel="noopener">Spring Security</a>
+            <ul>
+              <li><a href="https://docs.spring.io/spring-authorization-server/reference/" target="_blank" rel="noopener">Spring Authorization Server</a></li>
+              <li><a href="https://docs.spring.io/spring-ldap/reference/" target="_blank" rel="noopener">Spring LDAP</a></li>
+              <li><a href="https://docs.spring.io/spring-security-kerberos/reference/" target="_blank" rel="noopener">Spring Security Kerberos</a></li>
+              <li><a href="https://docs.spring.io/spring-session/reference/" target="_blank" rel="noopener">Spring Session</a></li>
+              <li><a href="https://docs.spring.io/spring-vault/reference/" target="_blank" rel="noopener">Spring Vault</a></li>
+            </ul>
+          </li>
+          <li><a href="https://docs.spring.io/spring-ai/reference/" target="_blank" rel="noopener">Spring AI</a></li>
+          <li><a href="https://docs.spring.io/spring-amqp/reference/" target="_blank" rel="noopener">Spring AMQP</a></li>
+          <li><a href="https://docs.spring.io/spring-cli/reference/" target="_blank" rel="noopener">Spring CLI</a></li>
+          <li><a href="https://docs.spring.io/spring-graphql/reference/" target="_blank" rel="noopener">Spring GraphQL</a></li>
+          <li><a href="https://docs.spring.io/spring-kafka/reference/" target="_blank" rel="noopener">Spring for Apache Kafka</a></li>
+          <li><a href="https://docs.spring.io/spring-modulith/reference/" target="_blank" rel="noopener">Spring Modulith</a></li>
+          <li><a href="https://docs.spring.io/spring-pulsar/reference/" target="_blank" rel="noopener">Spring for Apache Pulsar</a></li>
+          <li><a href="https://docs.spring.io/spring-shell/reference/" target="_blank" rel="noopener">Spring Shell</a></li>
+        </ul>
+      </div>
+    </div>
+
+    <nav id="page-nav" class="page-nav" aria-label="Điều hướng trang"></nav>
+  </main>
+</div>
+
+<footer id="site-footer" class="site-footer"></footer>
+
+</body>
+</html>

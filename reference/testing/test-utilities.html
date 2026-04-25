@@ -1,0 +1,279 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Test Utilities - Spring Boot 3.5.14 (Tiếng Việt)</title>
+<meta name="description" content="Bản dịch tiếng Việt của tài liệu Spring Boot 3.5.14 - Test Utilities">
+<link rel="stylesheet" href="../../styles.css">
+<script src="../../nav.js" defer></script>
+<script src="../../app.js" defer></script>
+</head>
+<body data-page="reference/testing/test-utilities.html">
+
+<header id="site-header" class="site-header"></header>
+
+<div class="layout">
+  <aside id="sidebar" class="sidebar" aria-label="Mục lục"></aside>
+
+  <main class="main">
+    <h1>Test Utilities</h1>
+
+    <p>Một vài class tiện ích test thường hữu ích khi test ứng dụng của bạn được đóng gói như một phần của <code>spring-boot</code>.</p>
+
+    <h2 id="testing.utilities.config-data-application-context-initializer">ConfigDataApplicationContextInitializer</h2>
+
+    <p><a href="https://docs.spring.io/spring-boot/3.5.14/api/java/org/springframework/boot/test/context/ConfigDataApplicationContextInitializer.html"><code>ConfigDataApplicationContextInitializer</code></a> là một <a href="https://docs.spring.io/spring-framework/docs/6.2.x/javadoc-api/org/springframework/context/ApplicationContextInitializer.html"><code>ApplicationContextInitializer</code></a> mà bạn có thể áp dụng cho test của mình để load các file <code>application.properties</code> của Spring Boot. Bạn có thể sử dụng nó khi không cần đầy đủ các tính năng được cung cấp bởi <a href="https://docs.spring.io/spring-boot/3.5.14/api/java/org/springframework/boot/test/context/SpringBootTest.html"><code>@SpringBootTest</code></a>, như được thể hiện trong ví dụ sau:</p>
+
+    <div class="code-block-wrapper">
+      <div class="code-tabs"><button class="code-tab active">Java</button><button class="code-tab">Kotlin</button></div>
+      <div class="code-tab-content active"><pre><code>import org.springframework.boot.test.context.ConfigDataApplicationContextInitializer;
+import org.springframework.test.context.ContextConfiguration;
+
+@ContextConfiguration(classes = Config.class, initializers = ConfigDataApplicationContextInitializer.class)
+class MyConfigFileTests {
+
+    // ...
+
+}</code></pre></div>
+      <div class="code-tab-content"><pre><code>import org.springframework.boot.test.context.ConfigDataApplicationContextInitializer
+import org.springframework.test.context.ContextConfiguration
+
+@ContextConfiguration(classes = [Config::class], initializers = [ConfigDataApplicationContextInitializer::class])
+class MyConfigFileTests {
+
+    // ...
+
+}</code></pre></div>
+    </div>
+
+    <div class="admonition note">
+      <div class="admonition-title">LƯU Ý</div>
+      <p>Việc chỉ sử dụng <a href="https://docs.spring.io/spring-boot/3.5.14/api/java/org/springframework/boot/test/context/ConfigDataApplicationContextInitializer.html"><code>ConfigDataApplicationContextInitializer</code></a> không cung cấp hỗ trợ cho việc inject <code>@Value("${&hellip;}")</code>. Nhiệm vụ duy nhất của nó là đảm bảo rằng các file <code>application.properties</code> được load vào <a href="https://docs.spring.io/spring-framework/docs/6.2.x/javadoc-api/org/springframework/core/env/Environment.html"><code>Environment</code></a> của Spring. Để có hỗ trợ <a href="https://docs.spring.io/spring-framework/docs/6.2.x/javadoc-api/org/springframework/beans/factory/annotation/Value.html"><code>@Value</code></a>, bạn cần phải cấu hình thêm một <a href="https://docs.spring.io/spring-framework/docs/6.2.x/javadoc-api/org/springframework/context/support/PropertySourcesPlaceholderConfigurer.html"><code>PropertySourcesPlaceholderConfigurer</code></a> hoặc sử dụng <a href="https://docs.spring.io/spring-boot/3.5.14/api/java/org/springframework/boot/test/context/SpringBootTest.html"><code>@SpringBootTest</code></a>, vốn sẽ tự động cấu hình một cái cho bạn.</p>
+    </div>
+
+    <h2 id="testing.utilities.test-property-values">TestPropertyValues</h2>
+
+    <p><a href="https://docs.spring.io/spring-boot/3.5.14/api/java/org/springframework/boot/test/util/TestPropertyValues.html"><code>TestPropertyValues</code></a> cho phép bạn nhanh chóng thêm property vào một <a href="https://docs.spring.io/spring-framework/docs/6.2.x/javadoc-api/org/springframework/core/env/ConfigurableEnvironment.html"><code>ConfigurableEnvironment</code></a> hoặc <a href="https://docs.spring.io/spring-framework/docs/6.2.x/javadoc-api/org/springframework/context/ConfigurableApplicationContext.html"><code>ConfigurableApplicationContext</code></a>. Bạn có thể gọi nó với các chuỗi <code>key=value</code>, như sau:</p>
+
+    <div class="code-block-wrapper">
+      <div class="code-tabs"><button class="code-tab active">Java</button><button class="code-tab">Kotlin</button></div>
+      <div class="code-tab-content active"><pre><code>import org.junit.jupiter.api.Test;
+
+import org.springframework.boot.test.util.TestPropertyValues;
+import org.springframework.mock.env.MockEnvironment;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+class MyEnvironmentTests {
+
+    @Test
+    void testPropertySources() {
+        MockEnvironment environment = new MockEnvironment();
+        TestPropertyValues.of("org=Spring", "name=Boot").applyTo(environment);
+        assertThat(environment.getProperty("name")).isEqualTo("Boot");
+    }
+
+}</code></pre></div>
+      <div class="code-tab-content"><pre><code>import org.assertj.core.api.Assertions.assertThat
+import org.junit.jupiter.api.Test
+import org.springframework.boot.test.util.TestPropertyValues
+import org.springframework.mock.env.MockEnvironment
+
+class MyEnvironmentTests {
+
+    @Test
+    fun testPropertySources() {
+        val environment = MockEnvironment()
+        TestPropertyValues.of("org=Spring", "name=Boot").applyTo(environment)
+        assertThat(environment.getProperty("name")).isEqualTo("Boot")
+    }
+
+}</code></pre></div>
+    </div>
+
+    <h2 id="testing.utilities.output-capture">OutputCaptureExtension</h2>
+
+    <p><a href="https://docs.spring.io/spring-boot/3.5.14/api/java/org/springframework/boot/test/system/OutputCaptureExtension.html"><code>OutputCaptureExtension</code></a> là một <a href="https://junit.org/junit5/docs/5.12.2/api/org.junit.jupiter.api/org/junit/jupiter/api/extension/Extension.html">JUnit <code>Extension</code></a> mà bạn có thể sử dụng để bắt (capture) output của <a href="https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/System.html#out"><code>System.out</code></a> và <a href="https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/System.html#err"><code>System.err</code></a>. Để sử dụng nó, hãy thêm <code>@ExtendWith(OutputCaptureExtension.class)</code> và inject <a href="https://docs.spring.io/spring-boot/3.5.14/api/java/org/springframework/boot/test/system/CapturedOutput.html"><code>CapturedOutput</code></a> như một tham số vào constructor của test class hoặc test method, như sau:</p>
+
+    <div class="code-block-wrapper">
+      <div class="code-tabs"><button class="code-tab active">Java</button><button class="code-tab">Kotlin</button></div>
+      <div class="code-tab-content active"><pre><code>import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+
+import org.springframework.boot.test.system.CapturedOutput;
+import org.springframework.boot.test.system.OutputCaptureExtension;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+@ExtendWith(OutputCaptureExtension.class)
+class MyOutputCaptureTests {
+
+    @Test
+    void testName(CapturedOutput output) {
+        System.out.println("Hello World!");
+        assertThat(output).contains("World");
+    }
+
+}</code></pre></div>
+      <div class="code-tab-content"><pre><code>import org.assertj.core.api.Assertions.assertThat
+import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.extension.ExtendWith
+import org.springframework.boot.test.system.CapturedOutput
+import org.springframework.boot.test.system.OutputCaptureExtension
+
+@ExtendWith(OutputCaptureExtension::class)
+class MyOutputCaptureTests {
+
+    @Test
+    fun testName(output: CapturedOutput?) {
+        println("Hello World!")
+        assertThat(output).contains("World")
+    }
+
+}</code></pre></div>
+    </div>
+
+    <h2 id="testing.utilities.test-rest-template">TestRestTemplate</h2>
+
+    <p><a href="https://docs.spring.io/spring-boot/3.5.14/api/java/org/springframework/boot/test/web/client/TestRestTemplate.html"><code>TestRestTemplate</code></a> là một lựa chọn thay thế tiện lợi cho <a href="https://docs.spring.io/spring-framework/docs/6.2.x/javadoc-api/org/springframework/web/client/RestTemplate.html"><code>RestTemplate</code></a> của Spring, hữu ích trong các integration test. Bạn có thể lấy một template thông thường hoặc một template gửi xác thực Basic HTTP (với username và password). Trong cả hai trường hợp, template này có khả năng chịu lỗi (fault tolerant). Điều này có nghĩa là nó hoạt động theo cách thân thiện với test bằng cách không ném ngoại lệ khi gặp lỗi 4xx và 5xx. Thay vào đó, các lỗi đó có thể được phát hiện thông qua <a href="https://docs.spring.io/spring-framework/docs/6.2.x/javadoc-api/org/springframework/http/ResponseEntity.html"><code>ResponseEntity</code></a> được trả về và status code của nó.</p>
+
+    <div class="admonition tip">
+      <div class="admonition-title">MẸO</div>
+      <p>Spring Framework 5.0 cung cấp một <a href="https://docs.spring.io/spring-framework/docs/6.2.x/javadoc-api/org/springframework/test/web/reactive/server/WebTestClient.html"><code>WebTestClient</code></a> mới hoạt động cho <a href="spring-boot-applications.html#testing.spring-boot-applications.spring-webflux-tests">WebFlux integration test</a> và cả <a href="spring-boot-applications.html#testing.spring-boot-applications.with-running-server">WebFlux và MVC end-to-end testing</a>. Nó cung cấp một fluent API cho assertion, không giống như <a href="https://docs.spring.io/spring-boot/3.5.14/api/java/org/springframework/boot/test/web/client/TestRestTemplate.html"><code>TestRestTemplate</code></a>.</p>
+    </div>
+
+    <p>Việc sử dụng Apache HTTP Client (phiên bản 5.1 hoặc tốt hơn) được khuyến nghị, nhưng không bắt buộc. Nếu bạn có nó trong classpath, <a href="https://docs.spring.io/spring-boot/3.5.14/api/java/org/springframework/boot/test/web/client/TestRestTemplate.html"><code>TestRestTemplate</code></a> sẽ phản hồi bằng cách cấu hình client phù hợp. Nếu bạn sử dụng HTTP client của Apache, nó được cấu hình để bỏ qua cookie (do đó template là stateless).</p>
+
+    <p><a href="https://docs.spring.io/spring-boot/3.5.14/api/java/org/springframework/boot/test/web/client/TestRestTemplate.html"><code>TestRestTemplate</code></a> có thể được khởi tạo trực tiếp trong các integration test của bạn, như được thể hiện trong ví dụ sau:</p>
+
+    <div class="code-block-wrapper">
+      <div class="code-tabs"><button class="code-tab active">Java</button><button class="code-tab">Kotlin</button></div>
+      <div class="code-tab-content active"><pre><code>import org.junit.jupiter.api.Test;
+
+import org.springframework.boot.test.web.client.TestRestTemplate;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+class MyTests {
+
+    private final TestRestTemplate template = new TestRestTemplate();
+
+    @Test
+    void testRequest() {
+        ResponseEntity&lt;String&gt; response = this.template.getForEntity("https://myhost.example.com/example",
+                String.class);
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
+        // Các assertion khác để xác minh response
+    }
+
+}</code></pre></div>
+      <div class="code-tab-content"><pre><code>import org.assertj.core.api.Assertions.assertThat
+import org.junit.jupiter.api.Test
+import org.springframework.boot.test.web.client.TestRestTemplate
+import org.springframework.http.HttpStatus
+
+class MyTests {
+
+    private val template = TestRestTemplate()
+
+    @Test
+    fun testRequest() {
+        val response = template.getForEntity("https://myhost.example.com/example", String::class.java)
+        assertThat(response.statusCode).isEqualTo(HttpStatus.OK)
+        // Các assertion khác để xác minh response
+    }
+
+}</code></pre></div>
+    </div>
+
+    <p>Ngoài ra, nếu bạn sử dụng annotation <a href="https://docs.spring.io/spring-boot/3.5.14/api/java/org/springframework/boot/test/context/SpringBootTest.html"><code>@SpringBootTest</code></a> với <code>WebEnvironment.RANDOM_PORT</code> hoặc <code>WebEnvironment.DEFINED_PORT</code>, bạn có thể inject một <a href="https://docs.spring.io/spring-boot/3.5.14/api/java/org/springframework/boot/test/web/client/TestRestTemplate.html"><code>TestRestTemplate</code></a> đã được cấu hình đầy đủ và bắt đầu sử dụng nó. Nếu cần, các tùy chỉnh bổ sung có thể được áp dụng thông qua bean <a href="https://docs.spring.io/spring-boot/3.5.14/api/java/org/springframework/boot/web/client/RestTemplateBuilder.html"><code>RestTemplateBuilder</code></a>. Bất kỳ URL nào không chỉ định host và port sẽ tự động kết nối với embedded server, như được thể hiện trong ví dụ sau:</p>
+
+    <div class="code-block-wrapper">
+      <div class="code-tabs"><button class="code-tab active">Java</button><button class="code-tab">Kotlin</button></div>
+      <div class="code-tab-content active"><pre><code>import java.time.Duration;
+
+import org.junit.jupiter.api.Test;
+
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.test.context.SpringBootTest.WebEnvironment;
+import org.springframework.boot.test.context.TestConfiguration;
+import org.springframework.boot.test.web.client.TestRestTemplate;
+import org.springframework.boot.web.client.RestTemplateBuilder;
+import org.springframework.context.annotation.Bean;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+@SpringBootTest(webEnvironment = WebEnvironment.RANDOM_PORT)
+class MySpringBootTests {
+
+    @Autowired
+    private TestRestTemplate template;
+
+    @Test
+    void testRequest() {
+        ResponseEntity&lt;String&gt; response = this.template.getForEntity("/example", String.class);
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
+        // Các assertion khác để xác minh response
+    }
+
+    @TestConfiguration(proxyBeanMethods = false)
+    static class RestTemplateBuilderConfiguration {
+
+        @Bean
+        RestTemplateBuilder restTemplateBuilder() {
+            return new RestTemplateBuilder().connectTimeout(Duration.ofSeconds(1)).readTimeout(Duration.ofSeconds(1));
+        }
+
+    }
+
+}</code></pre></div>
+      <div class="code-tab-content"><pre><code>import org.assertj.core.api.Assertions.assertThat
+import org.junit.jupiter.api.Test
+import org.springframework.beans.factory.annotation.Autowired
+import org.springframework.boot.test.context.SpringBootTest
+import org.springframework.boot.test.context.SpringBootTest.WebEnvironment
+import org.springframework.boot.test.context.TestConfiguration
+import org.springframework.boot.test.web.client.TestRestTemplate
+import org.springframework.boot.web.client.RestTemplateBuilder
+import org.springframework.context.annotation.Bean
+import org.springframework.http.HttpStatus
+import java.time.Duration
+
+@SpringBootTest(webEnvironment = WebEnvironment.RANDOM_PORT)
+class MySpringBootTests(@Autowired val template: TestRestTemplate) {
+
+    @Test
+    fun testRequest() {
+        val response = template.getForEntity("/example", String::class.java)
+        assertThat(response.statusCode).isEqualTo(HttpStatus.OK)
+        // Các assertion khác để xác minh response
+    }
+
+    @TestConfiguration(proxyBeanMethods = false)
+    internal class RestTemplateBuilderConfiguration {
+
+        @Bean
+        fun restTemplateBuilder(): RestTemplateBuilder {
+            return RestTemplateBuilder().connectTimeout(Duration.ofSeconds(1))
+                .readTimeout(Duration.ofSeconds(1))
+        }
+
+    }
+
+}</code></pre></div>
+    </div>
+
+    <nav id="page-nav" class="page-nav" aria-label="Điều hướng trang"></nav>
+  </main>
+</div>
+
+<footer id="site-footer" class="site-footer"></footer>
+
+</body>
+</html>

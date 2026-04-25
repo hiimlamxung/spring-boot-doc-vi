@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Integrating with Actuator - Gradle Plugin - Spring Boot 3.5.14 (Tiếng Việt)</title>
+<meta name="description" content="Bản dịch tiếng Việt của tài liệu Spring Boot 3.5.14 - Gradle Plugin: Integrating with Actuator">
+<link rel="stylesheet" href="../../styles.css">
+<script src="../../nav.js" defer></script>
+<script src="../../app.js" defer></script>
+</head>
+<body data-page="build-tool-plugins/gradle-plugin/integrating-with-actuator.html">
+
+<header id="site-header" class="site-header"></header>
+
+<div class="layout">
+  <aside id="sidebar" class="sidebar" aria-label="Mục lục"></aside>
+
+  <main class="main">
+    <h1>Integrating with Actuator</h1>
+
+    <p>Spring Boot Gradle Plugin cung cấp khả năng tích hợp với Spring Boot Actuator, đặc biệt là việc tạo (generate) thông tin build (build information) để Actuator có thể hiển thị thông qua endpoint <code>/actuator/info</code>.</p>
+
+    <section id="integrating-with-actuator.build-info">
+      <h2>1. Generating Build Information (Tạo thông tin build)</h2>
+
+      <p>Endpoint <code>info</code> của Spring Boot Actuator sẽ tự động xuất bản (publish) thông tin build khi có file <code>META-INF/build-info.properties</code> hiện diện. Spring Boot Gradle Plugin cung cấp một <code>BuildInfo task</code> để tạo ra file này.</p>
+
+      <p>Cách dễ nhất để sử dụng task này là thông qua DSL của plugin:</p>
+
+      <p><strong>Groovy DSL:</strong></p>
+      <pre><code>springBoot {
+	buildInfo()
+}
+</code></pre>
+
+      <p><strong>Kotlin DSL:</strong></p>
+      <pre><code>springBoot {
+	buildInfo()
+}
+</code></pre>
+
+      <p>Cấu hình này sẽ:</p>
+      <ul>
+        <li>Tạo một <code>BuildInfo task</code> có tên là <code>bootBuildInfo</code>.</li>
+        <li>Khiến task <code>classes</code> của Java plugin phụ thuộc (depend on) vào task này.</li>
+        <li>Sinh ra file trong thư mục <code>META-INF</code> của resources thuộc main source set (thông thường là <code>build/resources/main</code>).</li>
+      </ul>
+
+      <h3>Các thuộc tính (properties) mặc định của thông tin build</h3>
+
+      <p>Các thuộc tính mặc định mà task sẽ ghi vào file là:</p>
+
+      <table>
+        <thead>
+          <tr>
+            <th>Property</th>
+            <th>Giá trị mặc định</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><code>build.artifact</code></td>
+            <td>Tên cơ bản (base name) của task <code>bootJar</code> hoặc <code>bootWar</code>.</td>
+          </tr>
+          <tr>
+            <td><code>build.group</code></td>
+            <td><code>group</code> của project.</td>
+          </tr>
+          <tr>
+            <td><code>build.name</code></td>
+            <td><code>name</code> của project.</td>
+          </tr>
+          <tr>
+            <td><code>build.version</code></td>
+            <td><code>version</code> của project.</td>
+          </tr>
+          <tr>
+            <td><code>build.time</code></td>
+            <td>Thời điểm (time) project được build.</td>
+          </tr>
+        </tbody>
+      </table>
+
+      <h3>Tuỳ chỉnh giá trị các thuộc tính</h3>
+
+      <p>Các giá trị mặc định của thuộc tính có thể được tuỳ chỉnh thông qua việc cấu hình <code>BuildInfo task</code>:</p>
+
+      <p><strong>Groovy DSL:</strong></p>
+      <pre><code>springBoot {
+	buildInfo {
+		properties {
+			artifact = 'example-app'
+			version = '1.2.3'
+			group = 'com.example'
+			name = 'Example application'
+		}
+	}
+}
+</code></pre>
+
+      <p><strong>Kotlin DSL:</strong></p>
+      <pre><code>springBoot {
+	buildInfo {
+		properties {
+			artifact.set("example-app")
+			version.set("1.2.3")
+			group.set("com.example")
+			name.set("Example application")
+		}
+	}
+}
+</code></pre>
+
+      <h3>Loại trừ (exclude) các thuộc tính mặc định</h3>
+
+      <p>Để loại trừ bất kỳ thuộc tính mặc định nào khỏi thông tin build được tạo ra, hãy thêm tên của thuộc tính đó vào <code>excludes</code>. Ví dụ, thuộc tính <code>time</code> có thể được loại trừ như sau:</p>
+
+      <p><strong>Groovy DSL:</strong></p>
+      <pre><code>springBoot {
+	buildInfo {
+		excludes = ['time']
+	}
+}
+</code></pre>
+
+      <p><strong>Kotlin DSL:</strong></p>
+      <pre><code>springBoot {
+	buildInfo {
+		excludes.set(setOf("time"))
+	}
+}
+</code></pre>
+
+      <div class="admonition note">
+        <p><strong>Ghi chú về thuộc tính <code>build.time</code>:</strong></p>
+        <ul>
+          <li>Giá trị mặc định của <code>build.time</code> là thời điểm (instant) project được build.</li>
+          <li>Hệ quả là task sẽ không bao giờ ở trạng thái up-to-date, dẫn đến nhiều task hơn (bao gồm cả tests) phải được thực thi lại.</li>
+          <li>Output của task luôn thay đổi, ngăn cản việc có một build thực sự lặp lại được (truly repeatable build).</li>
+          <li><strong>Khuyến nghị:</strong> Loại trừ thuộc tính <code>time</code> nếu bạn ưu tiên hiệu năng build hoặc tính lặp lại của build hơn là độ chính xác của <code>build.time</code>.</li>
+        </ul>
+      </div>
+
+      <h3>Thêm các thuộc tính bổ sung (additional properties)</h3>
+
+      <p>Có thể thêm các thuộc tính bổ sung vào thông tin build:</p>
+
+      <p><strong>Groovy DSL:</strong></p>
+      <pre><code>springBoot {
+	buildInfo {
+		properties {
+			additional = [
+				'a': 'alpha',
+				'b': 'bravo'
+			]
+		}
+	}
+}
+</code></pre>
+
+      <p><strong>Kotlin DSL:</strong></p>
+      <pre><code>springBoot {
+	buildInfo {
+		properties {
+			additional.set(mapOf(
+				"a" to "alpha",
+				"b" to "bravo"
+			))
+		}
+	}
+}
+</code></pre>
+
+      <div class="admonition tip">
+        <p><strong>Mẹo:</strong> Giá trị của các thuộc tính trong <code>additionalProperties</code> có thể được tính toán một cách lười biếng (computed lazily) bằng cách sử dụng một <code>Provider</code>.</p>
+      </div>
+    </section>
+
+    <section id="related-links">
+      <h2>Liên kết liên quan</h2>
+      <ul>
+        <li>Phần trước: <a href="aot.html">Ahead-of-Time Processing</a></li>
+        <li>Phần tiếp theo: <a href="reacting.html">Reacting to Other Plugins</a></li>
+        <li>Tham khảo API: <a href="api/java/org/springframework/boot/gradle/tasks/buildinfo/BuildInfo.html"><code>BuildInfo</code></a></li>
+      </ul>
+    </section>
+
+    <nav id="page-nav" class="page-nav" aria-label="Điều hướng trang"></nav>
+  </main>
+</div>
+
+<footer id="site-footer" class="site-footer"></footer>
+
+</body>
+</html>

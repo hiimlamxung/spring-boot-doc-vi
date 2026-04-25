@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Web Services - Spring Boot 3.5.14 (Tiếng Việt)</title>
+<meta name="description" content="Bản dịch tiếng Việt của tài liệu Spring Boot 3.5.14 - Web Services">
+<link rel="stylesheet" href="../../styles.css">
+<script src="../../nav.js" defer></script>
+<script src="../../app.js" defer></script>
+</head>
+<body data-page="reference/io/webservices.html">
+
+<header id="site-header" class="site-header"></header>
+
+<div class="layout">
+  <aside id="sidebar" class="sidebar" aria-label="Mục lục"></aside>
+
+  <main class="main">
+    <h1>Web Services</h1>
+
+    <p>Spring Boot cung cấp tính năng auto-configuration cho Web Services, vì vậy tất cả những gì bạn cần làm là định nghĩa các bean <code>@Endpoint</code> của mình.</p>
+
+    <p>Các tính năng của <a href="https://docs.spring.io/spring-ws/docs/4.1.x/reference/html" target="_blank" rel="noopener">Spring Web Services</a> có thể được truy cập dễ dàng thông qua module <code>spring-boot-starter-webservices</code>.</p>
+
+    <p>Các bean <code>SimpleWsdl11Definition</code> và <code>SimpleXsdSchema</code> có thể được tạo tự động cho các tệp WSDL và XSD của bạn. Để làm điều đó, hãy cấu hình vị trí của chúng như ví dụ sau:</p>
+
+    <p><strong>Properties:</strong></p>
+    <pre><code class="language-properties">spring.webservices.wsdl-locations=classpath:/wsdl</code></pre>
+
+    <p><strong>YAML:</strong></p>
+    <pre><code class="language-yaml">spring:
+  webservices:
+    wsdl-locations: "classpath:/wsdl"</code></pre>
+
+    <h2 id="calling-web-services-with-webservicetemplate">Gọi Web Services bằng WebServiceTemplate</h2>
+
+    <p>Nếu bạn cần gọi các Web Service từ xa trong ứng dụng của mình, bạn có thể sử dụng lớp <code>WebServiceTemplate</code>. Vì các instance của <code>WebServiceTemplate</code> thường cần được tùy chỉnh trước khi sử dụng, Spring Boot không cung cấp sẵn bất kỳ bean <code>WebServiceTemplate</code> nào được auto-configure. Tuy nhiên, Spring Boot tự động cấu hình một <code>WebServiceTemplateBuilder</code>, có thể được dùng để tạo các instance <code>WebServiceTemplate</code> khi cần thiết.</p>
+
+    <p>Đoạn mã sau cho thấy một ví dụ điển hình:</p>
+
+    <p><strong>Java:</strong></p>
+    <pre><code class="language-java">import org.springframework.boot.webservices.client.WebServiceTemplateBuilder;
+import org.springframework.stereotype.Service;
+import org.springframework.ws.client.core.WebServiceTemplate;
+import org.springframework.ws.soap.client.core.SoapActionCallback;
+
+@Service
+public class MyService {
+
+	private final WebServiceTemplate webServiceTemplate;
+
+	public MyService(WebServiceTemplateBuilder webServiceTemplateBuilder) {
+		this.webServiceTemplate = webServiceTemplateBuilder.build();
+	}
+
+	public SomeResponse someWsCall(SomeRequest detailsReq) {
+		return (SomeResponse) this.webServiceTemplate.marshalSendAndReceive(detailsReq,
+				new SoapActionCallback("https://ws.example.com/action"));
+	}
+
+}</code></pre>
+
+    <p><strong>Kotlin:</strong></p>
+    <pre><code class="language-kotlin">import org.springframework.boot.webservices.client.WebServiceTemplateBuilder
+import org.springframework.stereotype.Service
+import org.springframework.ws.client.core.WebServiceTemplate
+import org.springframework.ws.soap.client.core.SoapActionCallback
+
+@Service
+class MyService(webServiceTemplateBuilder: WebServiceTemplateBuilder) {
+
+	private val webServiceTemplate: WebServiceTemplate
+
+	init {
+		webServiceTemplate = webServiceTemplateBuilder.build()
+	}
+
+	fun someWsCall(detailsReq: SomeRequest?): SomeResponse {
+		return webServiceTemplate.marshalSendAndReceive(
+			detailsReq,
+			SoapActionCallback("https://ws.example.com/action")
+		) as SomeResponse
+	}
+
+}</code></pre>
+
+    <p>Theo mặc định, <code>WebServiceTemplateBuilder</code> sẽ phát hiện một <code>WebServiceMessageSender</code> dựa trên HTTP phù hợp bằng cách sử dụng các thư viện HTTP client có sẵn trên classpath. Bạn cũng có thể tùy chỉnh các giá trị timeout cho việc đọc và kết nối đối với từng builder riêng lẻ như sau:</p>
+
+    <p><strong>Java:</strong></p>
+    <pre><code class="language-java">import java.time.Duration;
+
+import org.springframework.boot.http.client.ClientHttpRequestFactorySettings;
+import org.springframework.boot.webservices.client.WebServiceMessageSenderFactory;
+import org.springframework.boot.webservices.client.WebServiceTemplateBuilder;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Configuration;
+import org.springframework.ws.client.core.WebServiceTemplate;
+
+@Configuration(proxyBeanMethods = false)
+public class MyWebServiceTemplateConfiguration {
+
+	@Bean
+	public WebServiceTemplate webServiceTemplate(WebServiceTemplateBuilder builder) {
+		ClientHttpRequestFactorySettings settings = ClientHttpRequestFactorySettings.defaults()
+			.withConnectTimeout(Duration.ofSeconds(2))
+			.withReadTimeout(Duration.ofSeconds(2));
+		builder.httpMessageSenderFactory(WebServiceMessageSenderFactory.http(settings));
+		return builder.build();
+	}
+
+}</code></pre>
+
+    <p><strong>Kotlin:</strong></p>
+    <pre><code class="language-kotlin">import org.springframework.boot.http.client.ClientHttpRequestFactorySettings
+import org.springframework.boot.webservices.client.WebServiceMessageSenderFactory
+import org.springframework.boot.webservices.client.WebServiceTemplateBuilder
+import org.springframework.context.annotation.Bean
+import org.springframework.context.annotation.Configuration
+import org.springframework.ws.client.core.WebServiceTemplate
+import java.time.Duration
+
+@Configuration(proxyBeanMethods = false)
+class MyWebServiceTemplateConfiguration {
+
+	@Bean
+	fun webServiceTemplate(builder: WebServiceTemplateBuilder): WebServiceTemplate {
+		val settings = ClientHttpRequestFactorySettings.defaults()
+				.withConnectTimeout(Duration.ofSeconds(2))
+				.withReadTimeout(Duration.ofSeconds(2))
+		builder.httpMessageSenderFactory(WebServiceMessageSenderFactory.http(settings))
+		return builder.build()
+	}
+
+}</code></pre>
+
+    <p>Bạn cũng có thể thay đổi <a href="rest-client.html#io.rest-client.clienthttprequestfactory.configuration">cấu hình HTTP client toàn cục</a> được sử dụng nếu không có mã tùy chỉnh template cụ thể nào được áp dụng.</p>
+
+    <nav id="page-nav" class="page-nav" aria-label="Điều hướng trang"></nav>
+  </main>
+</div>
+
+<footer id="site-footer" class="site-footer"></footer>
+
+</body>
+</html>

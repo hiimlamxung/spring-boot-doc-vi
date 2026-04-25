@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Process Monitoring - Spring Boot 3.5.14 (Tiếng Việt)</title>
+<meta name="description" content="Bản dịch tiếng Việt của tài liệu Spring Boot 3.5.14 - Process Monitoring">
+<link rel="stylesheet" href="../../styles.css">
+<script src="../../nav.js" defer></script>
+<script src="../../app.js" defer></script>
+</head>
+<body data-page="reference/production-ready-features/process-monitoring.html">
+
+<header id="site-header" class="site-header"></header>
+
+<div class="layout">
+  <aside id="sidebar" class="sidebar" aria-label="Mục lục"></aside>
+
+  <main class="main">
+    <h1>Process Monitoring</h1>
+
+    <p>Trong module <code>spring-boot</code>, bạn có thể tìm thấy hai class dùng để tạo các file thường hữu ích cho việc giám sát tiến trình (process monitoring):</p>
+
+    <ul>
+      <li><p><a href="https://docs.spring.io/spring-boot/3.5.14/api/java/org/springframework/boot/context/ApplicationPidFileWriter.html"><code>ApplicationPidFileWriter</code></a> tạo một file chứa PID của ứng dụng (mặc định, file này được đặt tại thư mục ứng dụng với tên <code>application.pid</code>).</p></li>
+      <li><p><a href="https://docs.spring.io/spring-boot/3.5.14/api/java/org/springframework/boot/web/context/WebServerPortFileWriter.html"><code>WebServerPortFileWriter</code></a> tạo một (hoặc nhiều) file chứa các port của embedded server đang chạy (mặc định, đặt tại thư mục ứng dụng với tên <code>application.port</code>).</p></li>
+    </ul>
+
+    <p>Mặc định, các writer này không được kích hoạt, nhưng bạn có thể bật chúng theo các cách sau:</p>
+
+    <ul>
+      <li><p><a href="#actuator.process-monitoring.configuration">Mở rộng cấu hình</a></p></li>
+      <li><p><a href="#actuator.process-monitoring.programmatically">Bật giám sát tiến trình bằng lập trình</a></p></li>
+    </ul>
+
+    <h2 id="actuator.process-monitoring.configuration">Mở rộng cấu hình</h2>
+
+    <p>Trong file <code>META-INF/spring.factories</code>, bạn có thể kích hoạt application listener (hoặc nhiều listener) ghi file PID:</p>
+
+    <pre><code class="language-none">org.springframework.context.ApplicationListener=\
+org.springframework.boot.context.ApplicationPidFileWriter,\
+org.springframework.boot.web.context.WebServerPortFileWriter</code></pre>
+
+    <h2 id="actuator.process-monitoring.programmatically">Bật giám sát tiến trình bằng lập trình</h2>
+
+    <p>Bạn cũng có thể kích hoạt một application listener bằng cách gọi phương thức <code>SpringApplication.addListeners(&hellip;)</code> và truyền vào đối tượng <a href="https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/io/Writer.html"><code>Writer</code></a> phù hợp. Phương thức này cũng cho phép bạn tùy chỉnh tên file và đường dẫn trong constructor của <a href="https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/io/Writer.html"><code>Writer</code></a>.</p>
+
+    <nav id="page-nav" class="page-nav" aria-label="Điều hướng trang"></nav>
+  </main>
+</div>
+
+<footer id="site-footer" class="site-footer"></footer>
+
+</body>
+</html>

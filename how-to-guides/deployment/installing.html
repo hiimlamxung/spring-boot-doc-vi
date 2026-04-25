@@ -1,0 +1,278 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Installing Spring Boot Applications - Spring Boot 3.5.14 (Tiếng Việt)</title>
+<meta name="description" content="Bản dịch tiếng Việt của tài liệu Spring Boot 3.5.14 - How-to: Installing Spring Boot Applications">
+<link rel="stylesheet" href="../../styles.css">
+<script src="../../nav.js" defer></script>
+<script src="../../app.js" defer></script>
+</head>
+<body data-page="how-to-guides/deployment/installing.html">
+
+<header id="site-header" class="site-header"></header>
+
+<div class="layout">
+  <aside id="sidebar" class="sidebar" aria-label="Mục lục"></aside>
+
+  <main class="main">
+    <h1>Installing Spring Boot Applications</h1>
+
+    <p>Hướng dẫn này trình bày cách cài đặt ứng dụng Spring Boot dưới dạng dịch vụ hệ thống (system service) trên các nền tảng Linux và Windows.</p>
+
+    <section>
+      <h2 id="systemd-service">Cài đặt dưới dạng systemd Service</h2>
+      <p><code>systemd</code> là hệ thống init hiện đại được sử dụng bởi hầu hết các bản phân phối Linux ngày nay. Ứng dụng Spring Boot có thể được khởi chạy như một script dịch vụ <code>systemd</code>.</p>
+
+      <h3 id="creating-systemd-service-file">Tạo file dịch vụ systemd</h3>
+      <p>Đối với một ứng dụng Spring Boot được đóng gói thành uber jar tại <code>/var/myapp/myapp.jar</code>, hãy tạo một file dịch vụ tên <code>myapp.service</code> trong <code>/etc/systemd/system</code>:</p>
+
+      <pre><code>[Unit]
+Description=myapp
+After=syslog.target network.target
+
+[Service]
+User=myapp
+Group=myapp
+
+Type=exec
+ExecStart=/path/to/java/home/bin/java -jar /var/myapp/myapp.jar
+WorkingDirectory=/var/myapp
+SuccessExitStatus=143
+
+[Install]
+WantedBy=multi-user.target
+</code></pre>
+
+      <p><strong>Các tùy chỉnh bắt buộc:</strong></p>
+      <ul>
+        <li><code>Description</code> - tên/mô tả ứng dụng</li>
+        <li><code>User</code> và <code>Group</code> - tài khoản người dùng chạy dịch vụ</li>
+        <li><code>ExecStart</code> - đường dẫn đầy đủ tới Java executable và file jar</li>
+        <li><code>WorkingDirectory</code> - thư mục làm việc của ứng dụng</li>
+      </ul>
+
+      <p>Trường <code>ExecStart</code> mặc định sử dụng lệnh <code>run</code>.</p>
+
+      <h3 id="enable-auto-start-systemd">Bật tự động khởi động khi boot</h3>
+      <pre><code>$ systemctl enable myapp.service
+</code></pre>
+      <p>Để biết thêm chi tiết, xem <code>man systemctl</code>.</p>
+    </section>
+
+    <hr>
+
+    <section>
+      <h2 id="initd-service">Cài đặt dưới dạng init.d Service (System V)</h2>
+
+      <h3 id="creating-fully-executable-jar">Tạo Fully Executable JAR</h3>
+      <p>Để sử dụng ứng dụng của bạn như một dịch vụ <code>init.d</code>, hãy cấu hình build để tạo ra một <strong>fully executable jar</strong> (jar có thể thực thi hoàn toàn).</p>
+
+      <h4 id="maven-config">Cấu hình Maven</h4>
+      <pre><code>&lt;plugin&gt;
+	&lt;groupId&gt;org.springframework.boot&lt;/groupId&gt;
+	&lt;artifactId&gt;spring-boot-maven-plugin&lt;/artifactId&gt;
+	&lt;configuration&gt;
+		&lt;executable&gt;true&lt;/executable&gt;
+	&lt;/configuration&gt;
+&lt;/plugin&gt;
+</code></pre>
+
+      <h4 id="gradle-config">Cấu hình Gradle</h4>
+      <pre><code>tasks.named('bootJar') {
+	launchScript()
+}
+</code></pre>
+
+      <h3 id="important-considerations">Lưu ý quan trọng</h3>
+      <div class="admonition warning">
+        <p><strong>Hạn chế:</strong></p>
+        <ul>
+          <li>Một số công cụ có thể không chấp nhận định dạng fully executable (ví dụ: <code>jar -xf</code> có thể thất bại)</li>
+          <li>Không thể tạo fully executable cho file jar định dạng Zip64</li>
+          <li>Chỉ sử dụng cho việc thực thi trực tiếp, không dùng với <code>java -jar</code> hoặc triển khai trong servlet container</li>
+          <li>Chỉ jar định dạng chuẩn (kèm tùy chọn nested jar định dạng zip64) mới có thể fully executable</li>
+        </ul>
+      </div>
+
+      <h3 id="install-as-initd-service">Cài đặt dưới dạng init.d Service</h3>
+      <p>Tạo một symlink tới <code>/etc/init.d</code>:</p>
+      <pre><code>$ sudo ln -s /var/myapp/myapp.jar /etc/init.d/myapp
+</code></pre>
+
+      <h3 id="operating-the-service">Vận hành dịch vụ</h3>
+      <p>Khởi động dịch vụ (trên hệ thống dựa trên Debian):</p>
+      <pre><code>$ service myapp start
+</code></pre>
+
+      <p>Các lệnh chuẩn được hỗ trợ:</p>
+      <ul>
+        <li><code>start</code> - khởi động dịch vụ</li>
+        <li><code>stop</code> - dừng dịch vụ</li>
+        <li><code>restart</code> - khởi động lại dịch vụ</li>
+        <li><code>status</code> - kiểm tra trạng thái dịch vụ</li>
+      </ul>
+
+      <h3 id="enable-auto-start-initd">Bật tự động khởi động khi boot</h3>
+      <p>Đối với hệ thống dựa trên Debian:</p>
+      <pre><code>$ update-rc.d myapp defaults &lt;priority&gt;
+</code></pre>
+
+      <h3 id="troubleshooting">Khắc phục sự cố</h3>
+      <p>Kiểm tra file log để tìm lỗi:</p>
+      <pre><code>$ cat /var/log/&lt;appname&gt;.log
+</code></pre>
+
+      <h3 id="default-launch-script-features">Tính năng mặc định của Launch Script</h3>
+      <p>Launch script được nhúng sẵn hỗ trợ:</p>
+      <ul>
+        <li>Khởi động dịch vụ với quyền của owner file jar</li>
+        <li>Theo dõi PID ứng dụng qua <code>/var/run/&lt;appname&gt;/&lt;appname&gt;.pid</code></li>
+        <li>Ghi log console vào <code>/var/log/&lt;appname&gt;.log</code></li>
+        <li>Hoạt động trên CentOS và Ubuntu; các nền tảng khác (OS X, FreeBSD) cần script tùy chỉnh</li>
+      </ul>
+    </section>
+
+    <hr>
+
+    <section>
+      <h2 id="securing-initd-service">Bảo mật init.d Service</h2>
+
+      <h3 id="user-account-security">Bảo mật tài khoản người dùng</h3>
+      <p>Không bao giờ chạy ứng dụng Spring Boot dưới quyền <code>root</code>. Thay vào đó:</p>
+
+      <p><strong>Tạo một user riêng:</strong></p>
+      <pre><code>$ chown bootapp:bootapp your-app.jar
+</code></pre>
+      <p>Script mặc định sẽ sử dụng biến môi trường <code>RUN_AS_USER</code> hoặc owner của file jar.</p>
+
+      <p><strong>Vô hiệu hóa login shell:</strong></p>
+      <pre><code>$ usermod -s /usr/sbin/nologin bootapp
+</code></pre>
+
+      <h3 id="jar-file-permissions">Phân quyền file Jar</h3>
+      <p><strong>Đặt quyền hạn chế:</strong></p>
+      <pre><code>$ chmod 500 your-app.jar
+</code></pre>
+      <p>Chỉ cho phép owner đọc và thực thi.</p>
+
+      <p><strong>Làm cho file jar bất biến:</strong></p>
+      <pre><code>$ sudo chattr +i your-app.jar
+</code></pre>
+      <p>Ngăn chặn việc sửa đổi bởi mọi user, kể cả root.</p>
+
+      <h3 id="conf-file-security">Bảo mật file cấu hình</h3>
+      <p>Nếu sử dụng file <code>.conf</code> (được đọc bởi root đối với dịch vụ <code>systemd</code>):</p>
+      <pre><code>$ chmod 400 your-app.conf
+$ sudo chown root:root your-app.conf
+</code></pre>
+    </section>
+
+    <hr>
+
+    <section>
+      <h2 id="customizing-startup-script">Tùy chỉnh Startup Script</h2>
+
+      <h3 id="customizing-when-written">Tùy chỉnh khi script được ghi</h3>
+      <p>Sử dụng tùy chọn <code>embeddedLaunchScriptProperties</code> (Maven) hoặc thuộc tính <code>properties</code> trong <code>launchScript</code> (Gradle).</p>
+
+      <h4 id="supported-property-substitutions">Các thuộc tính thay thế được hỗ trợ</h4>
+      <table>
+        <thead>
+          <tr>
+            <th>Tên</th>
+            <th>Mô tả</th>
+            <th>Mặc định Gradle</th>
+            <th>Mặc định Maven</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr><td><code>mode</code></td><td>Chế độ script</td><td><code>auto</code></td><td><code>auto</code></td></tr>
+          <tr><td><code>initInfoProvides</code></td><td>Phần INIT INFO Provides</td><td><code>${task.baseName}</code></td><td><code>${project.artifactId}</code></td></tr>
+          <tr><td><code>initInfoRequiredStart</code></td><td>Phần Required-Start</td><td><code>$remote_fs $syslog $network</code></td><td><code>$remote_fs $syslog $network</code></td></tr>
+          <tr><td><code>initInfoRequiredStop</code></td><td>Phần Required-Stop</td><td><code>$remote_fs $syslog $network</code></td><td><code>$remote_fs $syslog $network</code></td></tr>
+          <tr><td><code>initInfoDefaultStart</code></td><td>Phần Default-Start</td><td><code>2 3 4 5</code></td><td><code>2 3 4 5</code></td></tr>
+          <tr><td><code>initInfoDefaultStop</code></td><td>Phần Default-Stop</td><td><code>0 1 6</code></td><td><code>0 1 6</code></td></tr>
+          <tr><td><code>initInfoShortDescription</code></td><td>Phần Short-Description</td><td>Phiên bản một dòng của <code>${project.description}</code></td><td><code>${project.name}</code></td></tr>
+          <tr><td><code>initInfoDescription</code></td><td>Phần Description</td><td><code>${project.description}</code></td><td><code>${project.description}</code></td></tr>
+          <tr><td><code>initInfoChkconfig</code></td><td>Phần chkconfig</td><td><code>2345 99 01</code></td><td><code>2345 99 01</code></td></tr>
+          <tr><td><code>confFolder</code></td><td>Giá trị mặc định CONF_FOLDER</td><td>Thư mục chứa jar</td><td>Thư mục chứa jar</td></tr>
+          <tr><td><code>inlinedConfScript</code></td><td>Script file để inline vào launch script (cho biến môi trường như JAVA_OPTS)</td><td>—</td><td>—</td></tr>
+          <tr><td><code>logFolder</code></td><td>Giá trị mặc định LOG_FOLDER (chỉ init.d)</td><td>—</td><td>—</td></tr>
+          <tr><td><code>logFilename</code></td><td>Giá trị mặc định LOG_FILENAME (chỉ init.d)</td><td>—</td><td>—</td></tr>
+          <tr><td><code>pidFolder</code></td><td>Giá trị mặc định PID_FOLDER (chỉ init.d)</td><td>—</td><td>—</td></tr>
+          <tr><td><code>pidFilename</code></td><td>Tên file PID mặc định trong PID_FOLDER (chỉ init.d)</td><td>—</td><td>—</td></tr>
+          <tr><td><code>useStartStopDaemon</code></td><td>Có sử dụng lệnh <code>start-stop-daemon</code> hay không</td><td><code>true</code></td><td><code>true</code></td></tr>
+          <tr><td><code>stopWaitTime</code></td><td>Giá trị mặc định STOP_WAIT_TIME (giây, chỉ init.d)</td><td>60</td><td>60</td></tr>
+        </tbody>
+      </table>
+
+      <h3 id="customizing-when-runs">Tùy chỉnh khi script chạy</h3>
+      <p>Sử dụng biến môi trường hoặc file cấu hình <code>.conf</code>.</p>
+
+      <h4 id="supported-environment-variables">Các biến môi trường được hỗ trợ</h4>
+      <table>
+        <thead>
+          <tr>
+            <th>Biến</th>
+            <th>Mô tả</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr><td><code>MODE</code></td><td>Chế độ vận hành: <code>auto</code> (mặc định), <code>service</code>, hoặc <code>run</code></td></tr>
+          <tr><td><code>RUN_AS_USER</code></td><td>User chạy ứng dụng (mặc định là owner của file jar)</td></tr>
+          <tr><td><code>USE_START_STOP_DAEMON</code></td><td>Có sử dụng lệnh <code>start-stop-daemon</code> hay không (mặc định: <code>true</code>)</td></tr>
+          <tr><td><code>PID_FOLDER</code></td><td>Tên gốc của thư mục pid (mặc định: <code>/var/run</code>)</td></tr>
+          <tr><td><code>LOG_FOLDER</code></td><td>Thư mục chứa file log (mặc định: <code>/var/log</code>)</td></tr>
+          <tr><td><code>CONF_FOLDER</code></td><td>Thư mục đọc file .conf (mặc định: thư mục chứa jar)</td></tr>
+          <tr><td><code>LOG_FILENAME</code></td><td>Tên file log (mặc định: <code>&lt;appname&gt;.log</code>)</td></tr>
+          <tr><td><code>APP_NAME</code></td><td>Tên ứng dụng (đoán từ symlink hoặc đặt thủ công)</td></tr>
+          <tr><td><code>RUN_ARGS</code></td><td>Tham số truyền vào ứng dụng Spring Boot</td></tr>
+          <tr><td><code>JAVA_HOME</code></td><td>Vị trí Java executable (mặc định tự dò qua PATH)</td></tr>
+          <tr><td><code>JAVA_OPTS</code></td><td>Các tùy chọn truyền cho JVM khi khởi chạy</td></tr>
+          <tr><td><code>JARFILE</code></td><td>Vị trí file jar tường minh (cho file jar bên ngoài)</td></tr>
+          <tr><td><code>DEBUG</code></td><td>Nếu được đặt, bật cờ shell <code>-x</code> để debug logic script</td></tr>
+          <tr><td><code>STOP_WAIT_TIME</code></td><td>Thời gian (giây) chờ trước khi force shutdown (mặc định: 60)</td></tr>
+        </tbody>
+      </table>
+
+      <div class="admonition note">
+        <p><strong>Lưu ý:</strong> <code>PID_FOLDER</code>, <code>LOG_FOLDER</code> và <code>LOG_FILENAME</code> chỉ hợp lệ với dịch vụ <code>init.d</code>. Đối với <code>systemd</code>, hãy sử dụng cấu hình trong file unit của dịch vụ.</p>
+      </div>
+
+      <h3 id="using-conf-file">Sử dụng file cấu hình .conf</h3>
+      <p>Lưu cấu hình trong một file <code>.conf</code> có cùng tên với file jar. Với <code>/var/myapp/myapp.jar</code>, hãy tạo <code>/var/myapp/myapp.conf</code>:</p>
+      <pre><code>JAVA_OPTS=-Xmx1024M
+LOG_FOLDER=/custom/log/folder
+</code></pre>
+      <p>Vị trí file <code>.conf</code> có thể được tùy chỉnh thông qua biến môi trường <code>CONF_FOLDER</code>.</p>
+      <p>Để xem hướng dẫn bảo mật file <code>.conf</code>, hãy tham khảo phần <a href="#securing-initd-service">Bảo mật init.d Service</a>.</p>
+    </section>
+
+    <hr>
+
+    <section>
+      <h2 id="windows-services">Microsoft Windows Services</h2>
+      <p>Ứng dụng Spring Boot có thể chạy như Windows service bằng cách sử dụng <a href="https://github.com/kohsuke/winsw"><code>winsw</code></a>.</p>
+      <p>Một <a href="https://github.com/snicoll/spring-boot-daemon">project mẫu được duy trì riêng</a> cung cấp hướng dẫn từng bước để tạo Windows service cho ứng dụng Spring Boot của bạn.</p>
+    </section>
+
+    <hr>
+
+    <section>
+      <h2 id="related-docs">Tài liệu liên quan</h2>
+      <ul>
+        <li><a href="https://docs.spring.io/spring-boot/3.5/how-to/deployment/cloud.html">Deploying to the Cloud</a></li>
+        <li><a href="https://docs.spring.io/spring-boot/3.5/how-to/docker-compose.html">Docker Compose</a></li>
+      </ul>
+    </section>
+
+    <nav id="page-nav" class="page-nav" aria-label="Điều hướng trang"></nav>
+  </main>
+</div>
+
+<footer id="site-footer" class="site-footer"></footer>
+
+</body>
+</html>

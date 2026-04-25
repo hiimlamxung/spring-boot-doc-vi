@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Configuration Classes - Spring Boot 3.5.14 (Tiếng Việt)</title>
+<meta name="description" content="Bản dịch tiếng Việt của tài liệu Spring Boot 3.5.14 - Configuration Classes (Các lớp cấu hình)">
+<link rel="stylesheet" href="../../styles.css">
+<script src="../../nav.js" defer></script>
+<script src="../../app.js" defer></script>
+</head>
+<body data-page="reference/developing-with-spring-boot/configuration-classes.html">
+
+<header id="site-header" class="site-header"></header>
+
+<div class="layout">
+  <aside id="sidebar" class="sidebar" aria-label="Mục lục"></aside>
+
+  <main class="main">
+    <h1>Configuration Classes (Các lớp cấu hình)</h1>
+
+    <p>
+      Spring Boot ưu tiên cấu hình dựa trên Java (<em>Java-based configuration</em>).
+      Mặc dù có thể sử dụng
+      <a href="https://docs.spring.io/spring-boot/3.5.14/api/java/org/springframework/boot/SpringApplication.html" target="_blank" rel="noopener"><code>SpringApplication</code></a>
+      với các nguồn XML, chúng tôi thường khuyến nghị rằng nguồn chính (<em>primary source</em>) của bạn nên là một lớp
+      <a href="https://docs.spring.io/spring-framework/docs/6.2.x/javadoc-api/org/springframework/context/annotation/Configuration.html" target="_blank" rel="noopener"><code>@Configuration</code></a>
+      duy nhất. Thông thường, lớp định nghĩa phương thức <code>main</code> là một ứng cử viên phù hợp để làm
+      <a href="https://docs.spring.io/spring-framework/docs/6.2.x/javadoc-api/org/springframework/context/annotation/Configuration.html" target="_blank" rel="noopener"><code>@Configuration</code></a>
+      chính.
+    </p>
+
+    <p>
+      Có rất nhiều ví dụ cấu hình Spring đã được công bố trên Internet sử dụng XML configuration.
+      Nếu có thể, hãy luôn cố gắng dùng cấu hình tương đương dựa trên Java (<em>Java-based configuration</em>).
+      Tìm kiếm các annotation <code>Enable*</code> có thể là một điểm khởi đầu tốt.
+    </p>
+
+    <h2>Importing Additional Configuration Classes (Nhập thêm các lớp cấu hình)</h2>
+
+    <p>
+      Bạn không nhất thiết phải đặt toàn bộ
+      <a href="https://docs.spring.io/spring-framework/docs/6.2.x/javadoc-api/org/springframework/context/annotation/Configuration.html" target="_blank" rel="noopener"><code>@Configuration</code></a>
+      của mình vào một lớp duy nhất. Annotation
+      <a href="https://docs.spring.io/spring-framework/docs/6.2.x/javadoc-api/org/springframework/context/annotation/Import.html" target="_blank" rel="noopener"><code>@Import</code></a>
+      có thể được dùng để nhập (<em>import</em>) thêm các lớp cấu hình khác. Hoặc, bạn có thể sử dụng
+      <a href="https://docs.spring.io/spring-framework/docs/6.2.x/javadoc-api/org/springframework/context/annotation/ComponentScan.html" target="_blank" rel="noopener"><code>@ComponentScan</code></a>
+      để tự động phát hiện toàn bộ các Spring component, bao gồm cả các lớp
+      <a href="https://docs.spring.io/spring-framework/docs/6.2.x/javadoc-api/org/springframework/context/annotation/Configuration.html" target="_blank" rel="noopener"><code>@Configuration</code></a>.
+    </p>
+
+    <h2>Importing XML Configuration (Nhập cấu hình XML)</h2>
+
+    <p>
+      Nếu bạn bắt buộc phải dùng cấu hình dựa trên XML, chúng tôi vẫn khuyến nghị bạn nên bắt đầu bằng một lớp
+      <a href="https://docs.spring.io/spring-framework/docs/6.2.x/javadoc-api/org/springframework/context/annotation/Configuration.html" target="_blank" rel="noopener"><code>@Configuration</code></a>.
+      Sau đó, bạn có thể dùng annotation
+      <a href="https://docs.spring.io/spring-framework/docs/6.2.x/javadoc-api/org/springframework/context/annotation/ImportResource.html" target="_blank" rel="noopener"><code>@ImportResource</code></a>
+      để nạp các tệp cấu hình XML.
+    </p>
+
+    <nav id="page-nav" class="page-nav" aria-label="Điều hướng trang"></nav>
+  </main>
+</div>
+
+<footer id="site-footer" class="site-footer"></footer>
+
+</body>
+</html>

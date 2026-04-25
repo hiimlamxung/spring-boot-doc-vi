@@ -1,0 +1,610 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Spring Security - Spring Boot 3.5.14 (Tiếng Việt)</title>
+<meta name="description" content="Bản dịch tiếng Việt của tài liệu Spring Boot 3.5.14 - Spring Security">
+<link rel="stylesheet" href="../../styles.css">
+<script src="../../nav.js" defer></script>
+<script src="../../app.js" defer></script>
+</head>
+<body data-page="reference/web/spring-security.html">
+
+<header id="site-header" class="site-header"></header>
+
+<div class="layout">
+  <aside id="sidebar" class="sidebar" aria-label="Mục lục"></aside>
+
+  <main class="main">
+    <h1>Spring Security</h1>
+
+    <p>
+      Nếu <a href="https://spring.io/projects/spring-security" target="_blank" rel="noopener">Spring Security</a> có trên classpath, các ứng dụng web sẽ được bảo mật theo mặc định. Điều này bao gồm cả việc bảo mật endpoint <code>/error</code> của Spring Boot. Spring Boot dựa vào chiến lược <em>content-negotiation</em> của Spring Security để xác định nên dùng <code>httpBasic</code> hay <code>formLogin</code>.
+      Để bổ sung <em>method-level security</em> cho ứng dụng web, bạn cũng có thể thêm <a href="https://docs.spring.io/spring-security/site/docs/6.5.x/api/org/springframework/security/config/annotation/method/configuration/EnableMethodSecurity.html" target="_blank" rel="noopener"><code>@EnableMethodSecurity</code></a> với các thiết lập mong muốn. Thông tin bổ sung có trong <a href="https://docs.spring.io/spring-security/reference/6.5/servlet/authorization/method-security.html" target="_blank" rel="noopener">Spring Security Reference Guide</a>.
+    </p>
+
+    <p>
+      <a href="https://docs.spring.io/spring-security/site/docs/6.5.x/api/org/springframework/security/core/userdetails/UserDetailsService.html" target="_blank" rel="noopener"><code>UserDetailsService</code></a> mặc định có một người dùng duy nhất. Tên người dùng là <code>user</code>, và mật khẩu được sinh ngẫu nhiên và in ra ở mức WARN khi ứng dụng khởi động, như ví dụ sau:
+    </p>
+
+<pre><code>Using generated security password: 78fa095d-3f4c-48b1-ad50-e24c31d5cf35
+
+This generated password is for development use only. Your security configuration must be updated before running your application in production.</code></pre>
+
+    <div class="admonition note">
+      Nếu bạn tinh chỉnh cấu hình logging, hãy đảm bảo rằng category <code>org.springframework.boot.autoconfigure.security</code> được thiết lập để ghi các thông điệp ở mức <code>WARN</code>. Nếu không, mật khẩu mặc định sẽ không được in ra.
+    </div>
+
+    <p>Bạn có thể thay đổi tên người dùng và mật khẩu bằng cách cung cấp các thuộc tính <code>spring.security.user.name</code> và <code>spring.security.user.password</code>.</p>
+
+    <p>Các tính năng cơ bản bạn nhận được mặc định trong một ứng dụng web là:</p>
+
+    <ul>
+      <li>Một bean <a href="https://docs.spring.io/spring-security/site/docs/6.5.x/api/org/springframework/security/core/userdetails/UserDetailsService.html" target="_blank" rel="noopener"><code>UserDetailsService</code></a> (hoặc <a href="https://docs.spring.io/spring-security/site/docs/6.5.x/api/org/springframework/security/core/userdetails/ReactiveUserDetailsService.html" target="_blank" rel="noopener"><code>ReactiveUserDetailsService</code></a> đối với ứng dụng WebFlux) với kho lưu trữ trong bộ nhớ và một người dùng duy nhất với mật khẩu được sinh tự động (xem <a href="https://docs.spring.io/spring-boot/3.5/api/java/org/springframework/boot/autoconfigure/security/SecurityProperties.User.html" target="_blank" rel="noopener"><code>SecurityProperties.User</code></a> để biết các thuộc tính của người dùng).</li>
+      <li>Đăng nhập dạng form (<em>form-based login</em>) hoặc bảo mật HTTP Basic (tuỳ thuộc vào header <code>Accept</code> trong yêu cầu) cho toàn bộ ứng dụng (bao gồm cả các actuator endpoint nếu actuator có trên classpath).</li>
+      <li>Một <a href="https://docs.spring.io/spring-security/site/docs/6.5.x/api/org/springframework/security/authentication/DefaultAuthenticationEventPublisher.html" target="_blank" rel="noopener"><code>DefaultAuthenticationEventPublisher</code></a> để công bố các sự kiện xác thực.</li>
+    </ul>
+
+    <p>Bạn có thể cung cấp một <a href="https://docs.spring.io/spring-security/site/docs/6.5.x/api/org/springframework/security/authentication/AuthenticationEventPublisher.html" target="_blank" rel="noopener"><code>AuthenticationEventPublisher</code></a> khác bằng cách thêm một bean cho nó.</p>
+
+    <h2 id="web.security.spring-mvc">MVC Security</h2>
+
+    <p>Cấu hình bảo mật mặc định được hiện thực trong <a href="https://docs.spring.io/spring-boot/3.5/api/java/org/springframework/boot/autoconfigure/security/servlet/SecurityAutoConfiguration.html" target="_blank" rel="noopener"><code>SecurityAutoConfiguration</code></a> và <a href="https://docs.spring.io/spring-boot/3.5/api/java/org/springframework/boot/autoconfigure/security/servlet/UserDetailsServiceAutoConfiguration.html" target="_blank" rel="noopener"><code>UserDetailsServiceAutoConfiguration</code></a>. <code>SecurityAutoConfiguration</code> import <code>SpringBootWebSecurityConfiguration</code> cho web security và <code>UserDetailsServiceAutoConfiguration</code> cho xác thực.</p>
+
+    <p>Để tắt hoàn toàn cấu hình bảo mật mặc định cho ứng dụng web, bao gồm cả Actuator security, hoặc để kết hợp nhiều thành phần Spring Security như OAuth2 Client và Resource Server, hãy thêm một bean kiểu <a href="https://docs.spring.io/spring-security/site/docs/6.5.x/api/org/springframework/security/web/SecurityFilterChain.html" target="_blank" rel="noopener"><code>SecurityFilterChain</code></a> (việc làm này không vô hiệu hoá cấu hình <code>UserDetailsService</code>). Để cũng tắt cấu hình <code>UserDetailsService</code>, hãy thêm một bean kiểu <code>UserDetailsService</code>, <a href="https://docs.spring.io/spring-security/site/docs/6.5.x/api/org/springframework/security/authentication/AuthenticationProvider.html" target="_blank" rel="noopener"><code>AuthenticationProvider</code></a>, hoặc <a href="https://docs.spring.io/spring-security/site/docs/6.5.x/api/org/springframework/security/authentication/AuthenticationManager.html" target="_blank" rel="noopener"><code>AuthenticationManager</code></a>.</p>
+
+    <p>Auto-configuration của <code>UserDetailsService</code> cũng sẽ lùi lại (back off) khi bất kỳ module Spring Security nào sau đây có trên classpath:</p>
+    <ul>
+      <li><code>spring-security-oauth2-client</code></li>
+      <li><code>spring-security-oauth2-resource-server</code></li>
+      <li><code>spring-security-saml2-service-provider</code></li>
+    </ul>
+
+    <p>Để sử dụng <code>UserDetailsService</code> cùng với một hoặc nhiều dependency trên, hãy định nghĩa bean <a href="https://docs.spring.io/spring-security/site/docs/6.5.x/api/org/springframework/security/provisioning/InMemoryUserDetailsManager.html" target="_blank" rel="noopener"><code>InMemoryUserDetailsManager</code></a> của riêng bạn.</p>
+
+    <p>Các quy tắc truy cập (<em>access rules</em>) có thể được ghi đè bằng cách thêm một bean <code>SecurityFilterChain</code> tuỳ chỉnh. Spring Boot cung cấp các phương thức tiện lợi có thể được dùng để ghi đè quy tắc truy cập cho actuator endpoint và static resource. <a href="https://docs.spring.io/spring-boot/3.5/api/java/org/springframework/boot/actuate/autoconfigure/security/servlet/EndpointRequest.html" target="_blank" rel="noopener"><code>EndpointRequest</code></a> có thể được dùng để tạo một <a href="https://docs.spring.io/spring-security/site/docs/6.5.x/api/org/springframework/security/web/util/matcher/RequestMatcher.html" target="_blank" rel="noopener"><code>RequestMatcher</code></a> dựa trên thuộc tính <code>management.endpoints.web.base-path</code>. <a href="https://docs.spring.io/spring-boot/3.5/api/java/org/springframework/boot/autoconfigure/security/servlet/PathRequest.html" target="_blank" rel="noopener"><code>PathRequest</code></a> có thể được dùng để tạo <code>RequestMatcher</code> cho các tài nguyên tại các vị trí thường dùng.</p>
+
+    <h2 id="web.security.spring-webflux">WebFlux Security</h2>
+
+    <p>Tương tự ứng dụng Spring MVC, bạn có thể bảo mật ứng dụng WebFlux của mình bằng cách thêm dependency <code>spring-boot-starter-security</code>. Cấu hình bảo mật mặc định được hiện thực trong <a href="https://docs.spring.io/spring-boot/3.5/api/java/org/springframework/boot/autoconfigure/security/reactive/ReactiveSecurityAutoConfiguration.html" target="_blank" rel="noopener"><code>ReactiveSecurityAutoConfiguration</code></a> và <a href="https://docs.spring.io/spring-boot/3.5/api/java/org/springframework/boot/autoconfigure/security/reactive/ReactiveUserDetailsServiceAutoConfiguration.html" target="_blank" rel="noopener"><code>ReactiveUserDetailsServiceAutoConfiguration</code></a>. Ngoài ứng dụng web reactive, cấu hình thứ hai cũng được auto-configure khi RSocket được sử dụng. <code>ReactiveSecurityAutoConfiguration</code> import <code>WebFluxSecurityConfiguration</code> cho web security. <code>ReactiveUserDetailsServiceAutoConfiguration</code> tự động cấu hình xác thực.</p>
+
+    <p>Để tắt hoàn toàn cấu hình bảo mật mặc định cho ứng dụng web, bao gồm cả Actuator security, hãy thêm một bean kiểu <a href="https://docs.spring.io/spring-security/site/docs/6.5.x/api/org/springframework/security/web/server/WebFilterChainProxy.html" target="_blank" rel="noopener"><code>WebFilterChainProxy</code></a> (việc làm này không vô hiệu hoá cấu hình <code>ReactiveUserDetailsService</code>). Để cũng tắt cấu hình <code>ReactiveUserDetailsService</code>, hãy thêm một bean kiểu <code>ReactiveUserDetailsService</code> hoặc <a href="https://docs.spring.io/spring-security/site/docs/6.5.x/api/org/springframework/security/authentication/ReactiveAuthenticationManager.html" target="_blank" rel="noopener"><code>ReactiveAuthenticationManager</code></a>.</p>
+
+    <p>Auto-configuration cũng sẽ lùi lại khi bất kỳ module Spring Security nào sau đây có trên classpath:</p>
+    <ul>
+      <li><code>spring-security-oauth2-client</code></li>
+      <li><code>spring-security-oauth2-resource-server</code></li>
+    </ul>
+
+    <p>Để sử dụng <code>ReactiveUserDetailsService</code> cùng với một hoặc nhiều dependency trên, hãy định nghĩa bean <a href="https://docs.spring.io/spring-security/site/docs/6.5.x/api/org/springframework/security/core/userdetails/MapReactiveUserDetailsService.html" target="_blank" rel="noopener"><code>MapReactiveUserDetailsService</code></a> của riêng bạn.</p>
+
+    <p>Các quy tắc truy cập và việc sử dụng nhiều thành phần Spring Security như OAuth 2 Client và Resource Server có thể được cấu hình bằng cách thêm một bean <a href="https://docs.spring.io/spring-security/site/docs/6.5.x/api/org/springframework/security/web/server/SecurityWebFilterChain.html" target="_blank" rel="noopener"><code>SecurityWebFilterChain</code></a> tuỳ chỉnh. Spring Boot cung cấp các phương thức tiện lợi có thể dùng để ghi đè access rule cho actuator endpoint và static resource. <a href="https://docs.spring.io/spring-boot/3.5/api/java/org/springframework/boot/actuate/autoconfigure/security/reactive/EndpointRequest.html" target="_blank" rel="noopener"><code>EndpointRequest</code></a> có thể được dùng để tạo một <a href="https://docs.spring.io/spring-security/site/docs/6.5.x/api/org/springframework/security/web/server/util/matcher/ServerWebExchangeMatcher.html" target="_blank" rel="noopener"><code>ServerWebExchangeMatcher</code></a> dựa trên thuộc tính <code>management.endpoints.web.base-path</code>.</p>
+
+    <p><a href="https://docs.spring.io/spring-boot/3.5/api/java/org/springframework/boot/autoconfigure/security/reactive/PathRequest.html" target="_blank" rel="noopener"><code>PathRequest</code></a> có thể được dùng để tạo <code>ServerWebExchangeMatcher</code> cho các tài nguyên tại các vị trí thường dùng.</p>
+
+    <p>Ví dụ, bạn có thể tuỳ biến cấu hình bảo mật bằng cách thêm đoạn như sau:</p>
+
+<pre><code class="language-java">import org.springframework.boot.autoconfigure.security.reactive.PathRequest;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Configuration;
+import org.springframework.security.config.web.server.ServerHttpSecurity;
+import org.springframework.security.web.server.SecurityWebFilterChain;
+
+import static org.springframework.security.config.Customizer.withDefaults;
+
+@Configuration(proxyBeanMethods = false)
+public class MyWebFluxSecurityConfiguration {
+
+    @Bean
+    public SecurityWebFilterChain springSecurityFilterChain(ServerHttpSecurity http) {
+        http.authorizeExchange((exchange) -&gt; {
+            exchange.matchers(PathRequest.toStaticResources().atCommonLocations()).permitAll();
+            exchange.pathMatchers("/foo", "/bar").authenticated();
+        });
+        http.formLogin(withDefaults());
+        return http.build();
+    }
+
+}</code></pre>
+
+    <h2 id="web.security.oauth2">OAuth2</h2>
+
+    <p><a href="https://oauth.net/2/" target="_blank" rel="noopener">OAuth2</a> là một framework cấp quyền (<em>authorization framework</em>) được sử dụng rộng rãi và được Spring hỗ trợ.</p>
+
+    <h3 id="web.security.oauth2.client">Client</h3>
+
+    <p>Nếu bạn có <code>spring-security-oauth2-client</code> trên classpath, bạn có thể tận dụng auto-configuration để thiết lập OAuth2/OpenID Connect client. Cấu hình này sử dụng các thuộc tính dưới <a href="https://docs.spring.io/spring-boot/3.5/api/java/org/springframework/boot/autoconfigure/security/oauth2/client/OAuth2ClientProperties.html" target="_blank" rel="noopener"><code>OAuth2ClientProperties</code></a>. Cùng các thuộc tính này áp dụng cho cả ứng dụng servlet và reactive.</p>
+
+    <p>Mỗi <em>registration</em> phải chỉ định một OAuth 2 provider. Khi được đặt, giá trị của thuộc tính <code>spring.security.oauth2.client.registration.&lt;registration-id&gt;.provider</code> được dùng để chỉ định provider của registration. Nếu thuộc tính <code>provider</code> không được đặt, ID của registration sẽ được dùng thay thế. Cả hai cách tiếp cận được thể hiện trong ví dụ sau:</p>
+
+    <div class="code-tabs">
+      <strong>Properties</strong>
+<pre><code class="language-properties">spring.security.oauth2.client.registration.my-client.client-id=abcd
+spring.security.oauth2.client.registration.my-client.client-secret=password
+spring.security.oauth2.client.registration.my-client.provider=example
+spring.security.oauth2.client.registration.example.client-id=abcd
+spring.security.oauth2.client.registration.example.client-secret=password</code></pre>
+      <strong>YAML</strong>
+<pre><code class="language-yaml">spring:
+  security:
+    oauth2:
+      client:
+        registration:
+          my-client:
+            client-id: "abcd"
+            client-secret: "password"
+            provider: "example"
+          example:
+            client-id: "abcd"
+            client-secret: "password"</code></pre>
+    </div>
+
+    <p>Các registration <code>my-client</code> và <code>example</code> đều sẽ dùng provider có ID <code>example</code>. Cái thứ nhất do giá trị thuộc tính <code>spring.security.oauth2.client.registration.my-client.provider</code>. Cái thứ hai do ID của nó là <code>example</code> và không có thuộc tính <code>provider</code> nào được cấu hình cho registration đó.</p>
+
+    <p>Provider được chỉ định có thể là tham chiếu tới một provider được cấu hình bằng các thuộc tính <code>spring.security.oauth2.client.provider.&lt;provider-id&gt;.*</code> hoặc một trong các <a href="#web.security.oauth2.client.common-providers">provider phổ biến đã biết</a>.</p>
+
+    <p>Bạn có thể đăng ký nhiều OAuth2 client và provider dưới prefix <code>spring.security.oauth2.client</code>, như ví dụ sau:</p>
+
+    <div class="code-tabs">
+      <strong>Properties</strong>
+<pre><code class="language-properties">spring.security.oauth2.client.registration.my-login-client.client-id=abcd
+spring.security.oauth2.client.registration.my-login-client.client-secret=password
+spring.security.oauth2.client.registration.my-login-client.client-name=Client for OpenID Connect
+spring.security.oauth2.client.registration.my-login-client.provider=my-oauth-provider
+spring.security.oauth2.client.registration.my-login-client.scope=openid,profile,email,phone,address
+spring.security.oauth2.client.registration.my-login-client.redirect-uri={baseUrl}/login/oauth2/code/{registrationId}
+spring.security.oauth2.client.registration.my-login-client.client-authentication-method=client_secret_basic
+spring.security.oauth2.client.registration.my-login-client.authorization-grant-type=authorization_code
+spring.security.oauth2.client.registration.my-client-1.client-id=abcd
+spring.security.oauth2.client.registration.my-client-1.client-secret=password
+spring.security.oauth2.client.registration.my-client-1.client-name=Client for user scope
+spring.security.oauth2.client.registration.my-client-1.provider=my-oauth-provider
+spring.security.oauth2.client.registration.my-client-1.scope=user
+spring.security.oauth2.client.registration.my-client-1.redirect-uri={baseUrl}/authorized/user
+spring.security.oauth2.client.registration.my-client-1.client-authentication-method=client_secret_basic
+spring.security.oauth2.client.registration.my-client-1.authorization-grant-type=authorization_code
+spring.security.oauth2.client.registration.my-client-2.client-id=abcd
+spring.security.oauth2.client.registration.my-client-2.client-secret=password
+spring.security.oauth2.client.registration.my-client-2.client-name=Client for email scope
+spring.security.oauth2.client.registration.my-client-2.provider=my-oauth-provider
+spring.security.oauth2.client.registration.my-client-2.scope=email
+spring.security.oauth2.client.registration.my-client-2.redirect-uri={baseUrl}/authorized/email
+spring.security.oauth2.client.registration.my-client-2.client-authentication-method=client_secret_basic
+spring.security.oauth2.client.registration.my-client-2.authorization-grant-type=authorization_code
+spring.security.oauth2.client.provider.my-oauth-provider.authorization-uri=https://my-auth-server.com/oauth2/authorize
+spring.security.oauth2.client.provider.my-oauth-provider.token-uri=https://my-auth-server.com/oauth2/token
+spring.security.oauth2.client.provider.my-oauth-provider.user-info-uri=https://my-auth-server.com/userinfo
+spring.security.oauth2.client.provider.my-oauth-provider.user-info-authentication-method=header
+spring.security.oauth2.client.provider.my-oauth-provider.jwk-set-uri=https://my-auth-server.com/oauth2/jwks
+spring.security.oauth2.client.provider.my-oauth-provider.user-name-attribute=name</code></pre>
+      <strong>YAML</strong>
+<pre><code class="language-yaml">spring:
+  security:
+    oauth2:
+      client:
+        registration:
+          my-login-client:
+            client-id: "abcd"
+            client-secret: "password"
+            client-name: "Client for OpenID Connect"
+            provider: "my-oauth-provider"
+            scope: "openid,profile,email,phone,address"
+            redirect-uri: "{baseUrl}/login/oauth2/code/{registrationId}"
+            client-authentication-method: "client_secret_basic"
+            authorization-grant-type: "authorization_code"
+
+          my-client-1:
+            client-id: "abcd"
+            client-secret: "password"
+            client-name: "Client for user scope"
+            provider: "my-oauth-provider"
+            scope: "user"
+            redirect-uri: "{baseUrl}/authorized/user"
+            client-authentication-method: "client_secret_basic"
+            authorization-grant-type: "authorization_code"
+
+          my-client-2:
+            client-id: "abcd"
+            client-secret: "password"
+            client-name: "Client for email scope"
+            provider: "my-oauth-provider"
+            scope: "email"
+            redirect-uri: "{baseUrl}/authorized/email"
+            client-authentication-method: "client_secret_basic"
+            authorization-grant-type: "authorization_code"
+
+        provider:
+          my-oauth-provider:
+            authorization-uri: "https://my-auth-server.com/oauth2/authorize"
+            token-uri: "https://my-auth-server.com/oauth2/token"
+            user-info-uri: "https://my-auth-server.com/userinfo"
+            user-info-authentication-method: "header"
+            jwk-set-uri: "https://my-auth-server.com/oauth2/jwks"
+            user-name-attribute: "name"</code></pre>
+    </div>
+
+    <p>Trong ví dụ này, có ba registration. Theo thứ tự khai báo, ID của chúng là <code>my-login-client</code>, <code>my-client-1</code>, và <code>my-client-2</code>. Cũng có một provider duy nhất với ID <code>my-oauth-provider</code>.</p>
+
+    <p>Đối với các provider OpenID Connect hỗ trợ <a href="https://openid.net/specs/openid-connect-discovery-1_0.html" target="_blank" rel="noopener">OpenID Connect discovery</a>, cấu hình có thể được đơn giản hoá hơn nữa. Provider cần được cấu hình với một <code>issuer-uri</code>, là URI mà nó tự nhận là Issuer Identifier. Ví dụ, nếu <code>issuer-uri</code> được cung cấp là "https://example.com", thì một "OpenID Provider Configuration Request" sẽ được thực hiện tới "https://example.com/.well-known/openid-configuration". Kết quả mong đợi là một "OpenID Provider Configuration Response". Ví dụ sau cho thấy cách cấu hình một OpenID Connect Provider với <code>issuer-uri</code>:</p>
+
+    <div class="code-tabs">
+      <strong>Properties</strong>
+<pre><code class="language-properties">spring.security.oauth2.client.provider.oidc-provider.issuer-uri=https://dev-123456.oktapreview.com/oauth2/default/</code></pre>
+      <strong>YAML</strong>
+<pre><code class="language-yaml">spring:
+  security:
+    oauth2:
+      client:
+        provider:
+          oidc-provider:
+            issuer-uri: "https://dev-123456.oktapreview.com/oauth2/default/"</code></pre>
+    </div>
+
+    <p>Theo mặc định, <a href="https://docs.spring.io/spring-security/site/docs/6.5.x/api/org/springframework/security/oauth2/client/web/OAuth2LoginAuthenticationFilter.html" target="_blank" rel="noopener"><code>OAuth2LoginAuthenticationFilter</code></a> của Spring Security chỉ xử lý URL khớp với <code>/login/oauth2/code/*</code>. Nếu bạn muốn tuỳ biến <code>redirect-uri</code> để dùng pattern khác, bạn cần cung cấp cấu hình để xử lý pattern tuỳ biến đó. Ví dụ, đối với ứng dụng servlet, bạn có thể thêm một <code>SecurityFilterChain</code> riêng tương tự như sau:</p>
+
+<pre><code class="language-java">import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Configuration;
+import org.springframework.security.config.annotation.web.builders.HttpSecurity;
+import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
+import org.springframework.security.web.SecurityFilterChain;
+
+@Configuration(proxyBeanMethods = false)
+@EnableWebSecurity
+public class MyOAuthClientConfiguration {
+
+    @Bean
+    public SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
+        http
+            .authorizeHttpRequests((requests) -&gt; requests
+                .anyRequest().authenticated()
+            )
+            .oauth2Login((login) -&gt; login
+                .redirectionEndpoint((endpoint) -&gt; endpoint
+                    .baseUri("/login/oauth2/callback/*")
+                )
+            );
+        return http.build();
+    }
+
+}</code></pre>
+
+    <div class="admonition tip">
+      Spring Boot tự động cấu hình một <a href="https://docs.spring.io/spring-security/site/docs/6.5.x/api/org/springframework/security/oauth2/client/InMemoryOAuth2AuthorizedClientService.html" target="_blank" rel="noopener"><code>InMemoryOAuth2AuthorizedClientService</code></a> được Spring Security sử dụng để quản lý các client registration. <code>InMemoryOAuth2AuthorizedClientService</code> có khả năng hạn chế và chúng tôi khuyến nghị chỉ dùng cho môi trường phát triển. Đối với môi trường production, hãy cân nhắc dùng <a href="https://docs.spring.io/spring-security/site/docs/6.5.x/api/org/springframework/security/oauth2/client/JdbcOAuth2AuthorizedClientService.html" target="_blank" rel="noopener"><code>JdbcOAuth2AuthorizedClientService</code></a> hoặc tự tạo một bản hiện thực <a href="https://docs.spring.io/spring-security/site/docs/6.5.x/api/org/springframework/security/oauth2/client/OAuth2AuthorizedClientService.html" target="_blank" rel="noopener"><code>OAuth2AuthorizedClientService</code></a> của riêng bạn.
+    </div>
+
+    <h4 id="web.security.oauth2.client.common-providers">OAuth2 Client Registration cho các Provider phổ biến</h4>
+
+    <p>Đối với các OAuth2 và OpenID provider phổ biến (Google, Github, Facebook, và Okta), chúng tôi cung cấp một bộ giá trị mặc định cho provider. ID của các provider phổ biến này lần lượt là <code>google</code>, <code>github</code>, <code>facebook</code>, và <code>okta</code>.</p>
+
+    <p>Nếu bạn không cần tuỳ biến các provider này, hãy đặt thuộc tính <code>provider</code> của registration thành ID của một trong các provider phổ biến. Cách khác, bạn có thể <a href="#web.security.oauth2.client">dùng registration ID khớp với ID của provider</a>. Hai cấu hình trong ví dụ sau đều dùng provider phổ biến <code>google</code>:</p>
+
+    <div class="code-tabs">
+      <strong>Properties</strong>
+<pre><code class="language-properties">spring.security.oauth2.client.registration.my-client.client-id=abcd
+spring.security.oauth2.client.registration.my-client.client-secret=password
+spring.security.oauth2.client.registration.my-client.provider=google
+spring.security.oauth2.client.registration.google.client-id=abcd
+spring.security.oauth2.client.registration.google.client-secret=password</code></pre>
+      <strong>YAML</strong>
+<pre><code class="language-yaml">spring:
+  security:
+    oauth2:
+      client:
+        registration:
+          my-client:
+            client-id: "abcd"
+            client-secret: "password"
+            provider: "google"
+          google:
+            client-id: "abcd"
+            client-secret: "password"</code></pre>
+    </div>
+
+    <h3 id="web.security.oauth2.server">Resource Server</h3>
+
+    <p>Nếu bạn có <code>spring-security-oauth2-resource-server</code> trên classpath, Spring Boot có thể thiết lập một OAuth2 Resource Server. Đối với cấu hình JWT, cần chỉ định JWK Set URI hoặc OIDC Issuer URI, như các ví dụ sau:</p>
+
+    <div class="code-tabs">
+      <strong>Properties</strong>
+<pre><code class="language-properties">spring.security.oauth2.resourceserver.jwt.jwk-set-uri=https://example.com/oauth2/default/v1/keys</code></pre>
+      <strong>YAML</strong>
+<pre><code class="language-yaml">spring:
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          jwk-set-uri: "https://example.com/oauth2/default/v1/keys"</code></pre>
+    </div>
+
+    <div class="code-tabs">
+      <strong>Properties</strong>
+<pre><code class="language-properties">spring.security.oauth2.resourceserver.jwt.issuer-uri=https://dev-123456.oktapreview.com/oauth2/default/</code></pre>
+      <strong>YAML</strong>
+<pre><code class="language-yaml">spring:
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          issuer-uri: "https://dev-123456.oktapreview.com/oauth2/default/"</code></pre>
+    </div>
+
+    <div class="admonition note">
+      Nếu authorization server không hỗ trợ JWK Set URI, bạn có thể cấu hình resource server với Public Key được dùng để xác minh chữ ký của JWT. Việc này có thể được thực hiện bằng thuộc tính <code>spring.security.oauth2.resourceserver.jwt.public-key-location</code>, trong đó giá trị phải trỏ tới một file chứa public key ở định dạng x509 mã hoá PEM.
+    </div>
+
+    <p>Thuộc tính <code>spring.security.oauth2.resourceserver.jwt.audiences</code> có thể được dùng để chỉ định các giá trị mong muốn của claim <code>aud</code> trong JWT. Ví dụ, để yêu cầu JWT chứa claim <code>aud</code> với giá trị <code>my-audience</code>:</p>
+
+    <div class="code-tabs">
+      <strong>Properties</strong>
+<pre><code class="language-properties">spring.security.oauth2.resourceserver.jwt.audiences[0]=my-audience</code></pre>
+      <strong>YAML</strong>
+<pre><code class="language-yaml">spring:
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          audiences:
+            - "my-audience"</code></pre>
+    </div>
+
+    <p>Cùng các thuộc tính trên áp dụng cho cả ứng dụng servlet và reactive. Cách khác, bạn có thể định nghĩa bean <a href="https://docs.spring.io/spring-security/site/docs/6.5.x/api/org/springframework/security/oauth2/jwt/JwtDecoder.html" target="_blank" rel="noopener"><code>JwtDecoder</code></a> riêng cho ứng dụng servlet hoặc <a href="https://docs.spring.io/spring-security/site/docs/6.5.x/api/org/springframework/security/oauth2/jwt/ReactiveJwtDecoder.html" target="_blank" rel="noopener"><code>ReactiveJwtDecoder</code></a> cho ứng dụng reactive.</p>
+
+    <p>Trong các trường hợp dùng opaque token thay vì JWT, bạn có thể cấu hình các thuộc tính sau để xác thực token thông qua <em>introspection</em>:</p>
+
+    <div class="code-tabs">
+      <strong>Properties</strong>
+<pre><code class="language-properties">spring.security.oauth2.resourceserver.opaquetoken.introspection-uri=https://example.com/check-token
+spring.security.oauth2.resourceserver.opaquetoken.client-id=my-client-id
+spring.security.oauth2.resourceserver.opaquetoken.client-secret=my-client-secret</code></pre>
+      <strong>YAML</strong>
+<pre><code class="language-yaml">spring:
+  security:
+    oauth2:
+      resourceserver:
+        opaquetoken:
+          introspection-uri: "https://example.com/check-token"
+          client-id: "my-client-id"
+          client-secret: "my-client-secret"</code></pre>
+    </div>
+
+    <p>Một lần nữa, cùng các thuộc tính áp dụng cho cả ứng dụng servlet và reactive. Cách khác, bạn có thể định nghĩa bean <a href="https://docs.spring.io/spring-authorization-server/docs/1.5.x/api/org/springframework/security/oauth2/server/resource/introspection/OpaqueTokenIntrospector.html" target="_blank" rel="noopener"><code>OpaqueTokenIntrospector</code></a> riêng cho ứng dụng servlet hoặc <a href="https://docs.spring.io/spring-authorization-server/docs/1.5.x/api/org/springframework/security/oauth2/server/resource/introspection/ReactiveOpaqueTokenIntrospector.html" target="_blank" rel="noopener"><code>ReactiveOpaqueTokenIntrospector</code></a> cho ứng dụng reactive.</p>
+
+    <h3 id="web.security.oauth2.authorization-server">Authorization Server</h3>
+
+    <p>Nếu bạn có <code>spring-security-oauth2-authorization-server</code> trên classpath, bạn có thể tận dụng auto-configuration để thiết lập một OAuth2 Authorization Server dựa trên Servlet.</p>
+
+    <p>Bạn có thể đăng ký nhiều OAuth2 client dưới prefix <code>spring.security.oauth2.authorizationserver.client</code>, như ví dụ sau:</p>
+
+    <div class="code-tabs">
+      <strong>Properties</strong>
+<pre><code class="language-properties">spring.security.oauth2.authorizationserver.client.my-client-1.registration.client-id=abcd
+spring.security.oauth2.authorizationserver.client.my-client-1.registration.client-secret={noop}secret1
+spring.security.oauth2.authorizationserver.client.my-client-1.registration.client-authentication-methods[0]=client_secret_basic
+spring.security.oauth2.authorizationserver.client.my-client-1.registration.authorization-grant-types[0]=authorization_code
+spring.security.oauth2.authorizationserver.client.my-client-1.registration.authorization-grant-types[1]=refresh_token
+spring.security.oauth2.authorizationserver.client.my-client-1.registration.redirect-uris[0]=https://my-client-1.com/login/oauth2/code/abcd
+spring.security.oauth2.authorizationserver.client.my-client-1.registration.redirect-uris[1]=https://my-client-1.com/authorized
+spring.security.oauth2.authorizationserver.client.my-client-1.registration.scopes[0]=openid
+spring.security.oauth2.authorizationserver.client.my-client-1.registration.scopes[1]=profile
+spring.security.oauth2.authorizationserver.client.my-client-1.registration.scopes[2]=email
+spring.security.oauth2.authorizationserver.client.my-client-1.registration.scopes[3]=phone
+spring.security.oauth2.authorizationserver.client.my-client-1.registration.scopes[4]=address
+spring.security.oauth2.authorizationserver.client.my-client-1.require-authorization-consent=true
+spring.security.oauth2.authorizationserver.client.my-client-1.token.authorization-code-time-to-live=5m
+spring.security.oauth2.authorizationserver.client.my-client-1.token.access-token-time-to-live=10m
+spring.security.oauth2.authorizationserver.client.my-client-1.token.access-token-format=reference
+spring.security.oauth2.authorizationserver.client.my-client-1.token.reuse-refresh-tokens=false
+spring.security.oauth2.authorizationserver.client.my-client-1.token.refresh-token-time-to-live=30m
+spring.security.oauth2.authorizationserver.client.my-client-2.registration.client-id=efgh
+spring.security.oauth2.authorizationserver.client.my-client-2.registration.client-secret={noop}secret2
+spring.security.oauth2.authorizationserver.client.my-client-2.registration.client-authentication-methods[0]=client_secret_jwt
+spring.security.oauth2.authorizationserver.client.my-client-2.registration.authorization-grant-types[0]=client_credentials
+spring.security.oauth2.authorizationserver.client.my-client-2.registration.scopes[0]=user.read
+spring.security.oauth2.authorizationserver.client.my-client-2.registration.scopes[1]=user.write
+spring.security.oauth2.authorizationserver.client.my-client-2.jwk-set-uri=https://my-client-2.com/jwks
+spring.security.oauth2.authorizationserver.client.my-client-2.token-endpoint-authentication-signing-algorithm=RS256</code></pre>
+      <strong>YAML</strong>
+<pre><code class="language-yaml">spring:
+  security:
+    oauth2:
+      authorizationserver:
+        client:
+          my-client-1:
+            registration:
+              client-id: "abcd"
+              client-secret: "{noop}secret1"
+              client-authentication-methods:
+                - "client_secret_basic"
+              authorization-grant-types:
+                - "authorization_code"
+                - "refresh_token"
+              redirect-uris:
+                - "https://my-client-1.com/login/oauth2/code/abcd"
+                - "https://my-client-1.com/authorized"
+              scopes:
+                - "openid"
+                - "profile"
+                - "email"
+                - "phone"
+                - "address"
+            require-authorization-consent: true
+            token:
+              authorization-code-time-to-live: 5m
+              access-token-time-to-live: 10m
+              access-token-format: "reference"
+              reuse-refresh-tokens: false
+              refresh-token-time-to-live: 30m
+          my-client-2:
+            registration:
+              client-id: "efgh"
+              client-secret: "{noop}secret2"
+              client-authentication-methods:
+                - "client_secret_jwt"
+              authorization-grant-types:
+                - "client_credentials"
+              scopes:
+                - "user.read"
+                - "user.write"
+            jwk-set-uri: "https://my-client-2.com/jwks"
+            token-endpoint-authentication-signing-algorithm: "RS256"</code></pre>
+    </div>
+
+    <div class="admonition note">
+      Thuộc tính <code>client-secret</code> phải ở định dạng có thể được khớp bởi <a href="https://docs.spring.io/spring-security/site/docs/6.5.x/api/org/springframework/security/crypto/password/PasswordEncoder.html" target="_blank" rel="noopener"><code>PasswordEncoder</code></a> đã cấu hình. Instance mặc định của <code>PasswordEncoder</code> được tạo qua <code>PasswordEncoderFactories.createDelegatingPasswordEncoder()</code>.
+    </div>
+
+    <p>Auto-configuration mà Spring Boot cung cấp cho Spring Authorization Server được thiết kế để bắt đầu nhanh. Hầu hết ứng dụng sẽ cần tuỳ biến và sẽ muốn định nghĩa nhiều bean để ghi đè auto-configuration.</p>
+
+    <p>Các thành phần sau có thể được định nghĩa dưới dạng bean để ghi đè auto-configuration cụ thể của Spring Authorization Server:</p>
+    <ul>
+      <li><a href="https://docs.spring.io/spring-authorization-server/docs/1.5.x/api/org/springframework/security/oauth2/server/authorization/client/RegisteredClientRepository.html" target="_blank" rel="noopener"><code>RegisteredClientRepository</code></a></li>
+      <li><a href="https://docs.spring.io/spring-authorization-server/docs/1.5.x/api/org/springframework/security/oauth2/server/authorization/settings/AuthorizationServerSettings.html" target="_blank" rel="noopener"><code>AuthorizationServerSettings</code></a></li>
+      <li><code>SecurityFilterChain</code></li>
+      <li><code>com.nimbusds.jose.jwk.source.JWKSource&lt;com.nimbusds.jose.proc.SecurityContext&gt;</code></li>
+      <li><code>JwtDecoder</code></li>
+    </ul>
+
+    <div class="admonition tip">
+      Spring Boot tự động cấu hình một <a href="https://docs.spring.io/spring-authorization-server/docs/1.5.x/api/org/springframework/security/oauth2/server/authorization/client/InMemoryRegisteredClientRepository.html" target="_blank" rel="noopener"><code>InMemoryRegisteredClientRepository</code></a> được Spring Authorization Server sử dụng để quản lý các client đã đăng ký. <code>InMemoryRegisteredClientRepository</code> có khả năng hạn chế và chúng tôi khuyến nghị chỉ dùng cho môi trường phát triển. Đối với môi trường production, hãy cân nhắc dùng <a href="https://docs.spring.io/spring-authorization-server/docs/1.5.x/api/org/springframework/security/oauth2/server/authorization/client/JdbcRegisteredClientRepository.html" target="_blank" rel="noopener"><code>JdbcRegisteredClientRepository</code></a> hoặc tự tạo bản hiện thực <code>RegisteredClientRepository</code> của riêng bạn.
+    </div>
+
+    <p>Thông tin bổ sung có trong chương <a href="https://docs.spring.io/spring-authorization-server/reference/1.5/getting-started.html" target="_blank" rel="noopener">Getting Started</a> của <a href="https://docs.spring.io/spring-authorization-server/reference/1.5" target="_blank" rel="noopener">Spring Authorization Server Reference Guide</a>.</p>
+
+    <h2 id="web.security.saml2">SAML 2.0</h2>
+
+    <h3 id="web.security.saml2.build">Build Configuration</h3>
+
+    <p>Hỗ trợ SAML 2.0 được xây dựng dựa trên thư viện OpenSAML, thư viện này <a href="https://shibboleth.atlassian.net/wiki/spaces/DEV/pages/1123844333/Use+of+Maven+Central#Publishing-to-Maven-Central" target="_blank" rel="noopener">yêu cầu cấu hình repository bổ sung</a>.</p>
+
+    <h4>Sử dụng Maven</h4>
+
+    <p>Với Maven, bạn cần thêm một phần tử <code>repository</code> bổ sung vào POM của bạn như sau:</p>
+
+<pre><code class="language-xml">&lt;repositories&gt;
+    &lt;repository&gt;
+        &lt;id&gt;shibboleth-releases&lt;/id&gt;
+        &lt;name&gt;Shibboleth Releases Repository&lt;/name&gt;
+        &lt;url&gt;https://build.shibboleth.net/maven/releases&lt;/url&gt;
+        &lt;snapshots&gt;
+            &lt;enabled&gt;false&lt;/enabled&gt;
+        &lt;/snapshots&gt;
+    &lt;/repository&gt;
+&lt;/repositories&gt;</code></pre>
+
+    <h4>Sử dụng Gradle</h4>
+
+    <p>Với Gradle, một phần tử repository nên được thêm vào build script của bạn:</p>
+
+<pre><code class="language-gradle">repositories {
+    maven { url "https://build.shibboleth.net/maven/releases" }
+}</code></pre>
+
+    <h3 id="web.security.saml2.relying-party">Relying Party</h3>
+
+    <p>Nếu bạn có <code>spring-security-saml2-service-provider</code> trên classpath, bạn có thể tận dụng auto-configuration để thiết lập một SAML 2.0 Relying Party. Cấu hình này sử dụng các thuộc tính dưới <a href="https://docs.spring.io/spring-boot/3.5/api/java/org/springframework/boot/autoconfigure/security/saml2/Saml2RelyingPartyProperties.html" target="_blank" rel="noopener"><code>Saml2RelyingPartyProperties</code></a>.</p>
+
+    <p>Một relying party registration đại diện cho một cấu hình ghép cặp giữa Identity Provider (IDP) và Service Provider (SP). Bạn có thể đăng ký nhiều relying party dưới prefix <code>spring.security.saml2.relyingparty</code>, như ví dụ sau:</p>
+
+    <div class="code-tabs">
+      <strong>Properties</strong>
+<pre><code class="language-properties">spring.security.saml2.relyingparty.registration.my-relying-party1.signing.credentials[0].private-key-location=path-to-private-key
+spring.security.saml2.relyingparty.registration.my-relying-party1.signing.credentials[0].certificate-location=path-to-certificate
+spring.security.saml2.relyingparty.registration.my-relying-party1.decryption.credentials[0].private-key-location=path-to-private-key
+spring.security.saml2.relyingparty.registration.my-relying-party1.decryption.credentials[0].certificate-location=path-to-certificate
+spring.security.saml2.relyingparty.registration.my-relying-party1.singlelogout.url=https://myapp/logout/saml2/slo
+spring.security.saml2.relyingparty.registration.my-relying-party1.singlelogout.response-url=https://remoteidp2.slo.url
+spring.security.saml2.relyingparty.registration.my-relying-party1.singlelogout.binding=POST
+spring.security.saml2.relyingparty.registration.my-relying-party1.assertingparty.verification.credentials[0].certificate-location=path-to-verification-cert
+spring.security.saml2.relyingparty.registration.my-relying-party1.assertingparty.entity-id=remote-idp-entity-id1
+spring.security.saml2.relyingparty.registration.my-relying-party1.assertingparty.sso-url=https://remoteidp1.sso.url
+spring.security.saml2.relyingparty.registration.my-relying-party2.signing.credentials[0].private-key-location=path-to-private-key
+spring.security.saml2.relyingparty.registration.my-relying-party2.signing.credentials[0].certificate-location=path-to-certificate
+spring.security.saml2.relyingparty.registration.my-relying-party2.decryption.credentials[0].private-key-location=path-to-private-key
+spring.security.saml2.relyingparty.registration.my-relying-party2.decryption.credentials[0].certificate-location=path-to-certificate
+spring.security.saml2.relyingparty.registration.my-relying-party2.assertingparty.verification.credentials[0].certificate-location=path-to-other-verification-cert
+spring.security.saml2.relyingparty.registration.my-relying-party2.assertingparty.entity-id=remote-idp-entity-id2
+spring.security.saml2.relyingparty.registration.my-relying-party2.assertingparty.sso-url=https://remoteidp2.sso.url
+spring.security.saml2.relyingparty.registration.my-relying-party2.assertingparty.singlelogout.url=https://remoteidp2.slo.url
+spring.security.saml2.relyingparty.registration.my-relying-party2.assertingparty.singlelogout.response-url=https://myapp/logout/saml2/slo
+spring.security.saml2.relyingparty.registration.my-relying-party2.assertingparty.singlelogout.binding=POST</code></pre>
+      <strong>YAML</strong>
+<pre><code class="language-yaml">spring:
+  security:
+    saml2:
+      relyingparty:
+        registration:
+          my-relying-party1:
+            signing:
+              credentials:
+              - private-key-location: "path-to-private-key"
+                certificate-location: "path-to-certificate"
+            decryption:
+              credentials:
+              - private-key-location: "path-to-private-key"
+                certificate-location: "path-to-certificate"
+            singlelogout:
+               url: "https://myapp/logout/saml2/slo"
+               response-url: "https://remoteidp2.slo.url"
+               binding: "POST"
+            assertingparty:
+              verification:
+                credentials:
+                - certificate-location: "path-to-verification-cert"
+              entity-id: "remote-idp-entity-id1"
+              sso-url: "https://remoteidp1.sso.url"
+
+          my-relying-party2:
+            signing:
+              credentials:
+              - private-key-location: "path-to-private-key"
+                certificate-location: "path-to-certificate"
+            decryption:
+              credentials:
+              - private-key-location: "path-to-private-key"
+                certificate-location: "path-to-certificate"
+            assertingparty:
+              verification:
+                credentials:
+                - certificate-location: "path-to-other-verification-cert"
+              entity-id: "remote-idp-entity-id2"
+              sso-url: "https://remoteidp2.sso.url"
+              singlelogout:
+                url: "https://remoteidp2.slo.url"
+                response-url: "https://myapp/logout/saml2/slo"
+                binding: "POST"</code></pre>
+    </div>
+
+    <p>Đối với SAML2 logout, theo mặc định, <a href="https://docs.spring.io/spring-security/site/docs/6.5.x/api/org/springframework/security/saml2/provider/service/web/authentication/logout/Saml2LogoutRequestFilter.html" target="_blank" rel="noopener"><code>Saml2LogoutRequestFilter</code></a> và <a href="https://docs.spring.io/spring-security/site/docs/6.5.x/api/org/springframework/security/saml2/provider/service/web/authentication/logout/Saml2LogoutResponseFilter.html" target="_blank" rel="noopener"><code>Saml2LogoutResponseFilter</code></a> của Spring Security chỉ xử lý URL khớp <code>/logout/saml2/slo</code>. Nếu bạn muốn tuỳ biến <code>url</code> nơi yêu cầu logout do AP khởi tạo được gửi tới, hoặc <code>response-url</code> nơi AP gửi logout response tới, để dùng pattern khác, bạn cần cung cấp cấu hình để xử lý pattern tuỳ biến đó. Ví dụ, đối với ứng dụng servlet, bạn có thể thêm một <code>SecurityFilterChain</code> riêng tương tự như sau:</p>
+
+<pre><code class="language-java">import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Configuration;
+import org.springframework.security.config.annotation.web.builders.HttpSecurity;
+import org.springframework.security.web.SecurityFilterChain;
+
+import static org.springframework.security.config.Customizer.withDefaults;
+
+@Configuration(proxyBeanMethods = false)
+public class MySamlRelyingPartyConfiguration {
+
+    @Bean
+    public SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
+        http.authorizeHttpRequests((requests) -&gt; requests.anyRequest().authenticated());
+        http.saml2Login(withDefaults());
+        http.saml2Logout((saml2) -&gt; {
+            saml2.logoutRequest((request) -&gt; request.logoutUrl("/SLOService.saml2"));
+            saml2.logoutResponse((response) -&gt; response.logoutUrl("/SLOService.saml2"));
+        });
+        return http.build();
+    }
+
+}</code></pre>
+
+    <nav id="page-nav" class="page-nav" aria-label="Điều hướng trang"></nav>
+  </main>
+</div>
+
+<footer id="site-footer" class="site-footer"></footer>
+
+</body>
+</html>

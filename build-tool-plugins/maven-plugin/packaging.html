@@ -1,0 +1,582 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Packaging Executable Archives - Maven Plugin - Spring Boot 3.5.14 (Tiếng Việt)</title>
+<meta name="description" content="Bản dịch tiếng Việt của tài liệu Spring Boot 3.5.14 - Maven Plugin: Packaging">
+<link rel="stylesheet" href="../../styles.css">
+<script src="../../nav.js" defer></script>
+<script src="../../app.js" defer></script>
+</head>
+<body data-page="build-tool-plugins/maven-plugin/packaging.html">
+
+<header id="site-header" class="site-header"></header>
+
+<div class="layout">
+  <aside id="sidebar" class="sidebar" aria-label="Mục lục"></aside>
+
+  <main class="main">
+    <h1>Packaging Executable Archives</h1>
+
+    <!-- NỘI DUNG -->
+
+    <h2 id="overview">Tổng quan</h2>
+    <p>Spring Boot Maven plugin có thể tạo ra các executable archive (file JAR và WAR) chứa tất cả các dependency của ứng dụng và có thể chạy bằng <code>java -jar</code>.</p>
+
+    <h2 id="basic-configuration">Cấu hình cơ bản</h2>
+    <p>Việc đóng gói executable archive được thực hiện bởi goal <code>repackage</code>:</p>
+
+    <pre><code>&lt;build&gt;
+    &lt;plugins&gt;
+        &lt;plugin&gt;
+            &lt;groupId&gt;org.springframework.boot&lt;/groupId&gt;
+            &lt;artifactId&gt;spring-boot-maven-plugin&lt;/artifactId&gt;
+            &lt;executions&gt;
+                &lt;execution&gt;
+                    &lt;goals&gt;
+                        &lt;goal&gt;repackage&lt;/goal&gt;
+                    &lt;/goals&gt;
+                &lt;/execution&gt;
+            &lt;/executions&gt;
+        &lt;/plugin&gt;
+    &lt;/plugins&gt;
+&lt;/build&gt;</code></pre>
+
+    <div class="admonition note">
+      <p><strong>Lưu ý:</strong> Goal <code>repackage</code> phải được sử dụng cùng với phase <code>package</code>: <code>mvn package spring-boot:repackage</code></p>
+    </div>
+
+    <p>Nếu bạn dùng <code>spring-boot-starter-parent</code>, execution <code>repackage</code> đã được cấu hình sẵn.</p>
+
+    <h2 id="key-features">Các tính năng chính</h2>
+
+    <h3 id="dependency-handling">Xử lý dependency</h3>
+    <ul>
+      <li>Các dependency được đưa vào <code>BOOT-INF/lib</code> (JAR) hoặc <code>WEB-INF/lib</code> (WAR)</li>
+      <li>Các class của ứng dụng nằm trong <code>BOOT-INF/classes</code> hoặc <code>WEB-INF/classes</code></li>
+      <li>Dependency có scope <code>provided</code> được bao gồm theo mặc định</li>
+      <li>Artifact gốc được đổi tên thành <code>.original</code> trừ khi sử dụng classifier</li>
+      <li><code>spring-boot-devtools</code> và <code>spring-boot-docker-compose</code> được tự động loại trừ (có thể cấu hình)</li>
+    </ul>
+
+    <h3 id="manifest-configuration">Cấu hình Manifest</h3>
+    <p>Plugin sẽ ghi lại manifest, quản lý các entry <code>Main-Class</code> và <code>Start-Class</code>. Cấu hình được thực hiện qua Spring Boot plugin chứ không phải qua JAR plugin:</p>
+
+    <pre><code>&lt;build&gt;
+    &lt;plugins&gt;
+        &lt;plugin&gt;
+            &lt;groupId&gt;org.springframework.boot&lt;/groupId&gt;
+            &lt;artifactId&gt;spring-boot-maven-plugin&lt;/artifactId&gt;
+            &lt;configuration&gt;
+                &lt;mainClass&gt;${start.class}&lt;/mainClass&gt;
+                &lt;layout&gt;ZIP&lt;/layout&gt;
+            &lt;/configuration&gt;
+            &lt;executions&gt;
+                &lt;execution&gt;
+                    &lt;goals&gt;
+                        &lt;goal&gt;repackage&lt;/goal&gt;
+                    &lt;/goals&gt;
+                &lt;/execution&gt;
+            &lt;/executions&gt;
+        &lt;/plugin&gt;
+    &lt;/plugins&gt;
+&lt;/build&gt;</code></pre>
+
+    <h2 id="layout-types">Các loại Layout</h2>
+    <ul>
+      <li><strong>JAR</strong>: Layout JAR thực thi tiêu chuẩn</li>
+      <li><strong>WAR</strong>: Layout WAR thực thi với các dependency <code>provided</code> nằm trong <code>WEB-INF/lib-provided</code></li>
+      <li><strong>ZIP (alias của DIR)</strong>: Tương tự JAR, sử dụng <code>PropertiesLauncher</code></li>
+      <li><strong>NONE</strong>: Đóng gói các dependency mà không có bootstrap loader (không thực thi được)</li>
+    </ul>
+
+    <h2 id="layered-jar-or-war">Layered JAR hoặc WAR</h2>
+    <p>Layered archive tách nội dung thành các layer riêng biệt phục vụ việc xây dựng Docker image, cho phép caching layer hiệu quả hơn.</p>
+
+    <h3 id="default-layers">Các Layer mặc định</h3>
+    <ol>
+      <li><code>dependencies</code> - Các dependency không phải SNAPSHOT</li>
+      <li><code>spring-boot-loader</code> - Các class của loader</li>
+      <li><code>snapshot-dependencies</code> - Các dependency SNAPSHOT</li>
+      <li><code>application</code> - Dependency của module local, các class và resource</li>
+    </ol>
+    <p>Các layer được ghi theo thứ tự: <code>dependencies</code> → <code>spring-boot-loader</code> → <code>snapshot-dependencies</code> → <code>application</code></p>
+
+    <h3 id="enabling-disabling-layers">Bật/Tắt Layer</h3>
+    <p>Theo mặc định, <code>layers.idx</code> sẽ được bao gồm. Để tắt:</p>
+
+    <pre><code>&lt;project&gt;
+    &lt;build&gt;
+        &lt;plugins&gt;
+            &lt;plugin&gt;
+                &lt;groupId&gt;org.springframework.boot&lt;/groupId&gt;
+                &lt;artifactId&gt;spring-boot-maven-plugin&lt;/artifactId&gt;
+                &lt;configuration&gt;
+                    &lt;layers&gt;
+                        &lt;enabled&gt;false&lt;/enabled&gt;
+                    &lt;/layers&gt;
+                &lt;/configuration&gt;
+            &lt;/plugin&gt;
+        &lt;/plugins&gt;
+    &lt;/build&gt;
+&lt;/project&gt;</code></pre>
+
+    <h3 id="custom-layers-configuration">Cấu hình Layer tuỳ chỉnh</h3>
+    <p>Đăng ký một file cấu hình layer tuỳ chỉnh:</p>
+
+    <pre><code>&lt;project&gt;
+    &lt;build&gt;
+        &lt;plugins&gt;
+            &lt;plugin&gt;
+                &lt;groupId&gt;org.springframework.boot&lt;/groupId&gt;
+                &lt;artifactId&gt;spring-boot-maven-plugin&lt;/artifactId&gt;
+                &lt;configuration&gt;
+                    &lt;layers&gt;
+                        &lt;enabled&gt;true&lt;/enabled&gt;
+                        &lt;configuration&gt;${project.basedir}/src/layers.xml&lt;/configuration&gt;
+                    &lt;/layers&gt;
+                &lt;/configuration&gt;
+            &lt;/plugin&gt;
+        &lt;/plugins&gt;
+    &lt;/build&gt;
+&lt;/project&gt;</code></pre>
+
+    <h4 id="layers-xml-format">Định dạng XML cho Layer</h4>
+
+    <pre><code>&lt;layers xmlns="http://www.springframework.org/schema/boot/layers"
+        xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:schemaLocation="http://www.springframework.org/schema/boot/layers
+                          https://www.springframework.org/schema/boot/layers/layers-3.5.xsd"&gt;
+    &lt;application&gt;
+        &lt;into layer="spring-boot-loader"&gt;
+            &lt;include&gt;org/springframework/boot/loader/**&lt;/include&gt;
+        &lt;/into&gt;
+        &lt;into layer="application" /&gt;
+    &lt;/application&gt;
+    &lt;dependencies&gt;
+        &lt;into layer="application"&gt;
+            &lt;includeModuleDependencies /&gt;
+        &lt;/into&gt;
+        &lt;into layer="snapshot-dependencies"&gt;
+            &lt;include&gt;*:*:*SNAPSHOT&lt;/include&gt;
+        &lt;/into&gt;
+        &lt;into layer="dependencies" /&gt;
+    &lt;/dependencies&gt;
+    &lt;layerOrder&gt;
+        &lt;layer&gt;dependencies&lt;/layer&gt;
+        &lt;layer&gt;spring-boot-loader&lt;/layer&gt;
+        &lt;layer&gt;snapshot-dependencies&lt;/layer&gt;
+        &lt;layer&gt;application&lt;/layer&gt;
+    &lt;/layerOrder&gt;
+&lt;/layers&gt;</code></pre>
+
+    <p>Cấu hình có ba phần:</p>
+    <ul>
+      <li><strong><code>&lt;application&gt;</code></strong>: Cách các class và resource của ứng dụng được chia layer (sử dụng path matching kiểu Ant)</li>
+      <li><strong><code>&lt;dependencies&gt;</code></strong>: Cách các dependency được chia layer (sử dụng pattern <code>group:artifact[:version]</code>)</li>
+      <li><strong><code>&lt;layerOrder&gt;</code></strong>: Thứ tự ghi các layer (phải bao quát tất cả các layer được tham chiếu)</li>
+    </ul>
+
+    <p>Các block <code>&lt;into&gt;</code> lồng nhau cùng các phần tử <code>&lt;include&gt;</code> và <code>&lt;exclude&gt;</code> sẽ "claim" (giành) nội dung cho từng layer. Đánh giá theo thứ tự từ trên xuống; nội dung chưa được claim sẽ chuyển xuống các block tiếp theo.</p>
+
+    <p>Các phần tử bổ sung cho <code>&lt;dependencies&gt;</code>:</p>
+    <ul>
+      <li><code>&lt;includeModuleDependencies /&gt;</code> - Bao gồm các dependency của module local</li>
+      <li><code>&lt;excludeModuleDependencies /&gt;</code> - Loại trừ các dependency của module local</li>
+    </ul>
+
+    <h2 id="repackage-goal-parameters">Các tham số của Goal Repackage</h2>
+
+    <h3 id="required-parameters">Tham số bắt buộc</h3>
+    <table>
+      <thead>
+        <tr><th>Tên</th><th>Kiểu</th><th>Mặc định</th></tr>
+      </thead>
+      <tbody>
+        <tr><td><code>outputDirectory</code></td><td><code>File</code></td><td><code>${project.build.directory}</code></td></tr>
+      </tbody>
+    </table>
+
+    <h3 id="optional-parameters">Tham số tuỳ chọn</h3>
+    <table>
+      <thead>
+        <tr><th>Tên</th><th>Kiểu</th><th>Mặc định</th></tr>
+      </thead>
+      <tbody>
+        <tr><td><code>attach</code></td><td><code>boolean</code></td><td><code>true</code></td></tr>
+        <tr><td><code>classifier</code></td><td><code>String</code></td><td>-</td></tr>
+        <tr><td><code>embeddedLaunchScript</code></td><td><code>File</code></td><td>-</td></tr>
+        <tr><td><code>embeddedLaunchScriptProperties</code></td><td><code>Properties</code></td><td>-</td></tr>
+        <tr><td><code>excludeDevtools</code></td><td><code>boolean</code></td><td><code>true</code></td></tr>
+        <tr><td><code>excludeDockerCompose</code></td><td><code>boolean</code></td><td><code>true</code></td></tr>
+        <tr><td><code>excludeGroupIds</code></td><td><code>String</code></td><td>-</td></tr>
+        <tr><td><code>excludes</code></td><td><code>List</code></td><td>-</td></tr>
+        <tr><td><code>executable</code></td><td><code>boolean</code></td><td><code>false</code></td></tr>
+        <tr><td><code>includeOptional</code></td><td><code>boolean</code></td><td><code>true</code></td></tr>
+        <tr><td><code>includeSystemScope</code></td><td><code>boolean</code></td><td><code>false</code></td></tr>
+        <tr><td><code>includeTools</code></td><td><code>boolean</code></td><td><code>true</code></td></tr>
+        <tr><td><code>includes</code></td><td><code>List</code></td><td>-</td></tr>
+        <tr><td><code>layers</code></td><td><code>Layers</code></td><td>-</td></tr>
+        <tr><td><code>layout</code></td><td><code>LayoutType</code></td><td>-</td></tr>
+        <tr><td><code>layoutFactory</code></td><td><code>LayoutFactory</code></td><td>-</td></tr>
+        <tr><td><code>loaderImplementation</code></td><td><code>LoaderImplementation</code></td><td>-</td></tr>
+        <tr><td><code>mainClass</code></td><td><code>String</code></td><td>-</td></tr>
+        <tr><td><code>outputTimestamp</code></td><td><code>String</code></td><td><code>${project.build.outputTimestamp}</code></td></tr>
+        <tr><td><code>requiresUnpack</code></td><td><code>List</code></td><td>-</td></tr>
+        <tr><td><code>skip</code></td><td><code>boolean</code></td><td><code>false</code></td></tr>
+      </tbody>
+    </table>
+
+    <h3 id="key-parameter-details">Chi tiết các tham số quan trọng</h3>
+
+    <p><strong><code>attach</code></strong>: Gắn (attach) archive đã repackage vào repository. Nếu <code>false</code>, archive sẽ không được install/deploy.</p>
+
+    <p><strong><code>classifier</code></strong>: Classifier cho artifact đã repackage. Nếu được đặt, sẽ tạo ra một artifact bổ sung song song với artifact gốc (phục vụ deploy). Quyết định nguồn artifact (artifact đã có classifier hoặc artifact chính).</p>
+
+    <p><strong><code>embeddedLaunchScript</code></strong>: Launch script tuỳ chỉnh được prepend (gắn vào đầu) JAR fully executable. Sử dụng mặc định của Spring Boot nếu không chỉ định.</p>
+
+    <p><strong><code>embeddedLaunchScriptProperties</code></strong>: Các property được expand (mở rộng) trong embedded launch script.</p>
+
+    <p><strong><code>excludeDevtools</code></strong>: Loại trừ <code>spring-boot-devtools</code> khỏi archive đã repackage (property: <code>spring-boot.repackage.excludeDevtools</code>).</p>
+
+    <p><strong><code>excludeDockerCompose</code></strong>: Loại trừ <code>spring-boot-docker-compose</code> khỏi archive đã repackage (property: <code>spring-boot.repackage.excludeDockerCompose</code>).</p>
+
+    <p><strong><code>excludeGroupIds</code></strong>: Danh sách groupId (cách nhau bởi dấu phẩy) cần loại trừ (so khớp chính xác) (property: <code>spring-boot.excludeGroupIds</code>).</p>
+
+    <p><strong><code>excludes</code></strong>: Các artifact cần loại trừ theo <code>groupId</code>, <code>artifactId</code>, và <code>classifier</code> tuỳ chọn. Định dạng: <code>groupId:artifactId,groupId:artifactId:classifier</code> (property: <code>spring-boot.excludes</code>).</p>
+
+    <p><strong><code>executable</code></strong>: Tạo JAR fully executable cho hệ thống *nix bằng cách prepend launch script. Chỉ dùng khi chạy trực tiếp, không dùng với <code>java -jar</code> hoặc servlet container.</p>
+
+    <p><strong><code>includeOptional</code></strong>: Bao gồm các dependency optional.</p>
+
+    <p><strong><code>includeSystemScope</code></strong>: Bao gồm các dependency có scope system.</p>
+
+    <p><strong><code>includeTools</code></strong>: Bao gồm JAR tools (kích hoạt tính năng layer extraction).</p>
+
+    <p><strong><code>includes</code></strong>: Các artifact cần bao gồm theo <code>groupId</code>, <code>artifactId</code>, <code>classifier</code> tuỳ chọn (property: <code>spring-boot.includes</code>).</p>
+
+    <p><strong><code>layers</code></strong>: Cấu hình layer (vô hiệu hoá tạo layer, loại trừ layer tools, file cấu hình tuỳ chỉnh).</p>
+
+    <p><strong><code>layout</code></strong>: Loại archive: <code>JAR</code>, <code>WAR</code>, <code>ZIP</code>, <code>DIR</code>, <code>NONE</code>. Mặc định dựa trên loại archive (property: <code>spring-boot.repackage.layout</code>).</p>
+
+    <p><strong><code>layoutFactory</code></strong>: Custom layout factory cho các implementation thay thế.</p>
+
+    <p><strong><code>loaderImplementation</code></strong>: Chỉ định implementation của loader sẽ được sử dụng.</p>
+
+    <p><strong><code>mainClass</code></strong>: Tên main class. Tự động phát hiện nếu không chỉ định.</p>
+
+    <p><strong><code>outputTimestamp</code></strong>: Timestamp cho output có thể tái lập (reproducible) (định dạng ISO 8601: <code>yyyy-MM-dd'T'HH:mm:ssXXX</code> hoặc số giây từ epoch).</p>
+
+    <p><strong><code>requiresUnpack</code></strong>: Các thư viện phải được unpack (giải nén) khỏi uber JAR khi runtime (chỉ định bằng <code>&lt;groupId&gt;</code> và <code>&lt;artifactId&gt;</code>).</p>
+
+    <p><strong><code>skip</code></strong>: Bỏ qua việc thực thi (property: <code>spring-boot.repackage.skip</code>).</p>
+
+    <h2 id="examples">Ví dụ</h2>
+
+    <h3 id="custom-classifier">Custom Classifier</h3>
+    <p>Giữ artifact gốc và attach artifact đã repackage với classifier:</p>
+
+    <pre><code>&lt;project&gt;
+    &lt;build&gt;
+        &lt;plugins&gt;
+            &lt;plugin&gt;
+                &lt;groupId&gt;org.springframework.boot&lt;/groupId&gt;
+                &lt;artifactId&gt;spring-boot-maven-plugin&lt;/artifactId&gt;
+                &lt;executions&gt;
+                    &lt;execution&gt;
+                        &lt;id&gt;repackage&lt;/id&gt;
+                        &lt;goals&gt;
+                            &lt;goal&gt;repackage&lt;/goal&gt;
+                        &lt;/goals&gt;
+                        &lt;configuration&gt;
+                            &lt;classifier&gt;exec&lt;/classifier&gt;
+                        &lt;/configuration&gt;
+                    &lt;/execution&gt;
+                &lt;/executions&gt;
+            &lt;/plugin&gt;
+        &lt;/plugins&gt;
+    &lt;/build&gt;
+&lt;/project&gt;</code></pre>
+
+    <p>Khi sử dụng <code>spring-boot-starter-parent</code> (chỉ cần cấu hình này):</p>
+
+    <pre><code>&lt;project&gt;
+    &lt;build&gt;
+        &lt;plugins&gt;
+            &lt;plugin&gt;
+                &lt;groupId&gt;org.springframework.boot&lt;/groupId&gt;
+                &lt;artifactId&gt;spring-boot-maven-plugin&lt;/artifactId&gt;
+                &lt;executions&gt;
+                    &lt;execution&gt;
+                        &lt;id&gt;repackage&lt;/id&gt;
+                        &lt;configuration&gt;
+                            &lt;classifier&gt;exec&lt;/classifier&gt;
+                        &lt;/configuration&gt;
+                    &lt;/execution&gt;
+                &lt;/executions&gt;
+            &lt;/plugin&gt;
+        &lt;/plugins&gt;
+    &lt;/build&gt;
+&lt;/project&gt;</code></pre>
+
+    <p>Repackage một artifact phụ với cùng classifier:</p>
+
+    <pre><code>&lt;project&gt;
+    &lt;build&gt;
+        &lt;plugins&gt;
+            &lt;plugin&gt;
+                &lt;groupId&gt;org.apache.maven.plugins&lt;/groupId&gt;
+                &lt;artifactId&gt;maven-jar-plugin&lt;/artifactId&gt;
+                &lt;executions&gt;
+                    &lt;execution&gt;
+                        &lt;goals&gt;
+                            &lt;goal&gt;jar&lt;/goal&gt;
+                        &lt;/goals&gt;
+                        &lt;phase&gt;package&lt;/phase&gt;
+                        &lt;configuration&gt;
+                            &lt;classifier&gt;task&lt;/classifier&gt;
+                        &lt;/configuration&gt;
+                    &lt;/execution&gt;
+                &lt;/executions&gt;
+            &lt;/plugin&gt;
+            &lt;plugin&gt;
+                &lt;groupId&gt;org.springframework.boot&lt;/groupId&gt;
+                &lt;artifactId&gt;spring-boot-maven-plugin&lt;/artifactId&gt;
+                &lt;executions&gt;
+                    &lt;execution&gt;
+                        &lt;id&gt;repackage&lt;/id&gt;
+                        &lt;goals&gt;
+                            &lt;goal&gt;repackage&lt;/goal&gt;
+                        &lt;/goals&gt;
+                        &lt;configuration&gt;
+                            &lt;classifier&gt;task&lt;/classifier&gt;
+                        &lt;/configuration&gt;
+                    &lt;/execution&gt;
+                &lt;/executions&gt;
+            &lt;/plugin&gt;
+        &lt;/plugins&gt;
+    &lt;/build&gt;
+&lt;/project&gt;</code></pre>
+
+    <div class="admonition note">
+      <p><strong>Lưu ý:</strong> JAR plugin phải được khai báo trước. Khi sử dụng <code>spring-boot-starter-parent</code>:</p>
+    </div>
+
+    <pre><code>&lt;project&gt;
+    &lt;build&gt;
+        &lt;plugins&gt;
+            &lt;plugin&gt;
+                &lt;groupId&gt;org.apache.maven.plugins&lt;/groupId&gt;
+                &lt;artifactId&gt;maven-jar-plugin&lt;/artifactId&gt;
+                &lt;executions&gt;
+                    &lt;execution&gt;
+                        &lt;id&gt;default-jar&lt;/id&gt;
+                        &lt;configuration&gt;
+                            &lt;classifier&gt;task&lt;/classifier&gt;
+                        &lt;/configuration&gt;
+                    &lt;/execution&gt;
+                &lt;/executions&gt;
+            &lt;/plugin&gt;
+            &lt;plugin&gt;
+                &lt;groupId&gt;org.springframework.boot&lt;/groupId&gt;
+                &lt;artifactId&gt;spring-boot-maven-plugin&lt;/artifactId&gt;
+                &lt;executions&gt;
+                    &lt;execution&gt;
+                        &lt;id&gt;repackage&lt;/id&gt;
+                        &lt;configuration&gt;
+                            &lt;classifier&gt;task&lt;/classifier&gt;
+                        &lt;/configuration&gt;
+                    &lt;/execution&gt;
+                &lt;/executions&gt;
+            &lt;/plugin&gt;
+        &lt;/plugins&gt;
+    &lt;/build&gt;
+&lt;/project&gt;</code></pre>
+
+    <h3 id="custom-name">Tên tuỳ chỉnh</h3>
+    <p>Sử dụng <code>finalName</code> để đặt tên output tuỳ chỉnh:</p>
+
+    <pre><code>&lt;project&gt;
+    &lt;build&gt;
+        &lt;finalName&gt;my-app&lt;/finalName&gt;
+        &lt;plugins&gt;
+            &lt;plugin&gt;
+                &lt;groupId&gt;org.springframework.boot&lt;/groupId&gt;
+                &lt;artifactId&gt;spring-boot-maven-plugin&lt;/artifactId&gt;
+                &lt;executions&gt;
+                    &lt;execution&gt;
+                        &lt;id&gt;repackage&lt;/id&gt;
+                        &lt;goals&gt;
+                            &lt;goal&gt;repackage&lt;/goal&gt;
+                        &lt;/goals&gt;
+                    &lt;/execution&gt;
+                &lt;/executions&gt;
+            &lt;/plugin&gt;
+        &lt;/plugins&gt;
+    &lt;/build&gt;
+&lt;/project&gt;</code></pre>
+
+    <p>Tạo ra: <code>target/my-app.jar</code></p>
+
+    <h3 id="local-repackaged-artifact">Artifact đã repackage chỉ dùng local</h3>
+    <p>Deploy JAR gốc, giữ bản đã repackage chỉ dùng cục bộ:</p>
+
+    <pre><code>&lt;project&gt;
+    &lt;build&gt;
+        &lt;plugins&gt;
+            &lt;plugin&gt;
+                &lt;groupId&gt;org.springframework.boot&lt;/groupId&gt;
+                &lt;artifactId&gt;spring-boot-maven-plugin&lt;/artifactId&gt;
+                &lt;executions&gt;
+                    &lt;execution&gt;
+                        &lt;id&gt;repackage&lt;/id&gt;
+                        &lt;goals&gt;
+                            &lt;goal&gt;repackage&lt;/goal&gt;
+                        &lt;/goals&gt;
+                        &lt;configuration&gt;
+                            &lt;attach&gt;false&lt;/attach&gt;
+                        &lt;/configuration&gt;
+                    &lt;/execution&gt;
+                &lt;/executions&gt;
+            &lt;/plugin&gt;
+        &lt;/plugins&gt;
+    &lt;/build&gt;
+&lt;/project&gt;</code></pre>
+
+    <p>Chỉ artifact gốc được install/deploy; bản executable chỉ tạo ra cục bộ.</p>
+
+    <h3 id="custom-layout">Custom Layout</h3>
+    <p>Sử dụng custom layout factory thông qua dependency:</p>
+
+    <pre><code>&lt;project&gt;
+    &lt;build&gt;
+        &lt;plugins&gt;
+            &lt;plugin&gt;
+                &lt;groupId&gt;org.springframework.boot&lt;/groupId&gt;
+                &lt;artifactId&gt;spring-boot-maven-plugin&lt;/artifactId&gt;
+                &lt;executions&gt;
+                    &lt;execution&gt;
+                        &lt;id&gt;repackage&lt;/id&gt;
+                        &lt;goals&gt;
+                            &lt;goal&gt;repackage&lt;/goal&gt;
+                        &lt;/goals&gt;
+                        &lt;configuration&gt;
+                            &lt;layoutFactory implementation="com.example.CustomLayoutFactory"&gt;
+                                &lt;customProperty&gt;value&lt;/customProperty&gt;
+                            &lt;/layoutFactory&gt;
+                        &lt;/configuration&gt;
+                    &lt;/execution&gt;
+                &lt;/executions&gt;
+                &lt;dependencies&gt;
+                    &lt;dependency&gt;
+                        &lt;groupId&gt;com.example&lt;/groupId&gt;
+                        &lt;artifactId&gt;custom-layout&lt;/artifactId&gt;
+                        &lt;version&gt;0.0.1.BUILD-SNAPSHOT&lt;/version&gt;
+                    &lt;/dependency&gt;
+                &lt;/dependencies&gt;
+            &lt;/plugin&gt;
+        &lt;/plugins&gt;
+    &lt;/build&gt;
+&lt;/project&gt;</code></pre>
+
+    <div class="admonition note">
+      <p><strong>Lưu ý:</strong> Layout factory sẽ bị bỏ qua nếu một <code>layout</code> tường minh đã được đặt. Custom factory sẽ được sử dụng tự động nếu được khai báo trong <code>META-INF/spring.factories</code>.</p>
+    </div>
+
+    <h3 id="dependency-exclusion">Loại trừ Dependency</h3>
+    <p>Loại trừ một artifact cụ thể:</p>
+
+    <pre><code>&lt;project&gt;
+    &lt;build&gt;
+        &lt;plugins&gt;
+            &lt;plugin&gt;
+                &lt;groupId&gt;org.springframework.boot&lt;/groupId&gt;
+                &lt;artifactId&gt;spring-boot-maven-plugin&lt;/artifactId&gt;
+                &lt;configuration&gt;
+                    &lt;excludes&gt;
+                        &lt;exclude&gt;
+                            &lt;groupId&gt;com.example&lt;/groupId&gt;
+                            &lt;artifactId&gt;module1&lt;/artifactId&gt;
+                        &lt;/exclude&gt;
+                    &lt;/excludes&gt;
+                &lt;/configuration&gt;
+            &lt;/plugin&gt;
+        &lt;/plugins&gt;
+    &lt;/build&gt;
+&lt;/project&gt;</code></pre>
+
+    <p>Loại trừ tất cả artifact thuộc một group:</p>
+
+    <pre><code>&lt;project&gt;
+    &lt;build&gt;
+        &lt;plugins&gt;
+            &lt;plugin&gt;
+                &lt;groupId&gt;org.springframework.boot&lt;/groupId&gt;
+                &lt;artifactId&gt;spring-boot-maven-plugin&lt;/artifactId&gt;
+                &lt;configuration&gt;
+                    &lt;excludeGroupIds&gt;com.example&lt;/excludeGroupIds&gt;
+                &lt;/configuration&gt;
+            &lt;/plugin&gt;
+        &lt;/plugins&gt;
+    &lt;/build&gt;
+&lt;/project&gt;</code></pre>
+
+    <h3 id="jar-tools">JAR Tools</h3>
+    <p>Loại trừ <code>spring-boot-jarmode-tools</code> (vô hiệu hoá layer extraction):</p>
+
+    <pre><code>&lt;project&gt;
+    &lt;build&gt;
+        &lt;plugins&gt;
+            &lt;plugin&gt;
+                &lt;groupId&gt;org.springframework.boot&lt;/groupId&gt;
+                &lt;artifactId&gt;spring-boot-maven-plugin&lt;/artifactId&gt;
+                &lt;configuration&gt;
+                    &lt;includeTools&gt;false&lt;/includeTools&gt;
+                &lt;/configuration&gt;
+            &lt;/plugin&gt;
+        &lt;/plugins&gt;
+    &lt;/build&gt;
+&lt;/project&gt;</code></pre>
+
+    <h3 id="custom-layers-configuration-example">Ví dụ cấu hình Layer tuỳ chỉnh</h3>
+    <p>File <code>layers.xml</code> tuỳ chỉnh với một layer dành riêng cho công ty:</p>
+
+    <pre><code>&lt;layers xmlns="http://www.springframework.org/schema/boot/layers"
+        xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:schemaLocation="http://www.springframework.org/schema/boot/layers
+                          https://www.springframework.org/schema/boot/layers/layers-3.5.xsd"&gt;
+    &lt;application&gt;
+        &lt;into layer="spring-boot-loader"&gt;
+            &lt;include&gt;org/springframework/boot/loader/**&lt;/include&gt;
+        &lt;/into&gt;
+        &lt;into layer="application" /&gt;
+    &lt;/application&gt;
+    &lt;dependencies&gt;
+        &lt;into layer="snapshot-dependencies"&gt;
+            &lt;include&gt;*:*:*SNAPSHOT&lt;/include&gt;
+        &lt;/into&gt;
+        &lt;into layer="company-dependencies"&gt;
+            &lt;include&gt;com.acme:*&lt;/include&gt;
+        &lt;/into&gt;
+        &lt;into layer="dependencies"/&gt;
+    &lt;/dependencies&gt;
+    &lt;layerOrder&gt;
+        &lt;layer&gt;dependencies&lt;/layer&gt;
+        &lt;layer&gt;spring-boot-loader&lt;/layer&gt;
+        &lt;layer&gt;snapshot-dependencies&lt;/layer&gt;
+        &lt;layer&gt;company-dependencies&lt;/layer&gt;
+        &lt;layer&gt;application&lt;/layer&gt;
+    &lt;/layerOrder&gt;
+&lt;/layers&gt;</code></pre>
+
+    <p>Tạo thêm layer <code>company-dependencies</code> cho tất cả thư viện có groupId là <code>com.acme</code>.</p>
+
+    <nav id="page-nav" class="page-nav" aria-label="Điều hướng trang"></nav>
+  </main>
+</div>
+
+<footer id="site-footer" class="site-footer"></footer>
+
+</body>
+</html>

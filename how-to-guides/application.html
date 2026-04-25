@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Spring Boot Application - Spring Boot 3.5.14 (Tiếng Việt)</title>
+<meta name="description" content="Bản dịch tiếng Việt của tài liệu Spring Boot 3.5.14 - How-to: Spring Boot Application">
+<link rel="stylesheet" href="../styles.css">
+<script src="../nav.js" defer></script>
+<script src="../app.js" defer></script>
+</head>
+<body data-page="how-to-guides/application.html">
+
+<header id="site-header" class="site-header"></header>
+
+<div class="layout">
+  <aside id="sidebar" class="sidebar" aria-label="Mục lục"></aside>
+
+  <main class="main">
+    <h1>Spring Boot Application</h1>
+
+    <p>Phần này bao gồm các vấn đề liên quan trực tiếp đến chính ứng dụng Spring Boot.</p>
+
+    <h2 id="failure-analyzer">Tạo FailureAnalyzer của riêng bạn</h2>
+    <p><code>FailureAnalyzer</code> là một cách tuyệt vời để chặn một ngoại lệ (exception) khi khởi động và biến nó thành một thông điệp dễ đọc cho con người, được bao bọc trong <code>FailureAnalysis</code>. Spring Boot cung cấp sẵn một analyzer như vậy cho các ngoại lệ liên quan đến application context, các kiểm tra (validations) JSR-303, và nhiều loại khác. Bạn cũng có thể tạo analyzer của riêng mình.</p>
+
+    <p><code>AbstractFailureAnalyzer</code> là một extension tiện lợi của <code>FailureAnalyzer</code>, có nhiệm vụ kiểm tra sự hiện diện của một kiểu ngoại lệ cụ thể trong ngoại lệ cần xử lý. Bạn có thể kế thừa từ class này để implementation của bạn chỉ có cơ hội xử lý ngoại lệ khi nó thực sự xuất hiện. Nếu vì bất kỳ lý do gì bạn không thể xử lý ngoại lệ, hãy trả về <code>null</code> để cho implementation khác có cơ hội xử lý.</p>
+
+    <p>Các implementation của <code>FailureAnalyzer</code> phải được đăng ký trong <code>META-INF/spring.factories</code>. Ví dụ sau đây đăng ký <code>ProjectConstraintViolationFailureAnalyzer</code>:</p>
+
+    <pre><code>org.springframework.boot.diagnostics.FailureAnalyzer=\
+com.example.ProjectConstraintViolationFailureAnalyzer
+</code></pre>
+
+    <div class="admonition note">
+      <div class="admonition-title">LƯU Ý</div>
+      <p>Nếu bạn cần truy cập <code>BeanFactory</code> hoặc <code>Environment</code>, hãy khai báo chúng làm tham số constructor trong implementation <code>FailureAnalyzer</code> của bạn.</p>
+    </div>
+
+    <h2 id="troubleshoot-auto-configuration">Khắc phục sự cố Auto-configuration</h2>
+    <p>Cơ chế auto-configuration của Spring Boot luôn cố gắng "làm điều đúng đắn", nhưng đôi khi mọi thứ vẫn thất bại và rất khó để biết tại sao.</p>
+
+    <p>Có một <code>ConditionEvaluationReport</code> rất hữu ích sẵn có trong bất kỳ <code>ApplicationContext</code> nào của Spring Boot. Bạn có thể xem nó nếu bật log ở mức <code>DEBUG</code>. Nếu bạn dùng <code>spring-boot-actuator</code> (xem phần Actuator), cũng có một endpoint <code>conditions</code> hiển thị báo cáo dưới dạng JSON. Sử dụng endpoint đó để debug ứng dụng và xem các tính năng nào đã được Spring Boot thêm vào (và những tính năng nào chưa được thêm) tại runtime.</p>
+
+    <p>Nhiều câu hỏi khác có thể được trả lời bằng cách xem mã nguồn và tài liệu API. Khi đọc mã nguồn, hãy nhớ các quy tắc kinh nghiệm sau:</p>
+
+    <ul>
+      <li>Tìm các class có tên dạng <code>*AutoConfiguration</code> và đọc mã nguồn của chúng. Đặc biệt chú ý đến các annotation <code>@Conditional*</code> để biết chúng kích hoạt tính năng gì và khi nào. Thêm <code>--debug</code> vào command line hoặc System property <code>-Ddebug</code> để xem log trên console về tất cả các quyết định auto-configuration đã được đưa ra trong ứng dụng của bạn. Trong một ứng dụng đang chạy có bật actuator, hãy xem endpoint <code>conditions</code> (<code>/actuator/conditions</code> hoặc tương đương qua JMX) để biết thông tin tương tự.</li>
+
+      <li>Tìm các class có annotation <code>@ConfigurationProperties</code> (chẳng hạn như <code>ServerProperties</code>) và đọc các tùy chọn cấu hình bên ngoài có sẵn từ đó. Annotation <code>@ConfigurationProperties</code> có thuộc tính <code>name</code> đóng vai trò là tiền tố (prefix) cho các thuộc tính bên ngoài. Vì vậy, <code>ServerProperties</code> có <code>prefix="server"</code> và các configuration property của nó là <code>server.port</code>, <code>server.address</code>, và các property khác. Trong một ứng dụng đang chạy có bật actuator, hãy xem endpoint <code>configprops</code>.</li>
+
+      <li>Tìm các chỗ sử dụng method <code>bind</code> trên <code>Binder</code> để lấy các giá trị cấu hình một cách rõ ràng từ <code>Environment</code> theo kiểu linh hoạt (relaxed). Nó thường được sử dụng cùng với một prefix.</li>
+
+      <li>Tìm các annotation <code>@Value</code> liên kết trực tiếp với <code>Environment</code>.</li>
+
+      <li>Tìm các annotation <code>@ConditionalOnExpression</code> bật/tắt tính năng dựa trên các biểu thức SpEL, thường được đánh giá với placeholder được phân giải từ <code>Environment</code>.</li>
+    </ul>
+
+    <h2 id="customize-environment">Tùy chỉnh Environment hoặc ApplicationContext trước khi khởi động</h2>
+    <p>Một <code>SpringApplication</code> có các implementation <code>ApplicationListener</code> và <code>ApplicationContextInitializer</code> được dùng để áp dụng các tùy chỉnh cho context hoặc environment. Spring Boot tải sẵn một số tùy chỉnh như vậy để sử dụng nội bộ từ <code>META-INF/spring.factories</code>. Có nhiều cách để đăng ký các tùy chỉnh bổ sung:</p>
+
+    <ul>
+      <li>Theo cách lập trình (programmatically), trên từng ứng dụng, bằng cách gọi các method <code>addListeners</code> và <code>addInitializers</code> trên <code>SpringApplication</code> trước khi bạn chạy nó.</li>
+
+      <li>Theo cách khai báo (declaratively), cho tất cả các ứng dụng, bằng cách thêm một file <code>META-INF/spring.factories</code> và đóng gói thành một file jar mà tất cả các ứng dụng dùng làm thư viện.</li>
+    </ul>
+
+    <p><code>SpringApplication</code> gửi một số <code>ApplicationEvents</code> đặc biệt đến các listener (một số sự kiện thậm chí trước khi context được tạo) và sau đó đăng ký các listener cho các sự kiện được phát hành (publish) bởi <code>ApplicationContext</code>. Xem mục Application Events and Listeners trong phần "Spring Boot Features" để biết danh sách đầy đủ.</p>
+
+    <p>Cũng có thể tùy chỉnh <code>Environment</code> trước khi application context được refresh bằng cách sử dụng <code>EnvironmentPostProcessor</code>. Mỗi implementation phải được đăng ký trong <code>META-INF/spring.factories</code>, như ví dụ sau:</p>
+
+    <pre><code>org.springframework.boot.env.EnvironmentPostProcessor=com.example.YourEnvironmentPostProcessor
+</code></pre>
+
+    <p>Implementation có thể tải các file tùy ý và thêm chúng vào <code>Environment</code>. Ví dụ, đoạn mã sau tải một file cấu hình YAML từ classpath:</p>
+
+    <div class="code-block-wrapper"><div class="code-tabs"><button class="code-tab active">Java</button><button class="code-tab">Kotlin</button></div><div class="code-tab-content active"><pre><code>import java.io.IOException;
+
+import org.springframework.boot.SpringApplication;
+import org.springframework.boot.env.EnvironmentPostProcessor;
+import org.springframework.boot.env.YamlPropertySourceLoader;
+import org.springframework.core.env.ConfigurableEnvironment;
+import org.springframework.core.env.PropertySource;
+import org.springframework.core.io.ClassPathResource;
+import org.springframework.core.io.Resource;
+import org.springframework.util.Assert;
+
+public class MyEnvironmentPostProcessor implements EnvironmentPostProcessor {
+
+	private final YamlPropertySourceLoader loader = new YamlPropertySourceLoader();
+
+	@Override
+	public void postProcessEnvironment(ConfigurableEnvironment environment, SpringApplication application) {
+		Resource path = new ClassPathResource("com/example/myapp/config.yml");
+		PropertySource&lt;?&gt; propertySource = loadYaml(path);
+		environment.getPropertySources().addLast(propertySource);
+	}
+
+	private PropertySource&lt;?&gt; loadYaml(Resource path) {
+		Assert.isTrue(path.exists(), () -&gt; "'path' [%s] must exist".formatted(path));
+		try {
+			return this.loader.load("custom-resource", path).get(0);
+		}
+		catch (IOException ex) {
+			throw new IllegalStateException("Failed to load yaml configuration from " + path, ex);
+		}
+	}
+
+}
+</code></pre></div><div class="code-tab-content"><pre><code>import org.springframework.boot.SpringApplication
+import org.springframework.boot.env.EnvironmentPostProcessor
+import org.springframework.boot.env.YamlPropertySourceLoader
+import org.springframework.core.env.ConfigurableEnvironment
+import org.springframework.core.env.PropertySource
+import org.springframework.core.io.ClassPathResource
+import org.springframework.core.io.Resource
+import org.springframework.util.Assert
+import java.io.IOException
+
+class MyEnvironmentPostProcessor : EnvironmentPostProcessor {
+
+	private val loader = YamlPropertySourceLoader()
+
+	override fun postProcessEnvironment(environment: ConfigurableEnvironment, application: SpringApplication) {
+		val path: Resource = ClassPathResource("com/example/myapp/config.yml")
+		val propertySource = loadYaml(path)
+		environment.propertySources.addLast(propertySource)
+	}
+
+	private fun loadYaml(path: Resource): PropertySource&lt;*&gt; {
+		Assert.isTrue(path.exists()) { "'path' [$path] must exist" }
+		return try {
+			loader.load("custom-resource", path)[0]
+		} catch (ex: IOException) {
+			throw IllegalStateException("Failed to load yaml configuration from $path", ex)
+		}
+	}
+
+}
+</code></pre></div></div>
+
+    <div class="admonition tip">
+      <div class="admonition-title">MẸO</div>
+      <p><code>Environment</code> đã được chuẩn bị sẵn với tất cả các property source thông thường mà Spring Boot tải mặc định. Vì vậy, có thể lấy được vị trí của file từ environment. Ví dụ trên thêm property source <code>custom-resource</code> vào cuối danh sách để khóa được định nghĩa ở bất kỳ vị trí thông thường nào khác sẽ được ưu tiên. Một implementation tùy chỉnh có thể định nghĩa một thứ tự khác.</p>
+    </div>
+
+    <div class="admonition warn">
+      <div class="admonition-title">CẢNH BÁO</div>
+      <p>Mặc dù việc sử dụng <code>@PropertySource</code> trên class <code>@SpringBootApplication</code> có vẻ là cách thuận tiện để tải một resource tùy chỉnh vào <code>Environment</code>, chúng tôi không khuyến nghị. Các property source kiểu này không được thêm vào <code>Environment</code> cho đến khi application context bắt đầu refresh. Điều này quá muộn để cấu hình một số thuộc tính như <code>logging.*</code> và <code>spring.main.*</code> vốn được đọc trước khi refresh bắt đầu.</p>
+    </div>
+
+    <h2 id="application-context-hierarchy">Xây dựng phân cấp ApplicationContext (Thêm Parent hoặc Root Context)</h2>
+    <p>Bạn có thể sử dụng class <code>SpringApplicationBuilder</code> để tạo phân cấp <code>ApplicationContext</code> cha/con. Xem mục Fluent Builder API trong phần "Spring Boot Features" để biết thêm thông tin.</p>
+
+    <h2 id="non-web-application">Tạo ứng dụng phi-web (Non-web)</h2>
+    <p>Không phải tất cả các ứng dụng Spring đều phải là ứng dụng web (hoặc web service). Nếu bạn muốn thực thi một số đoạn mã trong method <code>main</code> nhưng đồng thời cũng muốn khởi tạo (bootstrap) một ứng dụng Spring để thiết lập hạ tầng sử dụng, bạn có thể tận dụng các tính năng <code>SpringApplication</code> của Spring Boot. Một <code>SpringApplication</code> sẽ thay đổi class <code>ApplicationContext</code> của nó tùy thuộc vào việc nó cho rằng có cần ứng dụng web hay không. Điều đầu tiên bạn có thể làm để hỗ trợ là loại bỏ các dependency liên quan đến server (chẳng hạn như servlet API) khỏi classpath. Nếu bạn không thể làm điều đó (ví dụ, nếu bạn chạy hai ứng dụng từ cùng một code base), thì bạn có thể gọi tường minh <code>setWebApplicationType(WebApplicationType.NONE)</code> trên instance <code>SpringApplication</code> của bạn hoặc đặt thuộc tính <code>applicationContextClass</code> (thông qua Java API hoặc bằng các thuộc tính bên ngoài). Mã ứng dụng mà bạn muốn chạy như business logic có thể được implement dưới dạng <code>CommandLineRunner</code> và đặt vào context như một định nghĩa <code>@Bean</code>.</p>
+
+    <nav id="page-nav" class="page-nav" aria-label="Điều hướng trang"></nav>
+  </main>
+</div>
+
+<footer id="site-footer" class="site-footer"></footer>
+
+</body>
+</html>

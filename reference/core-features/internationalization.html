@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Internationalization - Spring Boot 3.5.14 (Tiếng Việt)</title>
+<meta name="description" content="Bản dịch tiếng Việt của tài liệu Spring Boot 3.5.14 - Internationalization (Quốc tế hoá)">
+<link rel="stylesheet" href="../../styles.css">
+<script src="../../nav.js" defer></script>
+<script src="../../app.js" defer></script>
+</head>
+<body data-page="reference/core-features/internationalization.html">
+
+<header id="site-header" class="site-header"></header>
+
+<div class="layout">
+  <aside id="sidebar" class="sidebar" aria-label="Mục lục"></aside>
+
+  <main class="main">
+    <h1>Internationalization (Quốc tế hoá)</h1>
+
+    <p>
+      Spring Boot hỗ trợ <em>localized messages</em> (thông điệp đã bản địa hoá) để
+      ứng dụng của bạn có thể phục vụ người dùng với các sở thích ngôn ngữ khác nhau.
+      Theo mặc định, Spring Boot tìm sự hiện diện của một <em>resource bundle</em> tên
+      <code>messages</code> ở thư mục gốc của classpath.
+    </p>
+
+    <div class="admonition note">
+      <p>
+        Auto-configuration chỉ áp dụng khi <em>file properties mặc định</em> của
+        resource bundle được cấu hình là có sẵn (mặc định là
+        <code>messages.properties</code>). Nếu resource bundle của bạn chỉ chứa các
+        file properties theo từng ngôn ngữ cụ thể, bạn bắt buộc phải thêm file mặc
+        định. Nếu không tìm thấy file properties nào khớp với bất kỳ <em>basename</em>
+        nào đã cấu hình, sẽ không có
+        <a href="https://docs.spring.io/spring-framework/docs/6.2.x/javadoc-api/org/springframework/context/MessageSource.html" target="_blank" rel="noopener"><code>MessageSource</code></a>
+        nào được tự động cấu hình.
+      </p>
+    </div>
+
+    <p>
+      <em>Basename</em> của resource bundle cũng như một số thuộc tính khác có thể được
+      cấu hình bằng namespace <code>spring.messages</code>. Ví dụ, hãy xem xét các
+      thuộc tính <code>application.properties</code> sau:
+    </p>
+
+    <h3>Properties</h3>
+<pre><code>spring.messages.basename=messages, config.i18n.messages
+spring.messages.common-messages=classpath:my-common-messages.properties
+spring.messages.fallback-to-system-locale=false
+</code></pre>
+
+    <h3>YAML</h3>
+<pre><code>spring:
+  messages:
+    basename: "messages, config.i18n.messages"
+    common-messages: "classpath:my-common-messages.properties"
+    fallback-to-system-locale: false
+</code></pre>
+
+    <div class="admonition tip">
+      <p>
+        <code>spring.messages.basename</code> hỗ trợ một danh sách các vị trí, có thể
+        là một <em>package qualifier</em> (định danh package) hoặc một <em>resource</em>
+        được phân giải từ thư mục gốc của classpath.
+      </p>
+      <p>
+        <code>spring.messages.common-messages</code> hỗ trợ một danh sách các tài
+        nguyên file properties.
+      </p>
+    </div>
+
+    <p>
+      Xem thêm các tuỳ chọn được hỗ trợ tại
+      <a href="https://docs.spring.io/spring-boot/3.5.14/api/java/org/springframework/boot/autoconfigure/context/MessageSourceProperties.html" target="_blank" rel="noopener"><code>MessageSourceProperties</code></a>.
+    </p>
+
+    <nav id="page-nav" class="page-nav" aria-label="Điều hướng trang"></nav>
+  </main>
+</div>
+
+<footer id="site-footer" class="site-footer"></footer>
+
+</body>
+</html>

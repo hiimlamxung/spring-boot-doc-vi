@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Spring Session - Spring Boot 3.5.14 (Tiếng Việt)</title>
+<meta name="description" content="Bản dịch tiếng Việt của tài liệu Spring Boot 3.5.14 - Spring Session">
+<link rel="stylesheet" href="../../styles.css">
+<script src="../../nav.js" defer></script>
+<script src="../../app.js" defer></script>
+</head>
+<body data-page="reference/web/spring-session.html">
+
+<header id="site-header" class="site-header"></header>
+
+<div class="layout">
+  <aside id="sidebar" class="sidebar" aria-label="Mục lục"></aside>
+
+  <main class="main">
+    <h1>Spring Session</h1>
+
+    <p>
+      Spring Boot cung cấp auto-configuration cho <a href="https://spring.io/projects/spring-session" target="_blank" rel="noopener">Spring Session</a>
+      với nhiều loại data store khác nhau. Khi xây dựng một ứng dụng web kiểu servlet, các session store sau đây có thể được auto-configure:
+    </p>
+
+    <ul>
+      <li>Redis</li>
+      <li>JDBC</li>
+      <li>Hazelcast</li>
+      <li>MongoDB</li>
+    </ul>
+
+    <p>
+      Ngoài ra, <a href="https://github.com/spring-projects/spring-boot-data-geode" target="_blank" rel="noopener">Spring Boot for Apache Geode</a>
+      cũng cung cấp <a href="https://docs.spring.io/spring-boot-data-geode-build/2.0.x/reference/html5#geode-session" target="_blank" rel="noopener">auto-configuration để dùng Apache Geode làm session store</a>.
+    </p>
+
+    <p>
+      Auto-configuration cho servlet thay thế cho việc phải sử dụng <code>@Enable*HttpSession</code>.
+    </p>
+
+    <h2>Ứng dụng Web kiểu Servlet</h2>
+
+    <p>
+      Nếu chỉ có duy nhất một module Spring Session trên classpath, Spring Boot sẽ tự động dùng cài đặt đó.
+      Nếu bạn có nhiều hơn một implementation, Spring Boot sử dụng thứ tự sau để chọn ra một implementation cụ thể:
+    </p>
+
+    <ol>
+      <li>Redis</li>
+      <li>JDBC</li>
+      <li>Hazelcast</li>
+      <li>MongoDB</li>
+      <li>
+        Nếu không có Redis, JDBC, Hazelcast và MongoDB nào khả dụng, chúng tôi sẽ không cấu hình một
+        <a href="https://docs.spring.io/spring-session/docs/3.5.x/api/org/springframework/session/SessionRepository.html" target="_blank" rel="noopener"><code>SessionRepository</code></a>.
+      </li>
+    </ol>
+
+    <h2>Ứng dụng Web Reactive</h2>
+
+    <p>
+      Khi xây dựng ứng dụng web reactive, các session store sau có thể được auto-configure:
+    </p>
+
+    <ul>
+      <li>Redis</li>
+      <li>MongoDB</li>
+    </ul>
+
+    <p>
+      Auto-configuration cho reactive thay thế cho việc phải sử dụng <code>@Enable*WebSession</code>.
+    </p>
+
+    <p>
+      Tương tự như cấu hình cho servlet, nếu bạn có nhiều hơn một implementation, Spring Boot sử dụng thứ tự sau để chọn ra một implementation cụ thể:
+    </p>
+
+    <ol>
+      <li>Redis</li>
+      <li>MongoDB</li>
+      <li>
+        Nếu cả Redis và MongoDB đều không khả dụng, chúng tôi sẽ không cấu hình một
+        <a href="https://docs.spring.io/spring-session/docs/3.5.x/api/org/springframework/session/ReactiveSessionRepository.html" target="_blank" rel="noopener"><code>ReactiveSessionRepository</code></a>.
+      </li>
+    </ol>
+
+    <h2>Cấu hình</h2>
+
+    <p>
+      Mỗi store có những thiết lập bổ sung riêng. Ví dụ, có thể tùy biến tên bảng cho JDBC store như trong ví dụ dưới đây:
+    </p>
+
+    <p><strong>Properties:</strong></p>
+    <pre><code>spring.session.jdbc.table-name=SESSIONS</code></pre>
+
+    <p><strong>YAML:</strong></p>
+    <pre><code>spring:
+  session:
+    jdbc:
+      table-name: "SESSIONS"</code></pre>
+
+    <p>
+      Để thiết lập session timeout, bạn có thể dùng property <code>spring.session.timeout</code>.
+      Nếu property này không được đặt trong một ứng dụng web kiểu servlet, auto-configuration sẽ
+      fallback (lùi về dùng) giá trị của <code>server.servlet.session.timeout</code>.
+    </p>
+
+    <h2>Cấu hình Thủ công</h2>
+
+    <p>
+      Bạn có thể tự kiểm soát hoàn toàn cấu hình của Spring Session bằng cách dùng <code>@Enable*HttpSession</code>
+      (cho servlet) hoặc <code>@Enable*WebSession</code> (cho reactive). Việc này sẽ khiến auto-configuration tự
+      vô hiệu hóa (back off). Khi đó, Spring Session có thể được cấu hình bằng các thuộc tính (attributes) của annotation
+      thay vì các configuration properties đã mô tả ở trên.
+    </p>
+
+    <nav id="page-nav" class="page-nav" aria-label="Điều hướng trang"></nav>
+  </main>
+</div>
+
+<footer id="site-footer" class="site-footer"></footer>
+
+</body>
+</html>

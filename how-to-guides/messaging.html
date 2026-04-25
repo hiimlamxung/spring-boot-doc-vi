@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Messaging - Spring Boot 3.5.14 (Tiếng Việt)</title>
+<meta name="description" content="Bản dịch tiếng Việt của tài liệu Spring Boot 3.5.14 - How-to: Messaging">
+<link rel="stylesheet" href="../styles.css">
+<script src="../nav.js" defer></script>
+<script src="../app.js" defer></script>
+</head>
+<body data-page="how-to-guides/messaging.html">
+
+<header id="site-header" class="site-header"></header>
+
+<div class="layout">
+  <aside id="sidebar" class="sidebar" aria-label="Mục lục"></aside>
+
+  <main class="main">
+    <h1>Messaging</h1>
+
+    <p>Spring Boot cung cấp một số starter để hỗ trợ messaging. Phần này sẽ giải đáp các câu hỏi phát sinh khi sử dụng messaging với Spring Boot.</p>
+
+    <h2 id="vo-hieu-hoa-transacted-jms-session">Vô Hiệu Hóa Transacted JMS Session</h2>
+
+    <p>Nếu JMS broker của bạn không hỗ trợ transacted session, bạn phải vô hiệu hóa hoàn toàn hỗ trợ giao dịch. Nếu bạn tự tạo <a href="https://docs.spring.io/spring-framework/docs/6.2.x/javadoc-api/org/springframework/jms/config/JmsListenerContainerFactory.html"><code>JmsListenerContainerFactory</code></a> của riêng mình, không cần làm gì thêm, bởi mặc định nó không thể được transacted. Nếu bạn muốn sử dụng <a href="https://docs.spring.io/spring-boot/3.5.14/api/java/org/springframework/boot/autoconfigure/jms/DefaultJmsListenerContainerFactoryConfigurer.html"><code>DefaultJmsListenerContainerFactoryConfigurer</code></a> để tái sử dụng cấu hình mặc định của Spring Boot, bạn có thể vô hiệu hóa transacted session như sau:</p>
+
+    <div class="tabs">
+      <div class="tab-list" role="tablist">
+        <button class="tab-button active" role="tab" data-tab="java">Java</button>
+        <button class="tab-button" role="tab" data-tab="kotlin">Kotlin</button>
+      </div>
+      <div class="tab-panel active" data-tab-panel="java">
+<pre><code class="language-java">import jakarta.jms.ConnectionFactory;
+
+import org.springframework.boot.autoconfigure.jms.DefaultJmsListenerContainerFactoryConfigurer;
+import org.springframework.boot.jms.ConnectionFactoryUnwrapper;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Configuration;
+import org.springframework.jms.config.DefaultJmsListenerContainerFactory;
+
+@Configuration(proxyBeanMethods = false)
+public class MyJmsConfiguration {
+
+	@Bean
+	public DefaultJmsListenerContainerFactory jmsListenerContainerFactory(ConnectionFactory connectionFactory,
+			DefaultJmsListenerContainerFactoryConfigurer configurer) {
+		DefaultJmsListenerContainerFactory listenerFactory = new DefaultJmsListenerContainerFactory();
+		configurer.configure(listenerFactory, ConnectionFactoryUnwrapper.unwrapCaching(connectionFactory));
+		listenerFactory.setTransactionManager(null);
+		listenerFactory.setSessionTransacted(false);
+		return listenerFactory;
+	}
+
+}</code></pre>
+      </div>
+      <div class="tab-panel" data-tab-panel="kotlin">
+<pre><code class="language-kotlin">import jakarta.jms.ConnectionFactory
+import org.springframework.boot.jms.ConnectionFactoryUnwrapper
+import org.springframework.boot.autoconfigure.jms.DefaultJmsListenerContainerFactoryConfigurer
+import org.springframework.context.annotation.Bean
+import org.springframework.context.annotation.Configuration
+import org.springframework.jms.config.DefaultJmsListenerContainerFactory
+
+@Configuration(proxyBeanMethods = false)
+class MyJmsConfiguration {
+
+	@Bean
+	fun jmsListenerContainerFactory(connectionFactory: ConnectionFactory?,
+			configurer: DefaultJmsListenerContainerFactoryConfigurer): DefaultJmsListenerContainerFactory {
+		val listenerFactory = DefaultJmsListenerContainerFactory()
+		configurer.configure(listenerFactory, ConnectionFactoryUnwrapper.unwrapCaching(connectionFactory))
+		listenerFactory.setTransactionManager(null)
+		listenerFactory.setSessionTransacted(false)
+		return listenerFactory
+	}
+
+}</code></pre>
+      </div>
+    </div>
+
+    <p>Ví dụ trên ghi đè factory mặc định, và nó nên được áp dụng cho bất kỳ factory nào khác mà ứng dụng của bạn định nghĩa, nếu có.</p>
+
+    <nav id="page-nav" class="page-nav" aria-label="Điều hướng trang"></nav>
+  </main>
+</div>
+
+<footer id="site-footer" class="site-footer"></footer>
+
+</body>
+</html>

@@ -1,0 +1,312 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>JMS - Spring Boot 3.5.14 (Tiếng Việt)</title>
+<meta name="description" content="Bản dịch tiếng Việt của tài liệu Spring Boot 3.5.14 - JMS">
+<link rel="stylesheet" href="../../styles.css">
+<script src="../../nav.js" defer></script>
+<script src="../../app.js" defer></script>
+</head>
+<body data-page="reference/messaging/jms.html">
+
+<header id="site-header" class="site-header"></header>
+
+<div class="layout">
+  <aside id="sidebar" class="sidebar" aria-label="Mục lục"></aside>
+
+  <main class="main">
+    <h1>JMS</h1>
+
+    <p>Interface <code>jakarta.jms.ConnectionFactory</code> cung cấp một phương thức tiêu chuẩn để tạo <code>jakarta.jms.Connection</code> nhằm tương tác với một JMS broker. Mặc dù Spring cần một <code>ConnectionFactory</code> để hoạt động với JMS, bạn thường không cần sử dụng trực tiếp mà có thể dựa vào các lớp trừu tượng nhắn tin (messaging abstractions) cấp cao hơn. (Xem <a href="https://docs.spring.io/spring-framework/docs/6.2.x/reference/html/integration.html#jms" target="_blank">phần liên quan</a> của tài liệu Spring Framework để biết chi tiết.) Spring Boot cũng tự động cấu hình hạ tầng cần thiết để gửi và nhận tin nhắn.</p>
+
+    <h2 id="activemq-classic">Hỗ trợ ActiveMQ "Classic"</h2>
+    <p>Khi <a href="https://activemq.apache.org/components/classic/" target="_blank">ActiveMQ "Classic"</a> có sẵn trên classpath, Spring Boot sẽ tự động cấu hình một <code>ConnectionFactory</code>. Nếu broker có mặt, một embedded broker sẽ tự động được khởi động và cấu hình (trừ khi đã chỉ định thuộc tính broker URL hoặc embedded broker đã bị tắt).</p>
+
+    <p>Bạn có thể sử dụng <code>spring-boot-starter-activemq</code> để có được các dependency cần thiết để sử dụng ActiveMQ "Classic". Thêm <code>org.apache.activemq:activemq-broker</code> vào để sử dụng embedded broker.</p>
+
+    <p>Cấu hình ActiveMQ "Classic" được điều khiển bởi các thuộc tính cấu hình bên ngoài trong <code>spring.activemq.*</code>. Ví dụ, bạn có thể khai báo phần sau trong <code>application.properties</code>:</p>
+
+    <div class="code-block-wrapper">
+      <div class="code-tabs"><button class="code-tab active">Properties</button><button class="code-tab">YAML</button></div>
+      <div class="code-tab-content active"><pre><code>spring.activemq.broker-url=tcp://192.168.1.210:9876
+spring.activemq.user=admin
+spring.activemq.password=secret</code></pre></div>
+      <div class="code-tab-content"><pre><code>spring:
+  activemq:
+    broker-url: "tcp://192.168.1.210:9876"
+    user: "admin"
+    password: "secret"</code></pre></div>
+    </div>
+
+    <p>Mặc định, một <code>CachingConnectionFactory</code> bao bọc <code>ConnectionFactory</code> gốc với các thiết lập hợp lý mà bạn có thể tùy chỉnh thông qua các thuộc tính cấu hình bên ngoài trong <code>spring.jms.*</code>:</p>
+
+    <div class="code-block-wrapper">
+      <div class="code-tabs"><button class="code-tab active">Properties</button><button class="code-tab">YAML</button></div>
+      <div class="code-tab-content active"><pre><code>spring.jms.cache.session-cache-size=5</code></pre></div>
+      <div class="code-tab-content"><pre><code>spring:
+  jms:
+    cache:
+      session-cache-size: 5</code></pre></div>
+    </div>
+
+    <p>Nếu muốn sử dụng <a href="https://docs.spring.io/spring-framework/docs/6.2.x/reference/html/integration.html#jms-connections" target="_blank">native pooling</a> thay thế, bạn có thể làm điều đó bằng cách thêm dependency vào <code>org.messaginghub:pooled-jms</code> và cấu hình <code>JmsPoolConnectionFactory</code> tương ứng, như được minh họa trong ví dụ sau:</p>
+
+    <div class="code-block-wrapper">
+      <div class="code-tabs"><button class="code-tab active">Properties</button><button class="code-tab">YAML</button></div>
+      <div class="code-tab-content active"><pre><code>spring.activemq.pool.enabled=true
+spring.activemq.pool.max-connections=50</code></pre></div>
+      <div class="code-tab-content"><pre><code>spring:
+  activemq:
+    pool:
+      enabled: true
+      max-connections: 50</code></pre></div>
+    </div>
+
+    <div class="admonition tip">
+      <div class="admonition-title">MẸO</div>
+      <p>Xem <a href="https://docs.spring.io/spring-boot/3.5.14/api/java/org/springframework/boot/autoconfigure/jms/activemq/ActiveMQProperties.html" target="_blank"><code>ActiveMQProperties</code></a> để biết tất cả các tùy chọn được hỗ trợ. Bạn cũng có thể đăng ký bất kỳ số lượng bean nào triển khai <code>ActiveMQConnectionFactoryCustomizer</code> để có các tùy chỉnh nâng cao hơn.</p>
+    </div>
+
+    <p>Mặc định, ActiveMQ "Classic" tạo một destination nếu nó chưa tồn tại để destinations được giải quyết theo tên đã cung cấp.</p>
+
+    <h2 id="activemq-artemis">Hỗ trợ ActiveMQ Artemis</h2>
+    <p>Spring Boot có thể tự động cấu hình một <code>ConnectionFactory</code> khi phát hiện <a href="https://activemq.apache.org/components/artemis/" target="_blank">ActiveMQ Artemis</a> có sẵn trên classpath. Nếu broker có mặt, một embedded broker sẽ tự động được khởi động và cấu hình (trừ khi thuộc tính mode được set một cách rõ ràng). Các mode được hỗ trợ là <code>embedded</code> (để chỉ rõ rằng cần một embedded broker và sự thiếu vắng của broker trên classpath sẽ dẫn đến lỗi) và <code>native</code> (để kết nối đến một broker bằng giao thức truyền tải <code>netty</code>). Khi mode được cấu hình là <code>native</code>, Spring Boot tự động cấu hình một <code>ConnectionFactory</code> kết nối đến một broker chạy trên localhost với port mặc định 61616, và nếu cần có thể tùy chỉnh sử dụng các thuộc tính trong <code>spring.artemis</code>.</p>
+
+    <p>Bạn có thể sử dụng <code>spring-boot-starter-artemis</code> để có được các dependency cần thiết để sử dụng ActiveMQ Artemis. Thêm <code>org.apache.activemq:artemis-jakarta-server</code> vào để sử dụng embedded mode.</p>
+
+    <p>Khi ActiveMQ Artemis có sẵn theo cách này, Spring Boot sẽ cấu hình một <code>ConnectionFactory</code> được kết nối đến broker, dựa trên cấu hình trong các thuộc tính <code>spring.artemis.*</code>. Ví dụ, bạn có thể khai báo phần sau trong <code>application.properties</code>:</p>
+
+    <div class="code-block-wrapper">
+      <div class="code-tabs"><button class="code-tab active">Properties</button><button class="code-tab">YAML</button></div>
+      <div class="code-tab-content active"><pre><code>spring.artemis.mode=native
+spring.artemis.broker-url=tcp://192.168.1.210:9876
+spring.artemis.user=admin
+spring.artemis.password=secret</code></pre></div>
+      <div class="code-tab-content"><pre><code>spring:
+  artemis:
+    mode: native
+    broker-url: "tcp://192.168.1.210:9876"
+    user: "admin"
+    password: "secret"</code></pre></div>
+    </div>
+
+    <p>Khi nhúng broker, bạn có thể chọn có bật persistence hay không và liệt kê các destinations cần được sẵn sàng. Các destinations này có thể được chỉ định dưới dạng danh sách phân cách bằng dấu phẩy để tạo chúng với các tùy chọn mặc định, hoặc bạn có thể định nghĩa các bean kiểu <code>org.apache.activemq.artemis.jms.server.config.JMSQueueConfiguration</code> hoặc <code>org.apache.activemq.artemis.jms.server.config.TopicConfiguration</code>, cho cấu hình queue và topic nâng cao hơn tương ứng.</p>
+
+    <p>Mặc định, một <code>CachingConnectionFactory</code> bao bọc <code>ConnectionFactory</code> gốc với các thiết lập hợp lý mà bạn có thể tùy chỉnh thông qua các thuộc tính cấu hình bên ngoài trong <code>spring.jms.*</code>:</p>
+
+    <div class="code-block-wrapper">
+      <div class="code-tabs"><button class="code-tab active">Properties</button><button class="code-tab">YAML</button></div>
+      <div class="code-tab-content active"><pre><code>spring.jms.cache.session-cache-size=5</code></pre></div>
+      <div class="code-tab-content"><pre><code>spring:
+  jms:
+    cache:
+      session-cache-size: 5</code></pre></div>
+    </div>
+
+    <p>Nếu muốn sử dụng <a href="https://docs.spring.io/spring-framework/docs/6.2.x/reference/html/integration.html#jms-connections" target="_blank">native pooling</a> thay thế, bạn có thể làm điều đó bằng cách thêm dependency vào <code>org.messaginghub:pooled-jms</code> và cấu hình <code>JmsPoolConnectionFactory</code> tương ứng, như được minh họa trong ví dụ sau:</p>
+
+    <div class="code-block-wrapper">
+      <div class="code-tabs"><button class="code-tab active">Properties</button><button class="code-tab">YAML</button></div>
+      <div class="code-tab-content active"><pre><code>spring.artemis.pool.enabled=true
+spring.artemis.pool.max-connections=50</code></pre></div>
+      <div class="code-tab-content"><pre><code>spring:
+  artemis:
+    pool:
+      enabled: true
+      max-connections: 50</code></pre></div>
+    </div>
+
+    <p>Xem <a href="https://docs.spring.io/spring-boot/3.5.14/api/java/org/springframework/boot/autoconfigure/jms/artemis/ArtemisProperties.html" target="_blank"><code>ArtemisProperties</code></a> để biết thêm các tùy chọn được hỗ trợ.</p>
+
+    <p>Không có JNDI lookup nào được thực hiện, và destinations được giải quyết theo tên của chúng, sử dụng thuộc tính <code>name</code> trong cấu hình ActiveMQ Artemis hoặc tên được cung cấp qua cấu hình.</p>
+
+    <h2 id="jndi-connectionfactory">Sử dụng JNDI ConnectionFactory</h2>
+    <p>Nếu chạy ứng dụng trong một application server, Spring Boot sẽ cố gắng định vị một JMS <code>ConnectionFactory</code> bằng cách sử dụng JNDI. Mặc định, các vị trí <code>java:/JmsXA</code> và <code>java:/XAConnectionFactory</code> được kiểm tra. Bạn có thể sử dụng thuộc tính <code>spring.jms.jndi-name</code> nếu cần chỉ định một vị trí thay thế, như được minh họa trong ví dụ sau:</p>
+
+    <div class="code-block-wrapper">
+      <div class="code-tabs"><button class="code-tab active">Properties</button><button class="code-tab">YAML</button></div>
+      <div class="code-tab-content active"><pre><code>spring.jms.jndi-name=java:/MyConnectionFactory</code></pre></div>
+      <div class="code-tab-content"><pre><code>spring:
+  jms:
+    jndi-name: "java:/MyConnectionFactory"</code></pre></div>
+    </div>
+
+    <h2 id="sending-message">Gửi một Message</h2>
+    <p><code>JmsTemplate</code> của Spring được tự động cấu hình, và bạn có thể tự động inject (autowire) nó trực tiếp vào các bean của riêng bạn, như được minh họa trong ví dụ sau:</p>
+
+    <div class="code-block-wrapper">
+      <div class="code-tabs"><button class="code-tab active">Java</button><button class="code-tab">Kotlin</button></div>
+      <div class="code-tab-content active"><pre><code>import org.springframework.jms.core.JmsTemplate;
+import org.springframework.stereotype.Component;
+
+@Component
+public class MyBean {
+
+    private final JmsTemplate jmsTemplate;
+
+    public MyBean(JmsTemplate jmsTemplate) {
+        this.jmsTemplate = jmsTemplate;
+    }
+
+    public void someMethod() {
+        this.jmsTemplate.convertAndSend("hello");
+    }
+
+}</code></pre></div>
+      <div class="code-tab-content"><pre><code>import org.springframework.jms.core.JmsTemplate
+import org.springframework.stereotype.Component
+
+@Component
+class MyBean(private val jmsTemplate: JmsTemplate) {
+
+    fun someMethod() {
+        jmsTemplate.convertAndSend("hello")
+    }
+
+}</code></pre></div>
+    </div>
+
+    <div class="admonition note">
+      <div class="admonition-title">LƯU Ý</div>
+      <p><a href="https://docs.spring.io/spring-framework/docs/6.2.x/javadoc-api/org/springframework/jms/core/JmsMessagingTemplate.html" target="_blank"><code>JmsMessagingTemplate</code></a> có thể được inject theo cách tương tự. Nếu một bean <code>DestinationResolver</code> hoặc <code>MessageConverter</code> được định nghĩa, nó sẽ tự động được liên kết với <code>JmsTemplate</code> đã được tự động cấu hình.</p>
+    </div>
+
+    <h2 id="receiving-message">Nhận một Message</h2>
+    <p>Khi cơ chế hạ tầng JMS có mặt, bất kỳ bean nào cũng có thể được chú thích bằng <code>@JmsListener</code> để tạo một listener endpoint. Nếu không có <code>JmsListenerContainerFactory</code> nào được định nghĩa, một factory mặc định sẽ tự động được cấu hình. Nếu một bean <code>DestinationResolver</code>, <code>MessageConverter</code>, hoặc <code>jakarta.jms.ExceptionListener</code> được định nghĩa, nó sẽ tự động được liên kết với factory mặc định.</p>
+
+    <p>Trong hầu hết các trường hợp, các message listener container nên được cấu hình dựa trên <code>ConnectionFactory</code> gốc để mỗi listener container có connection riêng của nó. Việc này cũng cung cấp đầy đủ trách nhiệm khôi phục, vì điều này được liên kết chặt chẽ với việc nhận tin nhắn. Việc tự động cấu hình sử dụng <code>ConnectionFactoryUnwrapper</code> để mở (unwrap) connection factory gốc từ factory đã được tự động cấu hình.</p>
+
+    <div class="admonition note">
+      <div class="admonition-title">LƯU Ý</div>
+      <p>Việc tự động cấu hình chỉ unwrap <code>CachedConnectionFactory</code>.</p>
+    </div>
+
+    <p>Mặc định, factory mặc định có tính chất transactional. Nếu bạn chạy trong một hạ tầng có sẵn <code>JtaTransactionManager</code>, nó sẽ được liên kết với listener container một cách mặc định. Nếu không, cờ <code>sessionTransacted</code> sẽ được bật. Trong tình huống thứ hai, bạn có thể liên kết transaction local của data store với việc xử lý tin nhắn đến bằng cách thêm <code>@Transactional</code> trên phương thức listener của bạn (hoặc một thành phần được nó gọi). Điều này đảm bảo rằng tin nhắn đến được xác nhận (acknowledged) khi transaction local đã hoàn tất. Điều này cũng bao gồm việc gửi các tin nhắn phản hồi đã được thực hiện trên cùng JMS session.</p>
+
+    <p>Ví dụ sau đây cho thấy cách tạo một listener trên destination <code>someQueue</code>:</p>
+
+    <div class="code-block-wrapper">
+      <div class="code-tabs"><button class="code-tab active">Java</button><button class="code-tab">Kotlin</button></div>
+      <div class="code-tab-content active"><pre><code>import org.springframework.jms.annotation.JmsListener;
+import org.springframework.stereotype.Component;
+
+@Component
+public class MyBean {
+
+    @JmsListener(destination = "someQueue")
+    public void processMessage(String content) {
+        // ...
+    }
+
+}</code></pre></div>
+      <div class="code-tab-content"><pre><code>import org.springframework.jms.annotation.JmsListener
+import org.springframework.stereotype.Component
+
+@Component
+class MyBean {
+
+    @JmsListener(destination = "someQueue")
+    fun processMessage(content: String?) {
+        // ...
+    }
+
+}</code></pre></div>
+    </div>
+
+    <div class="admonition tip">
+      <div class="admonition-title">MẸO</div>
+      <p>Xem <a href="https://docs.spring.io/spring-framework/docs/6.2.x/javadoc-api/org/springframework/jms/annotation/EnableJms.html" target="_blank">tài liệu API của <code>@EnableJms</code></a> để biết thêm chi tiết.</p>
+    </div>
+
+    <p>Nếu bạn cần tạo nhiều instance <code>JmsListenerContainerFactory</code> hơn hoặc nếu bạn muốn ghi đè factory mặc định, Spring Boot cung cấp một <code>DefaultJmsListenerContainerFactoryConfigurer</code> mà bạn có thể dùng để khởi tạo một <code>DefaultJmsListenerContainerFactory</code> với cùng các thiết lập như factory đã được tự động cấu hình. Ví dụ sau đây expose một <code>JmsListenerContainerFactory</code> khác sử dụng cùng connection factory như factory mặc định:</p>
+
+    <div class="code-block-wrapper">
+      <div class="code-tabs"><button class="code-tab active">Java</button><button class="code-tab">Kotlin</button></div>
+      <div class="code-tab-content active"><pre><code>import jakarta.jms.ConnectionFactory;
+
+import org.springframework.boot.autoconfigure.jms.DefaultJmsListenerContainerFactoryConfigurer;
+import org.springframework.boot.jms.ConnectionFactoryUnwrapper;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Configuration;
+import org.springframework.jms.config.DefaultJmsListenerContainerFactory;
+
+@Configuration(proxyBeanMethods = false)
+public class MyJmsConfiguration {
+
+    @Bean
+    public DefaultJmsListenerContainerFactory myFactory(DefaultJmsListenerContainerFactoryConfigurer configurer,
+            ConnectionFactory connectionFactory) {
+        DefaultJmsListenerContainerFactory factory = new DefaultJmsListenerContainerFactory();
+        configurer.configure(factory, ConnectionFactoryUnwrapper.unwrapCaching(connectionFactory));
+        factory.setMessageConverter(new MyMessageConverter());
+        return factory;
+    }
+
+}</code></pre></div>
+      <div class="code-tab-content"><pre><code>import jakarta.jms.ConnectionFactory
+import org.springframework.boot.autoconfigure.jms.DefaultJmsListenerContainerFactoryConfigurer
+import org.springframework.boot.jms.ConnectionFactoryUnwrapper
+import org.springframework.context.annotation.Bean
+import org.springframework.context.annotation.Configuration
+import org.springframework.jms.config.DefaultJmsListenerContainerFactory
+
+@Configuration(proxyBeanMethods = false)
+class MyJmsConfiguration {
+
+    @Bean
+    fun myFactory(configurer: DefaultJmsListenerContainerFactoryConfigurer,
+                  connectionFactory: ConnectionFactory): DefaultJmsListenerContainerFactory {
+        val factory = DefaultJmsListenerContainerFactory()
+        configurer.configure(factory, ConnectionFactoryUnwrapper.unwrapCaching(connectionFactory))
+        factory.setMessageConverter(MyMessageConverter())
+        return factory
+    }
+
+}</code></pre></div>
+    </div>
+
+    <div class="admonition note">
+      <div class="admonition-title">LƯU Ý</div>
+      <p>Tùy chỉnh ở trên sử dụng <code>ConnectionFactoryUnwrapper</code> để liên kết connection factory gốc với message listener container theo cùng cách mà factory được tự động cấu hình thực hiện.</p>
+    </div>
+
+    <p>Sau đó, bạn có thể sử dụng factory trong bất kỳ phương thức nào được chú thích <code>@JmsListener</code>, như sau:</p>
+
+    <div class="code-block-wrapper">
+      <div class="code-tabs"><button class="code-tab active">Java</button><button class="code-tab">Kotlin</button></div>
+      <div class="code-tab-content active"><pre><code>import org.springframework.jms.annotation.JmsListener;
+import org.springframework.stereotype.Component;
+
+@Component
+public class MyBean {
+
+    @JmsListener(destination = "someQueue", containerFactory = "myFactory")
+    public void processMessage(String content) {
+        // ...
+    }
+
+}</code></pre></div>
+      <div class="code-tab-content"><pre><code>import org.springframework.jms.annotation.JmsListener
+import org.springframework.stereotype.Component
+
+@Component
+class MyBean {
+
+    @JmsListener(destination = "someQueue", containerFactory = "myFactory")
+    fun processMessage(content: String?) {
+        // ...
+    }
+
+}</code></pre></div>
+    </div>
+
+    <nav id="page-nav" class="page-nav" aria-label="Điều hướng trang"></nav>
+  </main>
+</div>
+
+<footer id="site-footer" class="site-footer"></footer>
+
+</body>
+</html>

@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Common Application Properties - Spring Boot 3.5.14 (Tiếng Việt)</title>
+<meta name="description" content="Bản dịch tiếng Việt của tài liệu Spring Boot 3.5.14 - Common Application Properties">
+<link rel="stylesheet" href="../../styles.css">
+<script src="../../nav.js" defer></script>
+<script src="../../app.js" defer></script>
+</head>
+<body data-page="appendix/application-properties/index.html">
+<header id="site-header" class="site-header"></header>
+<div class="layout">
+  <aside id="sidebar" class="sidebar" aria-label="Mục lục"></aside>
+  <main class="main">
+    <h1>Common Application Properties</h1>
+
+    <p>
+      Có thể dùng nhiều property khác nhau để cấu hình Spring Boot application. Các
+      property có thể được khai báo trong file <code>application.properties</code>,
+      file <code>application.yaml</code>, hoặc dưới dạng command line switch.
+    </p>
+
+    <p>
+      Trang phụ lục này cung cấp danh sách tham chiếu đầy đủ các property phổ biến.
+      Các property được nhóm theo lĩnh vực (Core, Web, Data, Actuator, ...).
+    </p>
+
+    <div class="admonition note">
+      <p><strong>Ghi chú:</strong> Bảng tham chiếu các property là tài liệu auto-generated
+      cực lớn (hơn 400 property) và được giữ nguyên ở bản gốc tiếng Anh để đảm bảo
+      tính chính xác của tên property, kiểu dữ liệu và default value khi tra cứu.
+      Vui lòng truy cập trang gốc để xem bảng tham chiếu đầy đủ:
+      <a href="https://docs.spring.io/spring-boot/3.5/appendix/application-properties/index.html"
+         target="_blank" rel="noopener">docs.spring.io — Common Application Properties</a>.</p>
+    </div>
+
+    <p>
+      Mẹo tra cứu nhanh:
+    </p>
+
+    <ul>
+      <li>Nhấn <kbd>Ctrl</kbd>+<kbd>F</kbd> trên trang gốc để tìm theo tên property
+        (ví dụ: <code>server.port</code>, <code>spring.datasource.url</code>).</li>
+      <li>Trong IDE (IntelliJ IDEA, VS Code có Spring Tools), gõ tên property trong
+        <code>application.properties</code> để có code completion + javadoc trực tiếp,
+        không cần tra phụ lục này.</li>
+      <li>Spring Boot annotation processor sinh metadata cho mọi property của
+        ứng dụng — xem <a href="../../specifications/configuration-metadata/index.html">Configuration Metadata</a>
+        để hiểu cách metadata được tạo và sử dụng.</li>
+    </ul>
+
+    <p>
+      Các nhóm property chính (theo bản gốc):
+    </p>
+
+    <ul>
+      <li><strong>Core Properties</strong> — các thiết lập cốt lõi (banner, logging, profile, ...).</li>
+      <li><strong>Cache Properties</strong> — cấu hình cache abstraction.</li>
+      <li><strong>Mail Properties</strong> — cấu hình gửi email (JavaMailSender).</li>
+      <li><strong>JSON Properties</strong> — cấu hình Jackson, Gson, JSON-B.</li>
+      <li><strong>Data Properties</strong> — cấu hình DataSource, JPA, JDBC, R2DBC, Redis, MongoDB, Cassandra, Elasticsearch, Neo4j, ...</li>
+      <li><strong>Transaction Properties</strong> — cấu hình transaction manager.</li>
+      <li><strong>Data Migration Properties</strong> — Flyway, Liquibase.</li>
+      <li><strong>Integration Properties</strong> — Spring Integration, JMS, RabbitMQ, Kafka, Pulsar, ...</li>
+      <li><strong>Web Properties</strong> — Servlet, Reactive Web, GraphQL, HATEOAS, MVC, Multipart, RSocket, Session, WebFlux, WebServices, ...</li>
+      <li><strong>Templating Properties</strong> — FreeMarker, Groovy, Thymeleaf, Mustache.</li>
+      <li><strong>Server Properties</strong> — Embedded server (Tomcat, Jetty, Netty, Undertow).</li>
+      <li><strong>Security Properties</strong> — Spring Security, OAuth2, SAML2.</li>
+      <li><strong>RSocket Properties</strong>.</li>
+      <li><strong>Actuator Properties</strong> — endpoints, health, metrics, tracing, observability.</li>
+      <li><strong>Devtools Properties</strong>.</li>
+      <li><strong>Testing Properties</strong>.</li>
+    </ul>
+
+    <p>
+      Để xem hoặc tải xuống file YAML/Properties mẫu, hãy truy cập kho mã nguồn
+      Spring Boot trên <a href="https://github.com/spring-projects/spring-boot"
+      target="_blank" rel="noopener">GitHub</a>.
+    </p>
+
+    <nav id="page-nav" class="page-nav" aria-label="Điều hướng trang"></nav>
+  </main>
+</div>
+<footer id="site-footer" class="site-footer"></footer>
+</body>
+</html>

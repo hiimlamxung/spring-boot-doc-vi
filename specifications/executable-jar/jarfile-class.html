@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Spring Boot's NestedJarFile Class - Spring Boot 3.5.14 (Tiếng Việt)</title>
+<meta name="description" content="Bản dịch tiếng Việt của tài liệu Spring Boot 3.5.14 - Executable Jar: NestedJarFile Class">
+<link rel="stylesheet" href="../../styles.css">
+<script src="../../nav.js" defer></script>
+<script src="../../app.js" defer></script>
+</head>
+<body data-page="specifications/executable-jar/jarfile-class.html">
+<header id="site-header" class="site-header"></header>
+<div class="layout">
+  <aside id="sidebar" class="sidebar" aria-label="Mục lục"></aside>
+  <main class="main">
+    <h1>Spring Boot's "NestedJarFile" Class</h1>
+
+    <h2 id="tong-quan">Tổng quan</h2>
+    <p>Class cốt lõi được sử dụng để hỗ trợ nạp các nested jar là <code>NestedJarFile</code>. Nó cho phép nạp nội dung jar từ dữ liệu nested child jar. Khi được nạp lần đầu tiên, vị trí của mỗi <code>JarEntry</code> được ánh xạ tới một physical file offset của outer jar.</p>
+
+    <h2 id="cach-hoat-dong">Cách hoạt động</h2>
+    <p>Ví dụ sau minh họa khái niệm này:</p>
+
+    <pre><code>myapp.jar
++-------------------+-------------------------+
+| /BOOT-INF/classes | /BOOT-INF/lib/mylib.jar |
+|+-----------------+||+-----------+----------+|
+||     A.class      |||  B.class  |  C.class ||
+|+-----------------+||+-----------+----------+|
++-------------------+-------------------------+
+ ^                    ^           ^
+ 0063                 3452        3980
+</code></pre>
+
+    <p>Trong ví dụ này:</p>
+    <ul>
+      <li><code>A.class</code> có thể được tìm thấy trong <code>/BOOT-INF/classes</code> của <code>myapp.jar</code> tại vị trí <code>0063</code></li>
+      <li><code>B.class</code> từ nested jar có thể được tìm thấy trong <code>myapp.jar</code> tại vị trí <code>3452</code></li>
+      <li><code>C.class</code> ở vị trí <code>3980</code></li>
+    </ul>
+
+    <h2 id="loi-ich-chinh">Lợi ích chính</h2>
+    <p>Với cách tiếp cận ánh xạ offset này:</p>
+    <ul>
+      <li><strong>Không cần unpacking</strong> - Archive không cần phải được giải nén</li>
+      <li><strong>Tiết kiệm bộ nhớ</strong> - Các nested entry cụ thể có thể được nạp bằng cách seek tới phần thích hợp của outer jar</li>
+      <li><strong>Truy cập trực tiếp</strong> - Dữ liệu entry không cần phải được đọc toàn bộ vào bộ nhớ</li>
+    </ul>
+
+    <h2 id="tuong-thich-jarfile">Tính tương thích (Compatibility) với Standard Java "JarFile"</h2>
+    <p>Spring Boot Loader duy trì khả năng tương thích (compatibility) với các code và thư viện hiện có:</p>
+    <ul>
+      <li><strong>Drop-in replacement</strong> - <code>NestedJarFile</code> kế thừa (extends) từ <code>JarFile</code> và hoạt động như một drop-in replacement</li>
+      <li><strong>Nested JAR URLs</strong> - Các URL có dạng <code>jar:nested:/path/myjar.jar/!BOOT-INF/lib/mylib.jar!/B.class</code> được hỗ trợ</li>
+      <li><strong>Tương thích JarURLConnection</strong> - Mở các connection tương thích (compatible) với <code>JarURLConnection</code></li>
+      <li><strong>Hỗ trợ URLClassLoader</strong> - Có thể được sử dụng với <code>URLClassLoader</code> của Java</li>
+    </ul>
+
+    <h2 id="api-reference">API Reference</h2>
+    <ul>
+      <li><a href="https://docs.spring.io/spring-boot/3.5.14/api/java/org/springframework/boot/loader/jar/NestedJarFile.html"><code>NestedJarFile</code> JavaDoc</a></li>
+      <li><a href="https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/util/jar/JarEntry.html"><code>JarEntry</code> (Java Standard)</a></li>
+    </ul>
+
+    <nav id="page-nav" class="page-nav" aria-label="Điều hướng trang"></nav>
+  </main>
+</div>
+<footer id="site-footer" class="site-footer"></footer>
+</body>
+</html>

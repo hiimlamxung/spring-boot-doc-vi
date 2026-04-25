@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Cloud Native Buildpacks - Spring Boot 3.5.14 (Tiếng Việt)</title>
+<meta name="description" content="Bản dịch tiếng Việt của tài liệu Spring Boot 3.5.14 - Cloud Native Buildpacks">
+<link rel="stylesheet" href="../../../styles.css">
+<script src="../../../nav.js" defer></script>
+<script src="../../../app.js" defer></script>
+</head>
+<body data-page="reference/packaging/container-images/cloud-native-buildpacks.html">
+
+<header id="site-header" class="site-header"></header>
+
+<div class="layout">
+  <aside id="sidebar" class="sidebar" aria-label="Mục lục"></aside>
+
+  <main class="main">
+    <h1>Cloud Native Buildpacks</h1>
+
+    <p>Docker image có thể được build trực tiếp từ Maven hoặc Gradle plugin của bạn bằng cách sử dụng <strong>Cloud Native Buildpacks</strong>. Nếu bạn đã từng sử dụng một nền tảng ứng dụng như Cloud Foundry hoặc Heroku, có lẽ bạn đã sử dụng buildpack. Buildpack là thành phần của nền tảng, nhận ứng dụng của bạn và chuyển đổi nó thành thứ mà nền tảng có thể thực sự chạy được.</p>
+
+    <p>Ví dụ: Java buildpack của Cloud Foundry sẽ nhận thấy rằng bạn đang push một file <code>.jar</code> và tự động thêm một JRE phù hợp.</p>
+
+    <h2 id="loi-ich-chinh">Lợi ích chính</h2>
+    <ul>
+      <li><strong>Image tương thích Docker</strong>: Tạo các image tương thích với Docker mà bạn có thể chạy ở bất kỳ đâu.</li>
+      <li><strong>Tích hợp trực tiếp</strong>: Spring Boot tích hợp sẵn hỗ trợ buildpack cho cả Maven và Gradle.</li>
+      <li><strong>Thiết lập nhanh chóng</strong>: Chỉ cần gõ một lệnh duy nhất là có thể nhanh chóng đưa một image hợp lý vào Docker daemon đang chạy cục bộ của bạn.</li>
+    </ul>
+
+    <h2 id="chi-tiet-tich-hop">Chi tiết tích hợp</h2>
+
+    <h3 id="paketo-spring-boot-buildpack">Paketo Spring Boot Buildpack</h3>
+    <p><a href="https://github.com/paketo-buildpacks/spring-boot">Paketo Spring Boot buildpack</a> hỗ trợ file <code>layers.idx</code>, do đó mọi <a href="efficient-images.html#packaging.container-images.efficient-images.layering">tùy chỉnh layer</a> được áp dụng cho nó sẽ được phản ánh trong image được tạo bởi buildpack.</p>
+
+    <h3 id="kha-nang-tai-tao-build">Khả năng tái tạo build (Build Reproducibility)</h3>
+    <p>Để đạt được khả năng tái tạo build và caching container image, buildpack có thể thao tác với metadata của tài nguyên ứng dụng (chẳng hạn như thông tin "last modified" của file).</p>
+
+    <div class="admonition note">
+      <p><strong>Lưu ý quan trọng</strong>: Bạn cần đảm bảo rằng ứng dụng của mình không phụ thuộc vào metadata đó vào lúc runtime. Spring Boot có thể sử dụng thông tin đó khi phục vụ static resource, nhưng điều này có thể được tắt bằng:</p>
+<pre><code class="language-properties">spring.web.resources.cache.use-last-modified</code></pre>
+    </div>
+
+    <h2 id="tai-lieu-plugin">Tài liệu Plugin</h2>
+    <ul>
+      <li><strong>Maven</strong>: Xem <a href="https://docs.spring.io/spring-boot/3.5/maven-plugin/build-image.html#build-image">tài liệu Maven Plugin build-image</a>.</li>
+      <li><strong>Gradle</strong>: Xem <a href="https://docs.spring.io/spring-boot/3.5/gradle-plugin/packaging-oci-image.html">tài liệu Gradle Plugin packaging-oci-image</a>.</li>
+    </ul>
+
+    <hr>
+    <p><strong>Phiên bản hiện tại</strong>: Spring Boot 3.5.14</p>
+
+    <nav id="page-nav" class="page-nav" aria-label="Điều hướng trang"></nav>
+  </main>
+</div>
+
+<footer id="site-footer" class="site-footer"></footer>
+
+</body>
+</html>

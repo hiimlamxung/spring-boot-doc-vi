@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Beans (beans) - Actuator REST APIs - Spring Boot 3.5.14 (Tiếng Việt)</title>
+<meta name="description" content="Bản dịch tiếng Việt của tài liệu Spring Boot 3.5.14 - Actuator endpoint: Beans">
+<link rel="stylesheet" href="../styles.css">
+<script src="../nav.js" defer></script>
+<script src="../app.js" defer></script>
+</head>
+<body data-page="rest-api/beans.html">
+
+<header id="site-header" class="site-header"></header>
+
+<div class="layout">
+  <aside id="sidebar" class="sidebar" aria-label="Mục lục"></aside>
+
+  <main class="main">
+    <h1>Beans (beans)</h1>
+
+    <p>Endpoint <code>beans</code> cung cấp thông tin về các bean trong ứng dụng (application's beans) của một ứng dụng Spring Boot.</p>
+
+    <h2 id="retrieving">Truy xuất các Bean (Retrieving the Beans)</h2>
+
+    <p>Để truy xuất các bean, hãy thực hiện một request <code>GET</code> tới <code>/actuator/beans</code>, như được minh họa trong ví dụ sau:</p>
+
+    <h3 id="request">Request</h3>
+    <pre><code>$ curl 'http://localhost:8080/actuator/beans' -i -X GET
+</code></pre>
+
+    <h3 id="response">Response</h3>
+    <p>Response phía trên tương tự như ví dụ sau:</p>
+    <pre><code>HTTP/1.1 200 OK
+Content-Type: application/vnd.spring-boot.actuator.v3+json
+Content-Length: 1089
+
+{
+  "contexts" : {
+    "application" : {
+      "beans" : {
+        "org.springframework.boot.autoconfigure.web.servlet.DispatcherServletAutoConfiguration$DispatcherServletRegistrationConfiguration" : {
+          "aliases" : [ ],
+          "scope" : "singleton",
+          "type" : "org.springframework.boot.autoconfigure.web.servlet.DispatcherServletAutoConfiguration$DispatcherServletRegistrationConfiguration",
+          "dependencies" : [ ]
+        },
+        "org.springframework.boot.autoconfigure.context.PropertyPlaceholderAutoConfiguration" : {
+          "aliases" : [ ],
+          "scope" : "singleton",
+          "type" : "org.springframework.boot.autoconfigure.context.PropertyPlaceholderAutoConfiguration",
+          "dependencies" : [ ]
+        },
+        "org.springframework.boot.autoconfigure.web.servlet.DispatcherServletAutoConfiguration" : {
+          "aliases" : [ ],
+          "scope" : "singleton",
+          "type" : "org.springframework.boot.autoconfigure.web.servlet.DispatcherServletAutoConfiguration",
+          "dependencies" : [ ]
+        }
+      }
+    }
+  }
+}
+</code></pre>
+
+    <h2 id="response-structure">Cấu trúc Response (Response Structure)</h2>
+
+    <p>Response chứa thông tin chi tiết về các bean của ứng dụng. Bảng sau mô tả cấu trúc của response:</p>
+
+    <table>
+      <thead>
+        <tr>
+          <th>Path (Đường dẫn)</th>
+          <th>Type (Kiểu)</th>
+          <th>Description (Mô tả)</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><code>contexts</code></td>
+          <td><code>Object</code></td>
+          <td>Các ApplicationContext (application contexts) được lập chỉ mục theo id (keyed by id).</td>
+        </tr>
+        <tr>
+          <td><code>contexts.*.parentId</code></td>
+          <td><code>String</code></td>
+          <td>Id của parent application context (context cha), nếu có.</td>
+        </tr>
+        <tr>
+          <td><code>contexts.*.beans</code></td>
+          <td><code>Object</code></td>
+          <td>Các bean trong application context được lập chỉ mục theo tên (keyed by name).</td>
+        </tr>
+        <tr>
+          <td><code>contexts.*.beans.*.aliases</code></td>
+          <td><code>Array</code></td>
+          <td>Tên của các alias (bí danh), nếu có.</td>
+        </tr>
+        <tr>
+          <td><code>contexts.*.beans.*.scope</code></td>
+          <td><code>String</code></td>
+          <td>Scope (phạm vi) của bean.</td>
+        </tr>
+        <tr>
+          <td><code>contexts.*.beans.*.type</code></td>
+          <td><code>String</code></td>
+          <td>Kiểu đầy đủ (fully qualified type) của bean.</td>
+        </tr>
+        <tr>
+          <td><code>contexts.*.beans.*.resource</code></td>
+          <td><code>String</code></td>
+          <td>Resource (tài nguyên) nơi bean được định nghĩa, nếu có.</td>
+        </tr>
+        <tr>
+          <td><code>contexts.*.beans.*.dependencies</code></td>
+          <td><code>Array</code></td>
+          <td>Tên của các dependency (phụ thuộc), nếu có.</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <nav id="page-nav" class="page-nav" aria-label="Điều hướng trang"></nav>
+  </main>
+</div>
+
+<footer id="site-footer" class="site-footer"></footer>
+
+</body>
+</html>

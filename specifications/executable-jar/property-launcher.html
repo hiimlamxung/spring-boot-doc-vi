@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PropertiesLauncher Features - Spring Boot 3.5.14 (Tiếng Việt)</title>
+<meta name="description" content="Bản dịch tiếng Việt của tài liệu Spring Boot 3.5.14 - Executable Jar: PropertiesLauncher">
+<link rel="stylesheet" href="../../styles.css">
+<script src="../../nav.js" defer></script>
+<script src="../../app.js" defer></script>
+</head>
+<body data-page="specifications/executable-jar/property-launcher.html">
+<header id="site-header" class="site-header"></header>
+<div class="layout">
+  <aside id="sidebar" class="sidebar" aria-label="Mục lục"></aside>
+  <main class="main">
+    <h1>PropertiesLauncher Features</h1>
+
+    <p><code>PropertiesLauncher</code> là một launcher của Spring Boot cho phép kích hoạt các tính năng đặc biệt thông qua các thuộc tính bên ngoài (System properties, environment variables, manifest entries, hoặc <code>loader.properties</code>).</p>
+
+    <p>Bảng sau liệt kê các thuộc tính (properties) mà <code>PropertiesLauncher</code> hỗ trợ:</p>
+
+    <table>
+      <thead>
+        <tr>
+          <th>Key</th>
+          <th>Mục đích</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><code>loader.path</code></td>
+          <td>Classpath được phân tách bằng dấu phẩy, ví dụ <code>lib,${HOME}/app/lib</code>. Các mục được liệt kê trước sẽ có độ ưu tiên cao hơn, tương tự như tham số <code>-classpath</code> thông thường trên dòng lệnh <code>javac</code>.</td>
+        </tr>
+        <tr>
+          <td><code>loader.home</code></td>
+          <td>Được dùng để phân giải các đường dẫn tương đối trong <code>loader.path</code>. Ví dụ, với <code>loader.path=lib</code>, thì <code>${loader.home}/lib</code> là một vị trí classpath (cùng với tất cả các tệp jar trong thư mục đó). Thuộc tính này cũng được dùng để định vị tệp <code>loader.properties</code>, như trong ví dụ sau <code>/opt/app</code>. Giá trị mặc định là <code>${user.dir}</code>.</td>
+        </tr>
+        <tr>
+          <td><code>loader.args</code></td>
+          <td>Đối số mặc định cho phương thức main (phân tách bằng dấu cách).</td>
+        </tr>
+        <tr>
+          <td><code>loader.main</code></td>
+          <td>Tên của main class cần khởi chạy (ví dụ, <code>com.app.Application</code>).</td>
+        </tr>
+        <tr>
+          <td><code>loader.config.name</code></td>
+          <td>Tên của tệp properties (ví dụ, <code>launcher</code>). Giá trị mặc định là <code>loader</code>.</td>
+        </tr>
+        <tr>
+          <td><code>loader.config.location</code></td>
+          <td>Đường dẫn đến tệp properties (ví dụ, <code>classpath:loader.properties</code>). Giá trị mặc định là <code>loader.properties</code>.</td>
+        </tr>
+        <tr>
+          <td><code>loader.system</code></td>
+          <td>Cờ boolean cho biết tất cả các properties có nên được thêm vào System properties hay không. Giá trị mặc định là <code>false</code>.</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <p>Khi được chỉ định dưới dạng environment variables hoặc manifest entries, cần sử dụng các tên sau:</p>
+
+    <table>
+      <thead>
+        <tr>
+          <th>Key</th>
+          <th>Manifest entry</th>
+          <th>Environment variable</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><code>loader.path</code></td>
+          <td><code>Loader-Path</code></td>
+          <td><code>LOADER_PATH</code></td>
+        </tr>
+        <tr>
+          <td><code>loader.home</code></td>
+          <td><code>Loader-Home</code></td>
+          <td><code>LOADER_HOME</code></td>
+        </tr>
+        <tr>
+          <td><code>loader.args</code></td>
+          <td><code>Loader-Args</code></td>
+          <td><code>LOADER_ARGS</code></td>
+        </tr>
+        <tr>
+          <td><code>loader.main</code></td>
+          <td><code>Start-Class</code></td>
+          <td><code>LOADER_MAIN</code></td>
+        </tr>
+        <tr>
+          <td><code>loader.config.location</code></td>
+          <td><code>Loader-Config-Location</code></td>
+          <td><code>LOADER_CONFIG_LOCATION</code></td>
+        </tr>
+        <tr>
+          <td><code>loader.system</code></td>
+          <td><code>Loader-System</code></td>
+          <td><code>LOADER_SYSTEM</code></td>
+        </tr>
+      </tbody>
+    </table>
+
+    <p>Hãy ghi nhớ các quy tắc sau khi xây dựng cấu hình của bạn:</p>
+
+    <ul>
+      <li>Khi được chỉ định dưới dạng environment variables hoặc manifest entries, các tên trên cần được sử dụng.</li>
+      <li><code>loader.properties</code> được tìm kiếm trong <code>loader.home</code>, sau đó trong thư mục gốc (root) của classpath, rồi trong <code>classpath:/BOOT-INF/classes</code>. Vị trí đầu tiên tồn tại tệp với tên đó sẽ được sử dụng.</li>
+      <li><code>loader.home</code> là vị trí thư mục của một tệp properties bổ sung (ghi đè giá trị mặc định) chỉ khi <code>loader.config.location</code> không được chỉ định.</li>
+      <li><code>loader.path</code> có thể chứa các thư mục (sẽ được quét đệ quy để tìm các tệp jar và zip), các đường dẫn archive, một thư mục bên trong một archive (ví dụ <code>dependencies.jar!/lib</code>), hoặc các pattern wildcard (đối với hành vi mặc định của JVM). Các đường dẫn archive có thể là tương đối so với <code>loader.home</code> hoặc bất kỳ đâu trong hệ thống tệp với tiền tố <code>jar:file:</code>.</li>
+      <li><code>loader.path</code> (nếu rỗng) mặc định là <code>BOOT-INF/lib</code> (đối với một ứng dụng được thực thi (executable application) thì điều này có nghĩa là một thư mục cục bộ hoặc thư mục lồng nhau (nested) nếu ứng dụng đang được chạy từ một archive). Do đó, <code>PropertiesLauncher</code> hoạt động giống như <code>JarLauncher</code> khi không có cấu hình bổ sung nào được cung cấp.</li>
+      <li><code>loader.path</code> không thể được dùng để cấu hình vị trí của <code>loader.properties</code> (classpath dùng để tìm <code>loader.properties</code> đã là JVM classpath khi <code>PropertiesLauncher</code> được khởi chạy).</li>
+      <li>Việc thay thế các placeholder được thực hiện từ System properties, environment variables và chính tệp properties đó trên tất cả các giá trị trước khi chúng được sử dụng.</li>
+      <li>Thứ tự tìm kiếm cho các properties (trong trường hợp áp dụng) là environment variables, system properties, <code>loader.properties</code>, exploded archive manifest, và archive manifest.</li>
+    </ul>
+
+    <div class="admonition">
+      <p>Các build plugin sẽ tự động chuyển thuộc tính <code>Main-Class</code> sang <code>Start-Class</code> khi uber jar được xây dựng. Nếu bạn đang sử dụng hành vi đó, hãy chỉ định tên của class cần khởi chạy bằng cách sử dụng thuộc tính <code>Main-Class</code> và bỏ trống <code>Start-Class</code>.</p>
+    </div>
+
+    <nav id="page-nav" class="page-nav" aria-label="Điều hướng trang"></nav>
+  </main>
+</div>
+<footer id="site-footer" class="site-footer"></footer>
+</body>
+</html>

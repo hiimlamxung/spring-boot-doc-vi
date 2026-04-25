@@ -1,0 +1,498 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Mappings (mappings) - Actuator REST APIs - Spring Boot 3.5.14 (Tiếng Việt)</title>
+<meta name="description" content="Bản dịch tiếng Việt của tài liệu Spring Boot 3.5.14 - Actuator endpoint: Mappings">
+<link rel="stylesheet" href="../styles.css">
+<script src="../nav.js" defer></script>
+<script src="../app.js" defer></script>
+</head>
+<body data-page="rest-api/mappings.html">
+
+<header id="site-header" class="site-header"></header>
+
+<div class="layout">
+  <aside id="sidebar" class="sidebar" aria-label="Mục lục"></aside>
+
+  <main class="main">
+    <h1>Mappings (mappings)</h1>
+
+    <p>Endpoint <code>mappings</code> cung cấp thông tin về các request mapping của ứng dụng. Nó hiển thị thông tin chi tiết về cách các request được định tuyến tới các handler trong cả ứng dụng Spring MVC và Spring WebFlux.</p>
+
+    <h2 id="retrieving">Truy xuất các Mappings</h2>
+
+    <p>Để truy xuất các mapping, hãy gửi một <code>GET</code> request đến <code>/actuator/mappings</code>, như trong ví dụ curl sau:</p>
+
+    <pre><code>$ curl 'http://localhost:35597/actuator/mappings' -i -X GET \
+    -H 'accept-encoding: gzip' \
+    -H 'user-agent: ReactorNetty/1.2.17' \
+    -H 'accept: */*'</code></pre>
+
+    <p>Response kết quả tương tự như sau:</p>
+
+    <pre><code>HTTP/1.1 200 OK
+Content-Type: application/vnd.spring-boot.actuator.v3+json
+Transfer-Encoding: chunked
+Date: Thu, 23 Apr 2026 13:48:33 GMT
+Content-Length: 5836</code></pre>
+
+    <h3 id="response-structure">Cấu trúc Response</h3>
+
+    <p>Response chứa thông tin chi tiết về các mapping của ứng dụng. Các phần sau mô tả các thành phần chung và sau đó là chi tiết cho từng loại mapping cụ thể (dispatcher servlet, servlet, servlet filter và dispatcher handler).</p>
+
+    <h4 id="common-elements">Các thành phần chung</h4>
+
+    <table>
+      <thead>
+        <tr>
+          <th>Path</th>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><code>contexts</code></td>
+          <td><code>Object</code></td>
+          <td>Các application context, được định danh theo id.</td>
+        </tr>
+        <tr>
+          <td><code>contexts.*.mappings</code></td>
+          <td><code>Object</code></td>
+          <td>Các mapping trong context, được định danh theo loại mapping.</td>
+        </tr>
+        <tr>
+          <td><code>contexts.*.mappings.dispatcherServlets</code></td>
+          <td><code>Object</code></td>
+          <td>Các dispatcher servlet mapping (Spring MVC), nếu có.</td>
+        </tr>
+        <tr>
+          <td><code>contexts.*.mappings.servletFilters</code></td>
+          <td><code>Array</code></td>
+          <td>Các servlet filter mapping, nếu có.</td>
+        </tr>
+        <tr>
+          <td><code>contexts.*.mappings.servlets</code></td>
+          <td><code>Array</code></td>
+          <td>Các servlet mapping, nếu có.</td>
+        </tr>
+        <tr>
+          <td><code>contexts.*.mappings.dispatcherHandlers</code></td>
+          <td><code>Object</code></td>
+          <td>Các dispatcher handler mapping (Spring WebFlux), nếu có.</td>
+        </tr>
+        <tr>
+          <td><code>contexts.*.parentId</code></td>
+          <td><code>String</code></td>
+          <td>Id của application context cha, nếu có.</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <h4 id="dispatcher-servlets">Cấu trúc Response của Dispatcher Servlets (Spring MVC)</h4>
+
+    <p>Khi sử dụng Spring MVC, response chứa thông tin chi tiết về bất kỳ <code>DispatcherServlet</code> request mapping nào dưới <code>contexts.*.mappings.dispatcherServlets</code>. Bảng sau mô tả cấu trúc của phần này của response:</p>
+
+    <table>
+      <thead>
+        <tr>
+          <th>Path</th>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><code>*</code></td>
+          <td><code>Array</code></td>
+          <td>Các dispatcher servlet mapping, được định danh theo tên bean.</td>
+        </tr>
+        <tr>
+          <td><code>*.[].details</code></td>
+          <td><code>Object</code></td>
+          <td>Các chi tiết bổ sung tùy theo implementation cụ thể của mapping. Tùy chọn (Optional).</td>
+        </tr>
+        <tr>
+          <td><code>*.[].handler</code></td>
+          <td><code>String</code></td>
+          <td>Handler cho mapping.</td>
+        </tr>
+        <tr>
+          <td><code>*.[].predicate</code></td>
+          <td><code>String</code></td>
+          <td>Predicate cho mapping.</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <p>Các <code>RequestMappingInfoHandlerMapping</code> của Spring MVC cung cấp các chi tiết bổ sung sau:</p>
+
+    <table>
+      <thead>
+        <tr>
+          <th>Path</th>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><code>*.[].details.handlerFunction</code></td>
+          <td><code>Object</code></td>
+          <td>Chi tiết của function xử lý request.</td>
+        </tr>
+        <tr>
+          <td><code>*.[].details.handlerFunction.className</code></td>
+          <td><code>String</code></td>
+          <td>Tên class đầy đủ (fully qualified class name) của function.</td>
+        </tr>
+        <tr>
+          <td><code>*.[].details.handlerMethod</code></td>
+          <td><code>Object</code></td>
+          <td>Chi tiết của method xử lý request.</td>
+        </tr>
+        <tr>
+          <td><code>*.[].details.handlerMethod.className</code></td>
+          <td><code>String</code></td>
+          <td>Tên class đầy đủ (fully qualified class name) của method.</td>
+        </tr>
+        <tr>
+          <td><code>*.[].details.handlerMethod.name</code></td>
+          <td><code>String</code></td>
+          <td>Tên của method.</td>
+        </tr>
+        <tr>
+          <td><code>*.[].details.handlerMethod.descriptor</code></td>
+          <td><code>String</code></td>
+          <td>Descriptor của method theo định nghĩa trong Java Language Specification.</td>
+        </tr>
+        <tr>
+          <td><code>*.[].details.requestMappingConditions</code></td>
+          <td><code>Object</code></td>
+          <td>Chi tiết của các request mapping condition.</td>
+        </tr>
+        <tr>
+          <td><code>*.[].details.requestMappingConditions.consumes</code></td>
+          <td><code>Array</code></td>
+          <td>Các consumes condition.</td>
+        </tr>
+        <tr>
+          <td><code>*.[].details.requestMappingConditions.consumes.[].mediaType</code></td>
+          <td><code>String</code></td>
+          <td>Media type được consume.</td>
+        </tr>
+        <tr>
+          <td><code>*.[].details.requestMappingConditions.consumes.[].negated</code></td>
+          <td><code>Boolean</code></td>
+          <td>Cho biết media type có bị phủ định (negated) hay không.</td>
+        </tr>
+        <tr>
+          <td><code>*.[].details.requestMappingConditions.headers</code></td>
+          <td><code>Array</code></td>
+          <td>Các header condition.</td>
+        </tr>
+        <tr>
+          <td><code>*.[].details.requestMappingConditions.headers.[].name</code></td>
+          <td><code>String</code></td>
+          <td>Tên của header.</td>
+        </tr>
+        <tr>
+          <td><code>*.[].details.requestMappingConditions.headers.[].value</code></td>
+          <td><code>String</code></td>
+          <td>Giá trị bắt buộc của header.</td>
+        </tr>
+        <tr>
+          <td><code>*.[].details.requestMappingConditions.headers.[].negated</code></td>
+          <td><code>Boolean</code></td>
+          <td>Cho biết giá trị có bị phủ định (negated) hay không.</td>
+        </tr>
+        <tr>
+          <td><code>*.[].details.requestMappingConditions.methods</code></td>
+          <td><code>Array</code></td>
+          <td>Các HTTP method được xử lý (<code>GET</code>, <code>POST</code>, v.v.).</td>
+        </tr>
+        <tr>
+          <td><code>*.[].details.requestMappingConditions.params</code></td>
+          <td><code>Array</code></td>
+          <td>Các param condition.</td>
+        </tr>
+        <tr>
+          <td><code>*.[].details.requestMappingConditions.params.[].name</code></td>
+          <td><code>String</code></td>
+          <td>Tên của parameter.</td>
+        </tr>
+        <tr>
+          <td><code>*.[].details.requestMappingConditions.params.[].value</code></td>
+          <td><code>String</code></td>
+          <td>Giá trị bắt buộc của parameter.</td>
+        </tr>
+        <tr>
+          <td><code>*.[].details.requestMappingConditions.params.[].negated</code></td>
+          <td><code>Boolean</code></td>
+          <td>Cho biết giá trị có bị phủ định (negated) hay không.</td>
+        </tr>
+        <tr>
+          <td><code>*.[].details.requestMappingConditions.patterns</code></td>
+          <td><code>Array</code></td>
+          <td>Các URL pattern được xử lý.</td>
+        </tr>
+        <tr>
+          <td><code>*.[].details.requestMappingConditions.produces</code></td>
+          <td><code>Array</code></td>
+          <td>Các produces condition.</td>
+        </tr>
+        <tr>
+          <td><code>*.[].details.requestMappingConditions.produces.[].mediaType</code></td>
+          <td><code>String</code></td>
+          <td>Media type được produce.</td>
+        </tr>
+        <tr>
+          <td><code>*.[].details.requestMappingConditions.produces.[].negated</code></td>
+          <td><code>Boolean</code></td>
+          <td>Cho biết media type có bị phủ định (negated) hay không.</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <h4 id="servlets">Cấu trúc Response của Servlets</h4>
+
+    <p>Khi sử dụng Spring MVC, response chứa thông tin chi tiết về bất kỳ servlet mapping nào dưới <code>contexts.*.mappings.servlets</code>. Bảng sau mô tả cấu trúc của phần này của response:</p>
+
+    <table>
+      <thead>
+        <tr>
+          <th>Path</th>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><code>[].mappings</code></td>
+          <td><code>Array</code></td>
+          <td>Các mapping của servlet.</td>
+        </tr>
+        <tr>
+          <td><code>[].name</code></td>
+          <td><code>String</code></td>
+          <td>Tên của servlet.</td>
+        </tr>
+        <tr>
+          <td><code>[].className</code></td>
+          <td><code>String</code></td>
+          <td>Tên class của servlet.</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <h4 id="servlet-filters">Cấu trúc Response của Servlet Filters</h4>
+
+    <p>Khi sử dụng Spring MVC, response chứa thông tin chi tiết về bất kỳ servlet filter mapping nào dưới <code>contexts.*.mappings.servletFilters</code>. Bảng sau mô tả cấu trúc của phần này của response:</p>
+
+    <table>
+      <thead>
+        <tr>
+          <th>Path</th>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><code>[].servletNameMappings</code></td>
+          <td><code>Array</code></td>
+          <td>Tên của các servlet mà filter được mapping tới.</td>
+        </tr>
+        <tr>
+          <td><code>[].urlPatternMappings</code></td>
+          <td><code>Array</code></td>
+          <td>Các URL pattern mà filter được mapping tới.</td>
+        </tr>
+        <tr>
+          <td><code>[].name</code></td>
+          <td><code>String</code></td>
+          <td>Tên của filter.</td>
+        </tr>
+        <tr>
+          <td><code>[].className</code></td>
+          <td><code>String</code></td>
+          <td>Tên class của filter.</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <h4 id="dispatcher-handlers">Cấu trúc Response của Dispatcher Handlers (Spring WebFlux)</h4>
+
+    <p>Khi sử dụng Spring WebFlux, response chứa thông tin chi tiết về bất kỳ <code>DispatcherHandler</code> request mapping nào dưới <code>contexts.*.mappings.dispatcherHandlers</code>. Bảng sau mô tả cấu trúc của phần này của response:</p>
+
+    <table>
+      <thead>
+        <tr>
+          <th>Path</th>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><code>*</code></td>
+          <td><code>Array</code></td>
+          <td>Các dispatcher handler mapping, được định danh theo tên bean.</td>
+        </tr>
+        <tr>
+          <td><code>*.[].details</code></td>
+          <td><code>Object</code></td>
+          <td>Các chi tiết bổ sung tùy theo implementation cụ thể của mapping. Tùy chọn (Optional).</td>
+        </tr>
+        <tr>
+          <td><code>*.[].handler</code></td>
+          <td><code>String</code></td>
+          <td>Handler cho mapping.</td>
+        </tr>
+        <tr>
+          <td><code>*.[].predicate</code></td>
+          <td><code>String</code></td>
+          <td>Predicate cho mapping.</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <p>Các <code>RequestMappingInfoHandlerMapping</code> của Spring WebFlux cung cấp các chi tiết bổ sung sau:</p>
+
+    <table>
+      <thead>
+        <tr>
+          <th>Path</th>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><code>*.[].details.handlerFunction</code></td>
+          <td><code>Object</code></td>
+          <td>Chi tiết của function xử lý request.</td>
+        </tr>
+        <tr>
+          <td><code>*.[].details.handlerFunction.className</code></td>
+          <td><code>String</code></td>
+          <td>Tên class đầy đủ (fully qualified class name) của function.</td>
+        </tr>
+        <tr>
+          <td><code>*.[].details.handlerMethod</code></td>
+          <td><code>Object</code></td>
+          <td>Chi tiết của method xử lý request.</td>
+        </tr>
+        <tr>
+          <td><code>*.[].details.handlerMethod.className</code></td>
+          <td><code>String</code></td>
+          <td>Tên class đầy đủ (fully qualified class name) của method.</td>
+        </tr>
+        <tr>
+          <td><code>*.[].details.handlerMethod.name</code></td>
+          <td><code>String</code></td>
+          <td>Tên của method.</td>
+        </tr>
+        <tr>
+          <td><code>*.[].details.handlerMethod.descriptor</code></td>
+          <td><code>String</code></td>
+          <td>Descriptor của method theo định nghĩa trong Java Language Specification.</td>
+        </tr>
+        <tr>
+          <td><code>*.[].details.requestMappingConditions</code></td>
+          <td><code>Object</code></td>
+          <td>Chi tiết của các request mapping condition.</td>
+        </tr>
+        <tr>
+          <td><code>*.[].details.requestMappingConditions.consumes</code></td>
+          <td><code>Array</code></td>
+          <td>Các consumes condition.</td>
+        </tr>
+        <tr>
+          <td><code>*.[].details.requestMappingConditions.consumes.[].mediaType</code></td>
+          <td><code>String</code></td>
+          <td>Media type được consume.</td>
+        </tr>
+        <tr>
+          <td><code>*.[].details.requestMappingConditions.consumes.[].negated</code></td>
+          <td><code>Boolean</code></td>
+          <td>Cho biết media type có bị phủ định (negated) hay không.</td>
+        </tr>
+        <tr>
+          <td><code>*.[].details.requestMappingConditions.headers</code></td>
+          <td><code>Array</code></td>
+          <td>Các header condition.</td>
+        </tr>
+        <tr>
+          <td><code>*.[].details.requestMappingConditions.headers.[].name</code></td>
+          <td><code>String</code></td>
+          <td>Tên của header.</td>
+        </tr>
+        <tr>
+          <td><code>*.[].details.requestMappingConditions.headers.[].value</code></td>
+          <td><code>String</code></td>
+          <td>Giá trị bắt buộc của header.</td>
+        </tr>
+        <tr>
+          <td><code>*.[].details.requestMappingConditions.headers.[].negated</code></td>
+          <td><code>Boolean</code></td>
+          <td>Cho biết giá trị có bị phủ định (negated) hay không.</td>
+        </tr>
+        <tr>
+          <td><code>*.[].details.requestMappingConditions.methods</code></td>
+          <td><code>Array</code></td>
+          <td>Các HTTP method được xử lý (<code>GET</code>, <code>POST</code>, v.v.).</td>
+        </tr>
+        <tr>
+          <td><code>*.[].details.requestMappingConditions.params</code></td>
+          <td><code>Array</code></td>
+          <td>Các param condition.</td>
+        </tr>
+        <tr>
+          <td><code>*.[].details.requestMappingConditions.params.[].name</code></td>
+          <td><code>String</code></td>
+          <td>Tên của parameter.</td>
+        </tr>
+        <tr>
+          <td><code>*.[].details.requestMappingConditions.params.[].value</code></td>
+          <td><code>String</code></td>
+          <td>Giá trị bắt buộc của parameter.</td>
+        </tr>
+        <tr>
+          <td><code>*.[].details.requestMappingConditions.params.[].negated</code></td>
+          <td><code>Boolean</code></td>
+          <td>Cho biết giá trị có bị phủ định (negated) hay không.</td>
+        </tr>
+        <tr>
+          <td><code>*.[].details.requestMappingConditions.patterns</code></td>
+          <td><code>Array</code></td>
+          <td>Các URL pattern được xử lý.</td>
+        </tr>
+        <tr>
+          <td><code>*.[].details.requestMappingConditions.produces</code></td>
+          <td><code>Array</code></td>
+          <td>Các produces condition.</td>
+        </tr>
+        <tr>
+          <td><code>*.[].details.requestMappingConditions.produces.[].mediaType</code></td>
+          <td><code>String</code></td>
+          <td>Media type được produce.</td>
+        </tr>
+        <tr>
+          <td><code>*.[].details.requestMappingConditions.produces.[].negated</code></td>
+          <td><code>Boolean</code></td>
+          <td>Cho biết media type có bị phủ định (negated) hay không.</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <nav id="page-nav" class="page-nav" aria-label="Điều hướng trang"></nav>
+  </main>
+</div>
+
+<footer id="site-footer" class="site-footer"></footer>
+
+</body>
+</html>

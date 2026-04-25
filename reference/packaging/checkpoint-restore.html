@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Checkpoint and Restore With the JVM - Spring Boot 3.5.14 (Tiếng Việt)</title>
+<meta name="description" content="Bản dịch tiếng Việt của tài liệu Spring Boot 3.5.14 - Checkpoint and Restore With the JVM">
+<link rel="stylesheet" href="../../styles.css">
+<script src="../../nav.js" defer></script>
+<script src="../../app.js" defer></script>
+</head>
+<body data-page="reference/packaging/checkpoint-restore.html">
+
+<header id="site-header" class="site-header"></header>
+
+<div class="layout">
+  <aside id="sidebar" class="sidebar" aria-label="Mục lục"></aside>
+
+  <main class="main">
+    <h1>Checkpoint and Restore With the JVM</h1>
+
+    <p><a href="https://wiki.openjdk.org/display/crac">Coordinated Restore at Checkpoint (CRaC)</a> là một dự án OpenJDK định nghĩa một API Java mới cho phép bạn thực hiện checkpoint và restore một ứng dụng trên HotSpot JVM. Nó dựa trên <a href="https://github.com/checkpoint-restore/criu">CRIU</a>, một dự án triển khai chức năng checkpoint/restore trên Linux.</p>
+
+    <h2 id="how-it-works">Cách hoạt động</h2>
+
+    <p>Nguyên lý hoạt động như sau:</p>
+
+    <ol>
+      <li>Bạn khởi động ứng dụng của mình gần như bình thường nhưng với một phiên bản JDK có hỗ trợ CRaC, ví dụ như <a href="https://bell-sw.com/pages/downloads/?package=jdk-crac">BellSoft Liberica JDK with CRaC</a> hoặc <a href="https://www.azul.com/downloads/?package=jdk-crac#zulu">Azul Zulu JDK with CRaC</a>.</li>
+      <li>Tại một thời điểm nào đó, có thể là sau khi đã chạy các tác vụ giúp "làm nóng" JVM bằng cách thực thi các đoạn mã thông dụng, bạn kích hoạt một checkpoint thông qua một lệnh gọi API, một lệnh <code>jcmd</code>, một HTTP endpoint, hoặc một cơ chế khác.</li>
+      <li>Một biểu diễn bộ nhớ của JVM đang chạy, bao gồm cả trạng thái đã được làm nóng của nó, sẽ được serialize ra đĩa.</li>
+      <li>Snapshot này sau đó có thể được khôi phục (restore) nhanh chóng tại một thời điểm khác, có thể trên một máy khác có cùng hệ điều hành và kiến trúc CPU tương tự. Tiến trình được khôi phục giữ lại tất cả các khả năng của HotSpot JVM, bao gồm cả các tối ưu hóa JIT tiếp theo trong thời gian chạy (runtime).</li>
+    </ol>
+
+    <p>Dựa trên các nền tảng được cung cấp bởi Spring Framework, Spring Boot cung cấp hỗ trợ sẵn có (out-of-the-box) cho việc checkpoint và restore ứng dụng của bạn. Trong một phạm vi giới hạn, lifecycle của các tài nguyên như socket, file và thread pool được quản lý khi cần thiết. Cả hai chế độ checkpoint/restore theo yêu cầu (on-demand) của một ứng dụng đang chạy và checkpoint/restore tự động khi khởi động (startup) đều được hỗ trợ.</p>
+
+    <p>Việc quản lý lifecycle bổ sung được kỳ vọng cho các dependencies khác và có thể cho mã ứng dụng xử lý các tài nguyên không được Spring Boot quản lý tự động. Bạn có thể tìm thêm chi tiết về các chế độ được hỗ trợ, cách kích hoạt hỗ trợ checkpoint and restore cũng như các hướng dẫn triển khai trong <a href="https://docs.spring.io/spring-framework/reference/6.2/integration/checkpoint-restore.html">tài liệu hỗ trợ JVM Checkpoint Restore của Spring Framework</a>.</p>
+
+    <div class="admonition note">
+      <p><strong>Ghi chú</strong></p>
+      <p>Hỗ trợ checkpoint and restore với JVM yêu cầu chạy trên Linux và sử dụng một bản phân phối JDK có hỗ trợ CRaC. Để tận dụng tối đa, hãy cân nhắc việc thực hiện checkpoint sau khi ứng dụng đã được làm nóng để đảm bảo snapshot bao gồm các tối ưu hóa JIT phù hợp.</p>
+    </div>
+
+    <nav id="page-nav" class="page-nav" aria-label="Điều hướng trang"></nav>
+  </main>
+</div>
+
+<footer id="site-footer" class="site-footer"></footer>
+
+</body>
+</html>

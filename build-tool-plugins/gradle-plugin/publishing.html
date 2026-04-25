@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Publishing your Application - Gradle Plugin - Spring Boot 3.5.14 (Tiếng Việt)</title>
+<meta name="description" content="Bản dịch tiếng Việt của tài liệu Spring Boot 3.5.14 - Gradle Plugin: Publishing">
+<link rel="stylesheet" href="../../styles.css">
+<script src="../../nav.js" defer></script>
+<script src="../../app.js" defer></script>
+</head>
+<body data-page="build-tool-plugins/gradle-plugin/publishing.html">
+
+<header id="site-header" class="site-header"></header>
+
+<div class="layout">
+  <aside id="sidebar" class="sidebar" aria-label="Mục lục"></aside>
+
+  <main class="main">
+    <h1>Publishing your Application</h1>
+
+    <p>Plugin Spring Boot Gradle có thể được sử dụng để publish (xuất bản) ứng dụng của bạn tới một Maven repository, và để phân phối (distribute) ứng dụng dưới dạng các archive nén như zip hoặc tar.</p>
+
+    <h2 id="publishing-with-the-maven-publish-plugin">Publishing với Plugin <code>maven-publish</code></h2>
+
+    <p>Để publish jar hoặc war Spring Boot của bạn, hãy thêm nó vào publication bằng cách sử dụng phương thức <code>artifact</code> trên <code>MavenPublication</code>. Truyền task tạo ra artifact mà bạn muốn publish vào phương thức <code>artifact</code>. Ví dụ, đoạn code dưới đây cấu hình publishing artifact <code>bootJar</code> mặc định:</p>
+
+    <p><strong>Groovy DSL:</strong></p>
+<pre><code class="language-groovy">publishing {
+	publications {
+		bootJava(MavenPublication) {
+			artifact tasks.named("bootJar")
+		}
+	}
+	repositories {
+		maven {
+			url = 'https://repo.example.com'
+		}
+	}
+}
+</code></pre>
+
+    <p><strong>Kotlin DSL:</strong></p>
+<pre><code class="language-kotlin">publishing {
+	publications {
+		create&lt;MavenPublication&gt;("bootJava") {
+			artifact(tasks.named("bootJar"))
+		}
+	}
+	repositories {
+		maven {
+			url = uri("https://repo.example.com")
+		}
+	}
+}
+</code></pre>
+
+    <h2 id="distributing-with-the-application-plugin">Distributing (phân phối) với Plugin <code>application</code></h2>
+
+    <p>Khi <a href="https://docs.gradle.org/current/userguide/application_plugin.html"><code>application</code> plugin</a> được áp dụng, một distribution có tên là <code>boot</code> sẽ được tạo ra. Distribution này chứa archive được tạo bởi task <code>bootJar</code> hoặc <code>bootWar</code>, đồng thời chứa các script để khởi chạy ứng dụng trên các nền tảng giống Unix (Unix-like) và Windows. Các task tương ứng <code>bootDistZip</code> và <code>bootDistTar</code> được tạo ra để lần lượt tạo distribution dưới dạng Zip và Tar. Để sử dụng <code>application</code> plugin, thuộc tính <code>mainClassName</code> của nó phải được cấu hình với tên của lớp main (main class) của ứng dụng.</p>
+
+    <nav id="page-nav" class="page-nav" aria-label="Điều hướng trang"></nav>
+  </main>
+</div>
+
+<footer id="site-footer" class="site-footer"></footer>
+
+</body>
+</html>

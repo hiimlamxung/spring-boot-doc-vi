@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Installing the CLI - Spring Boot 3.5.14 (Tiếng Việt)</title>
+<meta name="description" content="Bản dịch tiếng Việt của tài liệu Spring Boot 3.5.14 - Spring Boot CLI: Installing">
+<link rel="stylesheet" href="../styles.css">
+<script src="../nav.js" defer></script>
+<script src="../app.js" defer></script>
+</head>
+<body data-page="cli/installation.html">
+
+<header id="site-header" class="site-header"></header>
+
+<div class="layout">
+  <aside id="sidebar" class="sidebar" aria-label="Mục lục"></aside>
+
+  <main class="main">
+    <h1>Installing the CLI</h1>
+
+    <p>Spring Boot CLI (Command Line Interface - giao diện dòng lệnh) là một công cụ dòng lệnh mà bạn có thể sử dụng để nhanh chóng tạo nguyên mẫu (prototype) với Spring.</p>
+
+    <p>Bạn không bắt buộc phải sử dụng CLI để làm việc với Spring Boot, nhưng đây là một cách nhanh chóng để khởi chạy một ứng dụng Spring mà không cần IDE.</p>
+
+    <div class="admonition note">
+      <p><strong>Ghi chú:</strong> Trang này được tham chiếu chéo từ phần "Getting Started" trong mục <a href="../installing.html#getting-started.installing.cli">Installing the Spring Boot CLI</a>.</p>
+    </div>
+
+    <h2 id="manual-installation">Cài đặt thủ công (Manual Installation)</h2>
+
+    <p>Bạn có thể tải bản phân phối Spring CLI từ một trong những địa chỉ sau:</p>
+
+    <ul>
+      <li><a href="https://repo.maven.apache.org/maven2/org/springframework/boot/spring-boot-cli/3.5.14/spring-boot-cli-3.5.14-bin.zip">spring-boot-cli-3.5.14-bin.zip</a></li>
+      <li><a href="https://repo.maven.apache.org/maven2/org/springframework/boot/spring-boot-cli/3.5.14/spring-boot-cli-3.5.14-bin.tar.gz">spring-boot-cli-3.5.14-bin.tar.gz</a></li>
+    </ul>
+
+    <p>Sau khi tải xong, hãy làm theo hướng dẫn trong tệp <a href="https://raw.githubusercontent.com/spring-projects/spring-boot/v3.5.14/spring-boot-project/spring-boot-tools/spring-boot-cli/src/main/content/INSTALL.txt">INSTALL.txt</a> từ kho lưu trữ đã giải nén. Tóm lại, có một script tên là <code>spring</code> (<code>spring.bat</code> đối với Windows) nằm trong thư mục <code>bin/</code> của tệp <code>.zip</code>. Ngoài ra, bạn có thể sử dụng <code>java -jar</code> với tệp <code>.jar</code> (script này giúp bạn đảm bảo classpath được thiết lập chính xác).</p>
+
+    <h2 id="installation-with-sdkman">Cài đặt bằng SDKMAN!</h2>
+
+    <p>SDKMAN! (The Software Development Kit Manager - Trình quản lý SDK phần mềm) có thể được sử dụng để quản lý nhiều phiên bản của các SDK nhị phân (binary SDK) khác nhau, bao gồm Groovy và Spring Boot CLI. Tải SDKMAN! tại <a href="https://sdkman.io">sdkman.io</a> và cài đặt Spring Boot bằng các lệnh sau:</p>
+
+    <pre><code>$ sdk install springboot
+$ spring --version
+Spring CLI v3.5.14
+</code></pre>
+
+    <p>Nếu bạn đang phát triển các tính năng cho CLI và muốn truy cập phiên bản bạn đã build, hãy sử dụng các lệnh sau:</p>
+
+    <pre><code>$ sdk install springboot dev /path/to/spring-boot/spring-boot-cli/target/spring-boot-cli-3.5.14-bin/spring-3.5.14/
+$ sdk default springboot dev
+$ spring --version
+Spring CLI v3.5.14
+</code></pre>
+
+    <p>Các hướng dẫn ở trên cài đặt một phiên bản cục bộ của <code>spring</code> được gọi là phiên bản <code>dev</code>. Nó trỏ đến vị trí build đích của bạn, vì vậy mỗi khi bạn build lại Spring Boot, <code>spring</code> sẽ được cập nhật.</p>
+
+    <p>Bạn có thể xem nó bằng cách chạy lệnh sau:</p>
+
+    <pre><code>$ sdk ls springboot
+
+================================================================================
+Available Springboot Versions
+================================================================================
+&gt; + dev
+* 3.5.14
+
+================================================================================
++ - local version
+* - installed
+&gt; - currently in use
+================================================================================
+</code></pre>
+
+    <h2 id="osx-homebrew-installation">Cài đặt bằng OSX Homebrew</h2>
+
+    <p>Nếu bạn đang dùng máy Mac và sử dụng <a href="https://brew.sh/">Homebrew</a>, bạn có thể cài đặt Spring Boot CLI bằng các lệnh sau:</p>
+
+    <pre><code>$ brew tap spring-io/tap
+$ brew install spring-boot
+</code></pre>
+
+    <p>Homebrew cài đặt <code>spring</code> vào <code>/usr/local/bin</code>.</p>
+
+    <div class="admonition note">
+      <p><strong>Ghi chú:</strong> Nếu bạn không thấy formula (công thức cài đặt), bản cài đặt brew của bạn có thể đã cũ. Trong trường hợp đó, hãy chạy <code>brew update</code> và thử lại.</p>
+    </div>
+
+    <h2 id="macports-installation">Cài đặt bằng MacPorts</h2>
+
+    <p>Nếu bạn đang dùng máy Mac và sử dụng <a href="https://www.macports.org/">MacPorts</a>, bạn có thể cài đặt Spring Boot CLI bằng lệnh sau:</p>
+
+    <pre><code>$ sudo port install spring-boot-cli
+</code></pre>
+
+    <h2 id="command-line-completion">Hoàn thành dòng lệnh (Command-line Completion)</h2>
+
+    <p>Spring Boot CLI bao gồm các script cung cấp tính năng command completion (tự động hoàn thành lệnh) cho shell <a href="https://en.wikipedia.org/wiki/Bash_%28Unix_shell%29">BASH</a> và <a href="https://en.wikipedia.org/wiki/Z_shell">zsh</a>. Bạn có thể <code>source</code> script tên là <code>spring</code> (<code>_spring</code> cho zsh) hoặc đặt nó trong tệp khởi tạo bash completion cá nhân hoặc toàn hệ thống. Trên hệ thống Debian, các script toàn hệ thống nằm trong <code>&lt;installation location&gt;/shell-completion/&lt;bash|zsh&gt;</code> và tất cả các script trong thư mục đó sẽ được thực thi khi một shell mới được khởi động. Ví dụ, để chạy script thủ công nếu bạn đã cài đặt bằng SDKMAN!, hãy sử dụng các lệnh sau:</p>
+
+    <pre><code>$ . ~/.sdkman/candidates/springboot/current/shell-completion/bash/spring
+$ spring &lt;HIT TAB HERE&gt;
+  encodepassword  help  init  shell  version
+</code></pre>
+
+    <div class="admonition note">
+      <p><strong>Ghi chú:</strong> Nếu bạn cài đặt Spring Boot CLI bằng Homebrew hoặc MacPorts, các script command-line completion sẽ được tự động đăng ký với shell của bạn.</p>
+    </div>
+
+    <h2 id="windows-scoop-installation">Cài đặt bằng Windows Scoop</h2>
+
+    <p>Nếu bạn đang dùng Windows và sử dụng <a href="https://scoop.sh/">Scoop</a>, bạn có thể cài đặt Spring Boot CLI bằng các lệnh sau:</p>
+
+    <pre><code>$ scoop bucket add extras
+$ scoop install springboot
+</code></pre>
+
+    <p>Scoop cài đặt <code>spring</code> vào <code>~/scoop/apps/springboot/current/bin</code>.</p>
+
+    <div class="admonition note">
+      <p><strong>Ghi chú:</strong> Nếu bạn không thấy app manifest, bản cài đặt scoop của bạn có thể đã cũ. Trong trường hợp đó, hãy chạy <code>scoop update</code> và thử lại.</p>
+    </div>
+
+    <nav id="page-nav" class="page-nav" aria-label="Điều hướng trang"></nav>
+  </main>
+</div>
+
+<footer id="site-footer" class="site-footer"></footer>
+
+</body>
+</html>

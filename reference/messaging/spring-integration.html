@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Spring Integration - Spring Boot 3.5.14 (Tiếng Việt)</title>
+<meta name="description" content="Bản dịch tiếng Việt của tài liệu Spring Boot 3.5.14 - Spring Integration">
+<link rel="stylesheet" href="../../styles.css">
+<script src="../../nav.js" defer></script>
+<script src="../../app.js" defer></script>
+</head>
+<body data-page="reference/messaging/spring-integration.html">
+
+<header id="site-header" class="site-header"></header>
+
+<div class="layout">
+  <aside id="sidebar" class="sidebar" aria-label="Mục lục"></aside>
+
+  <main class="main">
+    <h1>Spring Integration</h1>
+
+    <p>Spring Boot cung cấp một số tiện ích để làm việc với <a href="https://spring.io/projects/spring-integration">Spring Integration</a>, bao gồm starter <code>spring-boot-starter-integration</code>. Spring Integration cung cấp các lớp trừu tượng (abstractions) trên messaging và cả các phương tiện truyền tải (transport) khác như HTTP, TCP và nhiều giao thức khác.</p>
+
+    <p>Nếu Spring Integration có sẵn trên classpath của bạn, nó sẽ được khởi tạo thông qua annotation <a href="https://docs.spring.io/spring-integration/docs/6.5.x/api/org/springframework/integration/config/EnableIntegration.html"><code>@EnableIntegration</code></a>.</p>
+
+    <p>Logic polling của Spring Integration dựa trên <a href="https://docs.spring.io/spring-framework/docs/6.2.x/javadoc-api/org/springframework/scheduling/TaskScheduler.html"><code>TaskScheduler</code></a> đã được tự động cấu hình. <a href="https://docs.spring.io/spring-integration/docs/6.5.x/api/org/springframework/integration/scheduling/PollerMetadata.html"><code>PollerMetadata</code></a> mặc định (poll số lượng message không giới hạn mỗi giây) có thể được tùy chỉnh thông qua các thuộc tính cấu hình <code>spring.integration.poller.*</code>.</p>
+
+    <p>Spring Boot cấu hình một số tính năng được kích hoạt khi có sự hiện diện của các module Spring Integration bổ sung:</p>
+
+    <ul>
+      <li>Nếu <code>spring-integration-jmx</code> nằm trên classpath, thống kê xử lý message sẽ được công bố qua JMX.</li>
+      <li>Nếu <code>spring-integration-jdbc</code> có sẵn, schema database mặc định có thể được tạo khi khởi động, như được trình bày trong dòng sau:
+        <p>Properties</p>
+<pre><code class="language-properties">spring.integration.jdbc.initialize-schema=always
+</code></pre>
+        <p>YAML</p>
+<pre><code class="language-yaml">spring:
+  integration:
+    jdbc:
+      initialize-schema: "always"
+</code></pre>
+      </li>
+      <li>Nếu <code>spring-integration-rsocket</code> có sẵn, lập trình viên có thể cấu hình một server RSocket bằng các thuộc tính <code>"spring.rsocket.server.*"</code> và để nó sử dụng các thành phần <a href="https://docs.spring.io/spring-integration/docs/6.5.x/api/org/springframework/integration/rsocket/IntegrationRSocketEndpoint.html"><code>IntegrationRSocketEndpoint</code></a> hoặc <a href="https://docs.spring.io/spring-integration/docs/6.5.x/api/org/springframework/integration/rsocket/outbound/RSocketOutboundGateway.html"><code>RSocketOutboundGateway</code></a>. Hạ tầng này có thể xử lý các channel adapter của Spring Integration RSocket và các handler <a href="https://docs.spring.io/spring-framework/docs/6.2.x/javadoc-api/org/springframework/messaging/handler/annotation/MessageMapping.html"><code>@MessageMapping</code></a> (với điều kiện <code>"spring.integration.rsocket.server.message-mapping-enabled"</code> được cấu hình).</li>
+      <li>Spring Boot cũng có thể tự động cấu hình một <a href="https://docs.spring.io/spring-integration/docs/6.5.x/api/org/springframework/integration/rsocket/ClientRSocketConnector.html"><code>ClientRSocketConnector</code></a> bằng các thuộc tính cấu hình, như được trình bày trong ví dụ sau:
+        <p>Properties</p>
+<pre><code class="language-properties"># Connecting to a RSocket Server over TCP
+spring.integration.rsocket.client.host=example.org
+spring.integration.rsocket.client.port=9898
+</code></pre>
+        <p>YAML</p>
+<pre><code class="language-yaml"># Connecting to a RSocket Server over TCP
+spring:
+  integration:
+    rsocket:
+      client:
+        host: "example.org"
+        port: 9898
+</code></pre>
+        <p>Properties</p>
+<pre><code class="language-properties"># Connecting to a RSocket Server over WebSocket
+spring.integration.rsocket.client.uri=ws://example.org
+</code></pre>
+        <p>YAML</p>
+<pre><code class="language-yaml"># Connecting to a RSocket Server over WebSocket
+spring:
+  integration:
+    rsocket:
+      client:
+        uri: "ws://example.org"
+</code></pre>
+      </li>
+    </ul>
+
+    <p>Xem các class <a href="https://github.com/spring-projects/spring-boot/tree/v3.5.14/spring-boot-project/spring-boot-autoconfigure/src/main/java/org/springframework/boot/autoconfigure/integration/IntegrationAutoConfiguration.java"><code>IntegrationAutoConfiguration</code></a> và <a href="https://docs.spring.io/spring-boot/3.5.14/api/java/org/springframework/boot/autoconfigure/integration/IntegrationProperties.html"><code>IntegrationProperties</code></a> để biết thêm chi tiết.</p>
+
+    <nav id="page-nav" class="page-nav" aria-label="Điều hướng trang"></nav>
+  </main>
+</div>
+
+<footer id="site-footer" class="site-footer"></footer>
+
+</body>
+</html>

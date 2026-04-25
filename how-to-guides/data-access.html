@@ -1,0 +1,1244 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Data Access - Spring Boot 3.5.14 (Tiếng Việt)</title>
+<meta name="description" content="Bản dịch tiếng Việt của tài liệu Spring Boot 3.5.14 - How-to: Data Access">
+<link rel="stylesheet" href="../styles.css">
+<script src="../nav.js" defer></script>
+<script src="../app.js" defer></script>
+</head>
+<body data-page="how-to-guides/data-access.html">
+
+<header id="site-header" class="site-header"></header>
+
+<div class="layout">
+  <aside id="sidebar" class="sidebar" aria-label="Mục lục"></aside>
+
+  <main class="main">
+    <h1>Data Access (Truy cập dữ liệu)</h1>
+
+    <p>
+      Spring Boot bao gồm nhiều "starter" để làm việc với các nguồn dữ liệu (data source).
+      Phần này trả lời các câu hỏi thường gặp liên quan đến việc sử dụng chúng.
+    </p>
+
+    <hr>
+
+    <h2 id="configure-custom-datasource">Cấu hình một DataSource tùy chỉnh (Configure a Custom DataSource)</h2>
+
+    <p>
+      Để cấu hình một <code>DataSource</code> riêng của bạn, hãy định nghĩa một <code>@Bean</code>
+      có kiểu đó trong cấu hình của bạn. Spring Boot sẽ tái sử dụng <code>DataSource</code> của bạn ở bất cứ đâu cần đến,
+      bao gồm cả việc khởi tạo cơ sở dữ liệu (database initialization). Nếu bạn cần tách biệt một số cấu hình,
+      ví dụ liên quan đến môi trường, hãy xem <code>Environment</code> ở mục
+      <a href="https://docs.spring.io/spring-boot/3.5/api/java/org/springframework/boot/jdbc/DataSourceBuilder.html" target="_blank" rel="noopener">DataSourceBuilder</a>.
+    </p>
+
+    <p>
+      Ví dụ sau đây trình bày cách định nghĩa một bean nguồn dữ liệu trong một class <code>@Configuration</code>:
+    </p>
+
+    <h3>Cấu hình cơ bản</h3>
+
+    <p><strong>Java:</strong></p>
+    <pre><code>import org.springframework.boot.context.properties.ConfigurationProperties;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Configuration;
+
+@Configuration(proxyBeanMethods = false)
+public class MyDataSourceConfiguration {
+
+    @Bean
+    @ConfigurationProperties("app.datasource")
+    public SomeDataSource dataSource() {
+        return new SomeDataSource();
+    }
+
+}</code></pre>
+
+    <p><strong>Kotlin:</strong></p>
+    <pre><code>import org.springframework.boot.context.properties.ConfigurationProperties
+import org.springframework.context.annotation.Bean
+import org.springframework.context.annotation.Configuration
+
+@Configuration(proxyBeanMethods = false)
+class MyDataSourceConfiguration {
+
+    @Bean
+    @ConfigurationProperties("app.datasource")
+    fun dataSource(): SomeDataSource {
+        return SomeDataSource()
+    }
+
+}</code></pre>
+
+    <p>
+      Ví dụ tiếp theo trình bày cách định nghĩa một nguồn dữ liệu bằng việc thiết lập các thuộc tính (properties):
+    </p>
+
+    <p><strong>Properties:</strong></p>
+    <pre><code>app.datasource.url=jdbc:h2:mem:mydb
+app.datasource.username=sa
+app.datasource.pool-size=30</code></pre>
+
+    <p><strong>YAML:</strong></p>
+    <pre><code>app:
+  datasource:
+    url: "jdbc:h2:mem:mydb"
+    username: "sa"
+    pool-size: 30</code></pre>
+
+    <p>
+      Giả sử rằng <code>SomeDataSource</code> của bạn có các thuộc tính thông thường cho URL, username và password,
+      nguồn dữ liệu sẽ được cấu hình trước khi được truyền cho ứng dụng. Phần thiết lập kết nối thực tế chỉ thực hiện ở DataSource đó.
+    </p>
+
+    <h3 id="datasource-builder">Sử dụng DataSourceBuilder</h3>
+
+    <p>
+      Spring Boot cũng cung cấp một class tiện ích tên là <code>DataSourceBuilder</code> có thể được sử dụng để tạo
+      một trong các nguồn dữ liệu chuẩn (nếu nó nằm trên classpath). Builder này có thể tự dò tìm kiểu DataSource cần dùng
+      dựa vào những gì có sẵn trong classpath. Nó cũng tự động đăng ký các alias dựa trên URL JDBC.
+    </p>
+
+    <p>
+      Ví dụ sau trình bày cách tạo một nguồn dữ liệu bằng <code>DataSourceBuilder</code>:
+    </p>
+
+    <p><strong>Java:</strong></p>
+    <pre><code>import javax.sql.DataSource;
+
+import org.springframework.boot.context.properties.ConfigurationProperties;
+import org.springframework.boot.jdbc.DataSourceBuilder;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Configuration;
+
+@Configuration(proxyBeanMethods = false)
+public class MyDataSourceConfiguration {
+
+    @Bean
+    @ConfigurationProperties("app.datasource")
+    public DataSource dataSource() {
+        return DataSourceBuilder.create().build();
+    }
+
+}</code></pre>
+
+    <p><strong>Kotlin:</strong></p>
+    <pre><code>import javax.sql.DataSource
+
+import org.springframework.boot.context.properties.ConfigurationProperties
+import org.springframework.boot.jdbc.DataSourceBuilder
+import org.springframework.context.annotation.Bean
+import org.springframework.context.annotation.Configuration
+
+@Configuration(proxyBeanMethods = false)
+class MyDataSourceConfiguration {
+
+    @Bean
+    @ConfigurationProperties("app.datasource")
+    fun dataSource(): DataSource {
+        return DataSourceBuilder.create().build()
+    }
+
+}</code></pre>
+
+    <p>Để chạy được nó, bạn cần một cấu hình phù hợp tương ứng với nguồn dữ liệu được dò ra:</p>
+
+    <p><strong>Properties:</strong></p>
+    <pre><code>app.datasource.url=jdbc:mysql://localhost/test
+app.datasource.username=dbuser
+app.datasource.password=dbpass
+app.datasource.pool-size=30</code></pre>
+
+    <p><strong>YAML:</strong></p>
+    <pre><code>app:
+  datasource:
+    url: "jdbc:mysql://localhost/test"
+    username: "dbuser"
+    password: "dbpass"
+    pool-size: 30</code></pre>
+
+    <div class="admonition note">
+      <p><strong>Ghi chú:</strong>
+        Tuy nhiên, có một nhược điểm. Vì kiểu thực sự của DataSource bị che giấu, nên không có metadata nào được sinh ra
+        cho IDE auto-completion của bạn, và cũng không có gợi ý nào trong cấu hình của bạn.
+        Đây là vì class DataSource bê tông được dùng chỉ được biết khi runtime.
+      </p>
+    </div>
+
+    <h3 id="hikari-explicit">Chỉ định kiểu DataSource cụ thể với HikariCP</h3>
+
+    <p>
+      Để khắc phục, bạn có thể dùng dạng có kiểu (typed) của <code>DataSourceBuilder</code> và dùng
+      kiểu cụ thể trong khai báo bean. Ví dụ sau cho thấy cách tạo một <code>HikariDataSource</code> với
+      <code>DataSourceBuilder</code>:
+    </p>
+
+    <p><strong>Java:</strong></p>
+    <pre><code>import com.zaxxer.hikari.HikariDataSource;
+
+import org.springframework.boot.context.properties.ConfigurationProperties;
+import org.springframework.boot.jdbc.DataSourceBuilder;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Configuration;
+
+@Configuration(proxyBeanMethods = false)
+public class MyDataSourceConfiguration {
+
+    @Bean
+    @ConfigurationProperties("app.datasource")
+    public HikariDataSource dataSource() {
+        return DataSourceBuilder.create().type(HikariDataSource.class).build();
+    }
+
+}</code></pre>
+
+    <p><strong>Kotlin:</strong></p>
+    <pre><code>import com.zaxxer.hikari.HikariDataSource
+import org.springframework.boot.context.properties.ConfigurationProperties
+import org.springframework.boot.jdbc.DataSourceBuilder
+import org.springframework.context.annotation.Bean
+import org.springframework.context.annotation.Configuration
+
+@Configuration(proxyBeanMethods = false)
+class MyDataSourceConfiguration {
+
+    @Bean
+    @ConfigurationProperties("app.datasource")
+    fun dataSource(): HikariDataSource {
+        return DataSourceBuilder.create().type(HikariDataSource::class.java).build()
+    }
+
+}</code></pre>
+
+    <p>
+      Tuy nhiên, lưu ý là cấu hình giờ phải xác định <code>jdbc-url</code> thay vì <code>url</code>,
+      vì các thuộc tính nguyên gốc của <code>HikariDataSource</code> không hỗ trợ <code>url</code>:
+    </p>
+
+    <p><strong>Properties:</strong></p>
+    <pre><code>app.datasource.jdbc-url=jdbc:mysql://localhost/test
+app.datasource.username=dbuser
+app.datasource.password=dbpass
+app.datasource.pool-size=30</code></pre>
+
+    <p><strong>YAML:</strong></p>
+    <pre><code>app:
+  datasource:
+    jdbc-url: "jdbc:mysql://localhost/test"
+    username: "dbuser"
+    password: "dbpass"
+    pool-size: 30</code></pre>
+
+    <h3 id="datasource-properties">Sử dụng DataSourceProperties để chuyển đổi URL</h3>
+
+    <p>
+      Bạn có thể khắc phục điều này bằng cách buộc connection pool sử dụng và trả về một
+      <code>DataSource</code> riêng biệt mà chuyển <code>url</code> sang <code>jdbc-url</code>. Ví dụ sau cho thấy cách
+      tạo <code>HikariDataSource</code> bằng <code>DataSourceProperties</code>:
+    </p>
+
+    <p><strong>Java:</strong></p>
+    <pre><code>import com.zaxxer.hikari.HikariDataSource;
+
+import org.springframework.boot.autoconfigure.jdbc.DataSourceProperties;
+import org.springframework.boot.context.properties.ConfigurationProperties;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Configuration;
+import org.springframework.context.annotation.Primary;
+
+@Configuration(proxyBeanMethods = false)
+public class MyDataSourceConfiguration {
+
+    @Bean
+    @Primary
+    @ConfigurationProperties("app.datasource")
+    public DataSourceProperties dataSourceProperties() {
+        return new DataSourceProperties();
+    }
+
+    @Bean
+    @ConfigurationProperties("app.datasource.configuration")
+    public HikariDataSource dataSource(DataSourceProperties properties) {
+        return properties.initializeDataSourceBuilder().type(HikariDataSource.class).build();
+    }
+
+}</code></pre>
+
+    <p><strong>Kotlin:</strong></p>
+    <pre><code>import com.zaxxer.hikari.HikariDataSource
+import org.springframework.boot.autoconfigure.jdbc.DataSourceProperties
+import org.springframework.boot.context.properties.ConfigurationProperties
+import org.springframework.context.annotation.Bean
+import org.springframework.context.annotation.Configuration
+import org.springframework.context.annotation.Primary
+
+@Configuration(proxyBeanMethods = false)
+class MyDataSourceConfiguration {
+
+    @Bean
+    @Primary
+    @ConfigurationProperties("app.datasource")
+    fun dataSourceProperties(): DataSourceProperties {
+        return DataSourceProperties()
+    }
+
+    @Bean
+    @ConfigurationProperties("app.datasource.configuration")
+    fun dataSource(properties: DataSourceProperties): HikariDataSource {
+        return properties.initializeDataSourceBuilder().type(HikariDataSource::class.java).build()
+    }
+
+}</code></pre>
+
+    <p>
+      Cấu hình trước khôi phục lại sự tiện lợi của các thuộc tính chuẩn (<code>app.datasource.url</code>),
+      đồng thời cho phép áp dụng các thiết lập đặc thù của connection pool tại
+      <code>app.datasource.configuration</code>:
+    </p>
+
+    <p><strong>Properties:</strong></p>
+    <pre><code>app.datasource.url=jdbc:mysql://localhost/test
+app.datasource.username=dbuser
+app.datasource.password=dbpass
+app.datasource.configuration.maximum-pool-size=30</code></pre>
+
+    <p><strong>YAML:</strong></p>
+    <pre><code>app:
+  datasource:
+    url: "jdbc:mysql://localhost/test"
+    username: "dbuser"
+    password: "dbpass"
+    configuration:
+      maximum-pool-size: 30</code></pre>
+
+    <hr>
+
+    <h2 id="two-datasources">Cấu hình hai DataSource (Configure Two DataSources)</h2>
+
+    <p>
+      Nếu bạn cần cấu hình nhiều nguồn dữ liệu, bạn có thể áp dụng các kỹ thuật tương tự đã được mô tả ở phần trước.
+      Tuy nhiên, bạn phải đánh dấu một <code>DataSource</code> là <code>defaultCandidate=false</code> bằng cách dùng
+      thuộc tính <code>@Bean(defaultCandidate=false)</code>, và cũng nên đặt <code>@Qualifier</code> trên đó để các bean
+      auto-configuration mà mặc định inject một <code>DataSource</code> duy nhất sẽ không bị mơ hồ.
+    </p>
+
+    <p><strong>Java:</strong></p>
+    <pre><code>import com.zaxxer.hikari.HikariDataSource;
+
+import org.springframework.beans.factory.annotation.Qualifier;
+import org.springframework.boot.context.properties.ConfigurationProperties;
+import org.springframework.boot.jdbc.DataSourceBuilder;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Configuration;
+
+@Configuration(proxyBeanMethods = false)
+public class MyAdditionalDataSourceConfiguration {
+
+    @Qualifier("second")
+    @Bean(defaultCandidate = false)
+    @ConfigurationProperties("app.datasource")
+    public HikariDataSource secondDataSource() {
+        return DataSourceBuilder.create().type(HikariDataSource.class).build();
+    }
+
+}</code></pre>
+
+    <p><strong>Kotlin:</strong></p>
+    <pre><code>import com.zaxxer.hikari.HikariDataSource
+
+import org.springframework.beans.factory.annotation.Qualifier
+import org.springframework.boot.context.properties.ConfigurationProperties
+import org.springframework.boot.jdbc.DataSourceBuilder
+import org.springframework.context.annotation.Bean
+import org.springframework.context.annotation.Configuration
+
+@Configuration(proxyBeanMethods = false)
+class MyAdditionalDataSourceConfiguration {
+
+    @Qualifier("second")
+    @Bean(defaultCandidate = false)
+    @ConfigurationProperties("app.datasource")
+    fun secondDataSource(): HikariDataSource {
+        return DataSourceBuilder.create().type(HikariDataSource::class.java).build()
+    }
+
+}</code></pre>
+
+    <p>Cấu hình ví dụ:</p>
+
+    <p><strong>Properties:</strong></p>
+    <pre><code>spring.datasource.url=jdbc:mysql://localhost/first
+spring.datasource.username=dbuser
+spring.datasource.password=dbpass
+spring.datasource.configuration.maximum-pool-size=30
+app.datasource.url=jdbc:mysql://localhost/second
+app.datasource.username=dbuser
+app.datasource.password=dbpass
+app.datasource.max-total=30</code></pre>
+
+    <p><strong>YAML:</strong></p>
+    <pre><code>spring:
+  datasource:
+    url: "jdbc:mysql://localhost/first"
+    username: "dbuser"
+    password: "dbpass"
+    configuration:
+      maximum-pool-size: 30
+app:
+  datasource:
+    url: "jdbc:mysql://localhost/second"
+    username: "dbuser"
+    password: "dbpass"
+    max-total: 30</code></pre>
+
+    <h3>Cấu hình hai DataSource đầy đủ</h3>
+
+    <p>
+      Phần trên dùng các đặc tính thuộc tính kiểu <code>spring.datasource.*</code> được nhận biết và được liên kết tới
+      cấu hình DataSource chính. Phần thứ hai dùng <code>app.datasource.*</code> được liên kết với DataSource thứ hai.
+      Bạn có thể áp dụng cùng một nguyên tắc cho ví dụ hoàn chỉnh được trình bày trước đó để có được sự kiểm soát đầy đủ:
+    </p>
+
+    <p><strong>Java:</strong></p>
+    <pre><code>import com.zaxxer.hikari.HikariDataSource;
+
+import org.springframework.beans.factory.annotation.Qualifier;
+import org.springframework.boot.autoconfigure.jdbc.DataSourceProperties;
+import org.springframework.boot.context.properties.ConfigurationProperties;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Configuration;
+
+@Configuration(proxyBeanMethods = false)
+public class MyCompleteAdditionalDataSourceConfiguration {
+
+    @Qualifier("second")
+    @Bean(defaultCandidate = false)
+    @ConfigurationProperties("app.datasource")
+    public DataSourceProperties secondDataSourceProperties() {
+        return new DataSourceProperties();
+    }
+
+    @Qualifier("second")
+    @Bean(defaultCandidate = false)
+    @ConfigurationProperties("app.datasource.configuration")
+    public HikariDataSource secondDataSource(@Qualifier("second") DataSourceProperties dataSourceProperties) {
+        return dataSourceProperties.initializeDataSourceBuilder().type(HikariDataSource.class).build();
+    }
+
+}</code></pre>
+
+    <p><strong>Kotlin:</strong></p>
+    <pre><code>import com.zaxxer.hikari.HikariDataSource
+
+import org.springframework.beans.factory.annotation.Qualifier
+import org.springframework.boot.autoconfigure.jdbc.DataSourceProperties
+import org.springframework.boot.context.properties.ConfigurationProperties
+import org.springframework.context.annotation.Bean
+import org.springframework.context.annotation.Configuration
+
+@Configuration(proxyBeanMethods = false)
+class MyCompleteAdditionalDataSourceConfiguration {
+
+    @Qualifier("second")
+    @Bean(defaultCandidate = false)
+    @ConfigurationProperties("app.datasource")
+    fun secondDataSourceProperties(): DataSourceProperties {
+        return DataSourceProperties()
+    }
+
+    @Qualifier("second")
+    @Bean(defaultCandidate = false)
+    @ConfigurationProperties("app.datasource.configuration")
+    fun secondDataSource(@Qualifier("second") dataSourceProperties: DataSourceProperties): HikariDataSource {
+        return dataSourceProperties.initializeDataSourceBuilder().type(HikariDataSource::class.java).build()
+    }
+
+}</code></pre>
+
+    <p>
+      Ví dụ trên cấu hình hai nguồn dữ liệu trên các bean tùy chỉnh (custom) <code>DataSourceProperties</code> riêng biệt.
+      Để giữ cho việc khởi tạo theo cùng cơ chế với auto-configuration, bạn cần đăng ký mỗi <code>DataSource</code>
+      với <code>@Qualifier</code> tương ứng và <code>defaultCandidate=false</code> để bean của bạn có thể được tham chiếu
+      thông qua qualifier.
+    </p>
+
+    <hr>
+
+    <h2 id="spring-data-repositories">Sử dụng Spring Data Repositories (Use Spring Data Repositories)</h2>
+
+    <p>
+      Spring Data có thể tạo ra các implementation của <code>Repository</code> cho bạn ở nhiều mức độ phức tạp khác nhau.
+      Spring Boot xử lý tất cả những phần đó cho bạn miễn là các <code>Repository</code> đó được nằm trong một
+      <a href="https://docs.spring.io/spring-boot/3.5/reference/using/auto-configuration.html#using.auto-configuration.packages" target="_blank" rel="noopener">auto-configuration package</a>,
+      thường là package của class chính (class được chú thích bằng <code>@EnableAutoConfiguration</code> hoặc
+      <code>@SpringBootApplication</code>) hoặc package con của nó.
+    </p>
+
+    <p>
+      Đối với nhiều ứng dụng, tất cả những gì bạn cần là đặt các interface và class entity (đối với JPA) đúng package
+      như đã mô tả ở trên. Miễn là làm điều đó, mặc định sẽ áp dụng các cài đặt mà phù hợp cho hầu hết các use case.
+    </p>
+
+    <p>
+      Đoạn mã sau ví dụ một class định nghĩa <code>Repository</code> điển hình:
+    </p>
+
+    <pre><code>package com.example.myapp.domain;
+
+import org.springframework.data.domain.*;
+import org.springframework.data.repository.*;
+
+public interface CityRepository extends Repository&lt;City, Long&gt; {
+
+    Page&lt;City&gt; findAll(Pageable pageable);
+
+    City findByNameAndStateAllIgnoringCase(String name, String state);
+
+}</code></pre>
+
+    <div class="admonition tip">
+      <p><strong>Mẹo:</strong>
+        Spring Data hỗ trợ nhiều công nghệ lưu trữ khác nhau. Phổ biến nhất là JPA, JDBC và MongoDB. Nếu bạn có nhiều
+        công nghệ tồn tại đồng thời (multiple) trên classpath, bạn cần định nghĩa rõ ràng vị trí của các repository.
+        Ví dụ, Spring Data JPA và Spring Data MongoDB đều có thể tạo các implementation cho cùng một interface
+        <code>Repository</code>, do đó bạn cần phân tách rõ ràng (xem
+        <a href="#jpa-and-mongo">Sử dụng Spring Data JPA và Mongo Repositories</a>).
+      </p>
+    </div>
+
+    <p>
+      Để truy cập sâu hơn vào Spring Data, bạn có thể tự khai báo các annotation <code>@Enable…Repositories</code>
+      và sau đó cho biết cụ thể nơi tìm các repository (ví dụ <code>@EnableJpaRepositories</code>).
+    </p>
+
+    <hr>
+
+    <h2 id="separate-entity">Tách định nghĩa @Entity khỏi cấu hình Spring (Separate @Entity Definitions from Spring Configuration)</h2>
+
+    <p>
+      Spring Boot cố gắng đoán vị trí của các định nghĩa <code>@Entity</code> dựa trên tham số
+      <code>@EnableAutoConfiguration</code> mà nó tìm thấy. Để có nhiều quyền kiểm soát hơn, bạn có thể dùng annotation
+      <code>@EntityScan</code>, như ví dụ sau:
+    </p>
+
+    <p><strong>Java:</strong></p>
+    <pre><code>import org.springframework.boot.autoconfigure.EnableAutoConfiguration;
+import org.springframework.boot.autoconfigure.domain.EntityScan;
+import org.springframework.context.annotation.Configuration;
+
+@Configuration(proxyBeanMethods = false)
+@EnableAutoConfiguration
+@EntityScan(basePackageClasses = City.class)
+public class MyApplication {
+
+    // ...
+
+}</code></pre>
+
+    <p><strong>Kotlin:</strong></p>
+    <pre><code>import org.springframework.boot.autoconfigure.EnableAutoConfiguration
+import org.springframework.boot.autoconfigure.domain.EntityScan
+import org.springframework.context.annotation.Configuration
+
+@Configuration(proxyBeanMethods = false)
+@EnableAutoConfiguration
+@EntityScan(basePackageClasses = [City::class])
+class MyApplication {
+
+    // ...
+
+}</code></pre>
+
+    <hr>
+
+    <h2 id="filter-entity">Lọc định nghĩa @Entity được quét (Filter Scanned @Entity Definitions)</h2>
+
+    <p>
+      Có thể lọc các định nghĩa <code>@Entity</code> bằng cách cung cấp một bean kiểu
+      <code>ManagedClassNameFilter</code>. Điều này có thể hữu ích trong các môi trường test khi bạn chỉ muốn nhập một
+      tập con các entity có sẵn. Ở ví dụ sau, chỉ những entity con từ package
+      <code>com.example.app.customer</code> được nhập:
+    </p>
+
+    <p><strong>Java:</strong></p>
+    <pre><code>import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Configuration;
+import org.springframework.orm.jpa.persistenceunit.ManagedClassNameFilter;
+
+@Configuration(proxyBeanMethods = false)
+public class MyEntityScanConfiguration {
+
+    @Bean
+    public ManagedClassNameFilter entityScanFilter() {
+        return (className) -> className.startsWith("com.example.app.customer.");
+    }
+
+}</code></pre>
+
+    <p><strong>Kotlin:</strong></p>
+    <pre><code>import org.springframework.context.annotation.Bean
+import org.springframework.context.annotation.Configuration
+import org.springframework.orm.jpa.persistenceunit.ManagedClassNameFilter
+
+@Configuration(proxyBeanMethods = false)
+class MyEntityScanConfiguration {
+
+    @Bean
+    fun entityScanFilter() : ManagedClassNameFilter {
+        return ManagedClassNameFilter { className ->
+            className.startsWith("com.example.app.customer.")
+        }
+    }
+}</code></pre>
+
+    <hr>
+
+    <h2 id="configure-jpa">Cấu hình JPA Properties (Configure JPA Properties)</h2>
+
+    <p>
+      Spring Data JPA đã cung cấp một số tùy chọn cấu hình không phụ thuộc nhà cung cấp (vendor-independent), chẳng hạn
+      như cho việc kích hoạt SQL logging. Spring Boot mở các tùy chọn đó cùng một số tùy chọn của Hibernate dưới dạng
+      thuộc tính cấu hình bên ngoài. Một số trong số đó được dò ra tự động dựa vào ngữ cảnh, ví dụ vậy bạn không cần
+      thiết lập chúng.
+    </p>
+
+    <p>
+      <code>spring.jpa.hibernate.ddl-auto</code> là một trường hợp đặc biệt vì nó có giá trị mặc định khác nhau tùy vào
+      runtime. Nếu phát hiện một cơ sở dữ liệu nhúng (embedded database) và không có schema manager
+      (Flyway hoặc Liquibase) nào được dùng, mặc định là <code>create-drop</code>. Trong tất cả các trường hợp khác,
+      mặc định là <code>none</code>.
+    </p>
+
+    <p>
+      Tên dialect (phương ngữ) cần dùng được tự động dò ra dựa trên cơ sở dữ liệu hiện hành. Nếu bạn chọn dialect khác,
+      hãy thiết lập nó như mô tả tại <a href="https://docs.spring.io/spring-boot/3.5/how-to/data-access.html#howto.data-access.configure-jpa-properties" target="_blank" rel="noopener">Configure JPA Properties</a>.
+    </p>
+
+    <p>
+      Một danh sách đầy đủ các thuộc tính được hỗ trợ có thể tìm thấy trong
+      <a href="https://docs.spring.io/spring-boot/3.5/api/java/org/springframework/boot/autoconfigure/orm/jpa/JpaProperties.html" target="_blank" rel="noopener">JpaProperties</a>
+      và
+      <a href="https://docs.spring.io/spring-boot/3.5/api/java/org/springframework/boot/autoconfigure/orm/jpa/HibernateProperties.html" target="_blank" rel="noopener">HibernateProperties</a>.
+    </p>
+
+    <p>
+      Nếu các tùy chọn đó không đủ, bạn cũng có thể thiết lập các thuộc tính riêng của nhà cung cấp (vendor) trong
+      <code>spring.jpa.properties.*</code>. Tiền tố sẽ bị tước đi khi các thuộc tính được thêm vào
+      entity manager. Ví dụ:
+    </p>
+
+    <p><strong>Properties:</strong></p>
+    <pre><code>spring.jpa.properties.hibernate.globally_quoted_identifiers=true
+spring.jpa.properties.hibernate."globally_quoted_column_identifiers"=true</code></pre>
+
+    <p><strong>YAML:</strong></p>
+    <pre><code>spring:
+  jpa:
+    properties:
+      hibernate:
+        "globally_quoted_identifiers": "true"
+        "globally_quoted_column_identifiers": "true"</code></pre>
+
+    <p>
+      Ví dụ trên truyền <code>hibernate.globally_quoted_identifiers</code> với giá trị <code>true</code> cho JPA
+      provider cùng với <code>hibernate.globally_quoted_column_identifiers</code> với giá trị <code>true</code>.
+    </p>
+
+    <div class="admonition note">
+      <p><strong>Ghi chú:</strong>
+        Tên phải khớp chính xác với những gì JPA provider mong đợi. Spring Boot không thực hiện relaxed binding cho
+        các mục này.
+      </p>
+    </div>
+
+    <p>
+      Ví dụ, nếu bạn muốn vô hiệu Hibernate's automatic detection feature, bạn cần thêm
+      <code>spring.jpa.properties.hibernate.boot.allow_jdbc_metadata_access</code> với giá trị <code>false</code>
+      (không phải <code>spring.jpa.properties.hibernate.boot.allow-jdbc-metadata-access</code>).
+    </p>
+
+    <p>
+      Nếu bạn cần tùy biến nâng cao hơn, hãy đăng ký một bean
+      <code>HibernatePropertiesCustomizer</code> để cập nhật các thuộc tính Hibernate trước khi entity manager được tạo.
+      Bean này có ưu tiên cao hơn so với những gì auto-configuration tự đặt.
+    </p>
+
+    <p><strong>Java:</strong></p>
+    <pre><code>import org.springframework.boot.autoconfigure.orm.jpa.HibernatePropertiesCustomizer;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Configuration;
+
+@Configuration(proxyBeanMethods = false)
+public class MyHibernateConfiguration {
+
+    @Bean
+    public HibernatePropertiesCustomizer hibernatePropertiesCustomizer() {
+        return (properties) -> properties.put("hibernate.dialect", "org.hibernate.dialect.H2Dialect");
+    }
+
+}</code></pre>
+
+    <hr>
+
+    <h2 id="hibernate-naming">Cấu hình Hibernate Naming Strategy (Configure Hibernate Naming Strategy)</h2>
+
+    <p>
+      Hibernate sử dụng
+      <a href="https://docs.jboss.org/hibernate/orm/6.6/userguide/html_single/Hibernate_User_Guide.html#naming" target="_blank" rel="noopener">hai chiến lược đặt tên</a>
+      khác nhau để ánh xạ tên từ object model sang tên cột và bảng tương ứng trong cơ sở dữ liệu. Các tên class chiến
+      lược "physical" và "implicit" có thể được cấu hình bằng cách lần lượt thiết lập các thuộc tính
+      <code>spring.jpa.hibernate.naming.physical-strategy</code> và <code>spring.jpa.hibernate.naming.implicit-strategy</code>.
+      Ngoài ra, nếu các bean <code>ImplicitNamingStrategy</code> hoặc <code>PhysicalNamingStrategy</code> có sẵn trong
+      application context, Hibernate sẽ tự động được cấu hình để dùng chúng.
+    </p>
+
+    <p>
+      Theo mặc định, Spring Boot cấu hình physical naming strategy với
+      <code>CamelCaseToUnderscoresNamingStrategy</code>. Khi sử dụng chiến lược này, mọi dấu chấm sẽ được thay thế bằng
+      dấu gạch dưới và camel casing sẽ được thay bằng dấu gạch dưới. Ngoài ra, theo mặc định, tất cả tên bảng được sinh
+      ra là chữ thường. Ví dụ, một thực thể <code>TelephoneNumber</code> được ánh xạ vào bảng <code>telephone_number</code>.
+      Nếu schema của bạn yêu cầu tên hỗn hợp chữ hoa-thường (mixed-case), hãy định nghĩa một bean
+      <code>CamelCaseToUnderscoresNamingStrategy</code> tùy chỉnh, như ví dụ sau:
+    </p>
+
+    <p><strong>Java:</strong></p>
+    <pre><code>import org.hibernate.boot.model.naming.CamelCaseToUnderscoresNamingStrategy;
+import org.hibernate.engine.jdbc.env.spi.JdbcEnvironment;
+
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Configuration;
+
+@Configuration(proxyBeanMethods = false)
+public class MyHibernateConfiguration {
+
+    @Bean
+    public CamelCaseToUnderscoresNamingStrategy caseSensitivePhysicalNamingStrategy() {
+        return new CamelCaseToUnderscoresNamingStrategy() {
+
+            @Override
+            protected boolean isCaseInsensitive(JdbcEnvironment jdbcEnvironment) {
+                return false;
+            }
+
+        };
+    }
+
+}</code></pre>
+
+    <p><strong>Kotlin:</strong></p>
+    <pre><code>import org.hibernate.boot.model.naming.CamelCaseToUnderscoresNamingStrategy
+import org.hibernate.engine.jdbc.env.spi.JdbcEnvironment
+import org.springframework.context.annotation.Bean
+import org.springframework.context.annotation.Configuration
+
+@Configuration(proxyBeanMethods = false)
+class MyHibernateConfiguration {
+
+    @Bean
+    fun caseSensitivePhysicalNamingStrategy(): CamelCaseToUnderscoresNamingStrategy {
+        return object : CamelCaseToUnderscoresNamingStrategy() {
+            override fun isCaseInsensitive(jdbcEnvironment: JdbcEnvironment): Boolean {
+                return false
+            }
+        }
+    }
+
+}</code></pre>
+
+    <p>
+      Nếu bạn muốn dùng các thiết lập Hibernate mặc định, bạn có thể thiết lập như sau:
+    </p>
+
+    <p><strong>Properties:</strong></p>
+    <pre><code>spring.jpa.hibernate.naming.physical-strategy=org.hibernate.boot.model.naming.PhysicalNamingStrategyStandardImpl</code></pre>
+
+    <p><strong>YAML:</strong></p>
+    <pre><code>spring:
+  jpa:
+    hibernate:
+      naming:
+        physical-strategy: "org.hibernate.boot.model.naming.PhysicalNamingStrategyStandardImpl"</code></pre>
+
+    <p>
+      Hoặc, bạn có thể cấu hình chiến lược sau:
+    </p>
+
+    <p><strong>Java:</strong></p>
+    <pre><code>import org.hibernate.boot.model.naming.PhysicalNamingStrategyStandardImpl;
+
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Configuration;
+
+@Configuration(proxyBeanMethods = false)
+public class MyHibernateConfiguration {
+
+    @Bean
+    public PhysicalNamingStrategyStandardImpl caseSensitivePhysicalNamingStrategy() {
+        return new PhysicalNamingStrategyStandardImpl();
+    }
+
+}</code></pre>
+
+    <p>
+      Xem
+      <a href="https://docs.spring.io/spring-boot/3.5/api/java/org/springframework/boot/autoconfigure/orm/jpa/HibernateJpaAutoConfiguration.html" target="_blank" rel="noopener">HibernateJpaAutoConfiguration</a>
+      và
+      <a href="https://docs.spring.io/spring-boot/3.5/api/java/org/springframework/boot/autoconfigure/orm/jpa/JpaBaseConfiguration.html" target="_blank" rel="noopener">JpaBaseConfiguration</a>
+      để biết thêm chi tiết.
+    </p>
+
+    <hr>
+
+    <h2 id="second-level-cache">Cấu hình Hibernate Second-Level Caching (Configure Hibernate Second-Level Caching)</h2>
+
+    <p>
+      Hibernate
+      <a href="https://docs.jboss.org/hibernate/orm/6.6/userguide/html_single/Hibernate_User_Guide.html#caching" target="_blank" rel="noopener">second-level cache</a>
+      có thể được cấu hình cho một loạt các nhà cung cấp cache. Thay vì cấu hình Hibernate dùng provider của bạn lần
+      nữa, bạn có thể nhờ Spring Boot làm điều đó miễn là một <code>JCacheCacheManager</code> có sẵn. Để làm điều đó,
+      hãy đảm bảo rằng <code>org.hibernate.orm:hibernate-jcache</code> có trên classpath. Sau đó thêm một bean
+      <code>HibernatePropertiesCustomizer</code> như ví dụ sau:
+    </p>
+
+    <p><strong>Java:</strong></p>
+    <pre><code>import org.hibernate.cache.jcache.ConfigSettings;
+
+import org.springframework.boot.autoconfigure.orm.jpa.HibernatePropertiesCustomizer;
+import org.springframework.cache.jcache.JCacheCacheManager;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Configuration;
+
+@Configuration(proxyBeanMethods = false)
+public class MyHibernateSecondLevelCacheConfiguration {
+
+    @Bean
+    public HibernatePropertiesCustomizer hibernateSecondLevelCacheCustomizer(JCacheCacheManager cacheManager) {
+        return (properties) -> properties.put(ConfigSettings.CACHE_MANAGER, cacheManager.getCacheManager());
+    }
+
+}</code></pre>
+
+    <p><strong>Kotlin:</strong></p>
+    <pre><code>import org.hibernate.cache.jcache.ConfigSettings
+import org.springframework.boot.autoconfigure.orm.jpa.HibernatePropertiesCustomizer
+import org.springframework.cache.jcache.JCacheCacheManager
+import org.springframework.context.annotation.Bean
+import org.springframework.context.annotation.Configuration
+
+@Configuration(proxyBeanMethods = false)
+class MyHibernateSecondLevelCacheConfiguration {
+
+    @Bean
+    fun hibernateSecondLevelCacheCustomizer(cacheManager: JCacheCacheManager): HibernatePropertiesCustomizer {
+        return HibernatePropertiesCustomizer { properties ->
+            properties[ConfigSettings.CACHE_MANAGER] = cacheManager.cacheManager
+        }
+    }
+
+}</code></pre>
+
+    <p>
+      Bộ tùy biến (customizer) này sẽ cấu hình Hibernate sử dụng cùng một <code>CacheManager</code> mà ứng dụng đang dùng.
+      Cũng có thể dùng các <code>CacheManager</code> riêng biệt. Để biết chi tiết, xem
+      <a href="https://docs.jboss.org/hibernate/orm/6.6/userguide/html_single/Hibernate_User_Guide.html#caching-provider-jcache" target="_blank" rel="noopener">tài liệu Hibernate user guide</a>.
+    </p>
+
+    <hr>
+
+    <h2 id="hibernate-di">Sử dụng Dependency Injection trong Hibernate Components (Use Dependency Injection in Hibernate Components)</h2>
+
+    <p>
+      Theo mặc định, Spring Boot đăng ký một bean implementation <code>BeanContainer</code> sử dụng
+      <code>BeanFactory</code> để các converter và các entity listener có thể dùng dependency injection thông thường.
+    </p>
+
+    <p>
+      Bạn có thể vô hiệu hóa hoặc tinh chỉnh hành vi này bằng cách đăng ký một <code>HibernatePropertiesCustomizer</code>
+      mà loại bỏ hoặc thay đổi thuộc tính <code>hibernate.resource.beans.container</code>.
+    </p>
+
+    <hr>
+
+    <h2 id="custom-emf">Sử dụng EntityManagerFactory tùy chỉnh (Use a Custom EntityManagerFactory)</h2>
+
+    <p>
+      Để toàn quyền kiểm soát cấu hình của <code>EntityManagerFactory</code>, bạn cần thêm một <code>@Bean</code>
+      có tên <code>entityManagerFactory</code>. Spring Boot auto-configuration sẽ tắt entity manager factory dựa trên
+      sự hiện diện của một bean cùng kiểu.
+    </p>
+
+    <p>
+      Khi bạn tự tạo bean của mình, bạn sẽ không nhận được sự tự động cấu hình mặc định nữa. Ví dụ, dropping back to a
+      <code>hibernate.hbm2ddl.auto</code> mặc định cho cấu hình DDL không còn hoạt động. Bạn có thể chỉ định lại các
+      thuộc tính mong muốn nếu cần. Ngoài ra, bạn có thể đăng ký một <code>EntityManagerFactoryBuilder</code>
+      <code>@Bean</code> để giữ lại các thuộc tính JPA và vendor mà bạn cấu hình thông qua các thuộc tính
+      <code>spring.jpa</code>.
+    </p>
+
+    <p>
+      Ví dụ, đoạn mã sau trả về một <code>LocalContainerEntityManagerFactoryBean</code> từ một
+      <code>EntityManagerFactoryBuilder</code> với một persistence unit được đặt theo cách tùy chỉnh:
+    </p>
+
+    <pre><code>@Bean
+public LocalContainerEntityManagerFactoryBean customerEntityManagerFactory(EntityManagerFactoryBuilder builder) {
+    return builder
+            .dataSource(customerDataSource())
+            .packages(Customer.class)
+            .persistenceUnit("customers")
+            .build();
+}</code></pre>
+
+    <hr>
+
+    <h2 id="multiple-emf">Sử dụng nhiều EntityManagerFactory (Using Multiple EntityManagerFactories)</h2>
+
+    <p>
+      Nếu bạn cần sử dụng JPA với nhiều nguồn dữ liệu, bạn có thể cần một <code>EntityManagerFactory</code> cho mỗi nguồn.
+      <code>EntityManagerFactoryBuilder</code> được Spring Boot tạo tự động được cấu hình từ các thuộc tính
+      <code>spring.jpa.*</code>. Vì vậy, một <code>EntityManagerFactory</code> mặc định sẽ được cấu hình từ các thuộc
+      tính đó (và <code>DataSource</code> chính), trong khi cái còn lại có thể được cấu hình thủ công nếu cần.
+    </p>
+
+    <p>
+      Một cách thay thế là dùng <code>JpaProperties</code> mà các giá trị mặc định của nó được dùng cho
+      <code>EntityManagerFactory</code> mặc định và để cấu hình thêm <code>JpaProperties</code> riêng biệt cho từng cái
+      bổ sung. Ví dụ sau định nghĩa một <code>EntityManagerFactory</code> thứ hai với cấu hình của riêng nó:
+    </p>
+
+    <p><strong>Java:</strong></p>
+    <pre><code>import java.util.LinkedHashMap;
+import java.util.Map;
+import java.util.function.Function;
+
+import javax.sql.DataSource;
+
+import org.springframework.beans.factory.annotation.Qualifier;
+import org.springframework.boot.autoconfigure.orm.jpa.JpaProperties;
+import org.springframework.boot.context.properties.ConfigurationProperties;
+import org.springframework.boot.orm.jpa.EntityManagerFactoryBuilder;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Configuration;
+import org.springframework.orm.jpa.JpaVendorAdapter;
+import org.springframework.orm.jpa.LocalContainerEntityManagerFactoryBean;
+import org.springframework.orm.jpa.vendor.HibernateJpaVendorAdapter;
+
+@Configuration(proxyBeanMethods = false)
+public class MyAdditionalEntityManagerFactoryConfiguration {
+
+    @Qualifier("second")
+    @Bean(defaultCandidate = false)
+    @ConfigurationProperties("app.jpa")
+    public JpaProperties secondJpaProperties() {
+        return new JpaProperties();
+    }
+
+    @Qualifier("second")
+    @Bean(defaultCandidate = false)
+    public LocalContainerEntityManagerFactoryBean secondEntityManagerFactory(@Qualifier("second") DataSource dataSource,
+            @Qualifier("second") JpaProperties jpaProperties) {
+        EntityManagerFactoryBuilder builder = createEntityManagerFactoryBuilder(jpaProperties);
+        return builder.dataSource(dataSource).packages(Order.class).persistenceUnit("second").build();
+    }
+
+    private EntityManagerFactoryBuilder createEntityManagerFactoryBuilder(JpaProperties jpaProperties) {
+        JpaVendorAdapter jpaVendorAdapter = createJpaVendorAdapter(jpaProperties);
+        Function&lt;DataSource, Map&lt;String, ?&gt;&gt; jpaPropertiesFactory = (dataSource) -&gt; createJpaProperties(dataSource,
+                jpaProperties.getProperties());
+        return new EntityManagerFactoryBuilder(jpaVendorAdapter, jpaPropertiesFactory, null);
+    }
+
+    private JpaVendorAdapter createJpaVendorAdapter(JpaProperties jpaProperties) {
+        // ... map JPA properties as needed
+        return new HibernateJpaVendorAdapter();
+    }
+
+    private Map&lt;String, ?&gt; createJpaProperties(DataSource dataSource, Map&lt;String, ?&gt; existingProperties) {
+        Map&lt;String, ?&gt; jpaProperties = new LinkedHashMap&lt;&gt;(existingProperties);
+        // ... map JPA properties that require the DataSource (e.g. DDL flags)
+        return jpaProperties;
+    }
+
+}</code></pre>
+
+    <p><strong>Kotlin:</strong></p>
+    <pre><code>import org.springframework.beans.factory.annotation.Qualifier
+import org.springframework.boot.autoconfigure.orm.jpa.JpaProperties
+import org.springframework.boot.context.properties.ConfigurationProperties
+import org.springframework.boot.orm.jpa.EntityManagerFactoryBuilder
+import org.springframework.context.annotation.Bean
+import org.springframework.context.annotation.Configuration
+import org.springframework.orm.jpa.JpaVendorAdapter
+import org.springframework.orm.jpa.LocalContainerEntityManagerFactoryBean
+import org.springframework.orm.jpa.vendor.HibernateJpaVendorAdapter
+import javax.sql.DataSource
+
+@Configuration(proxyBeanMethods = false)
+class MyAdditionalEntityManagerFactoryConfiguration {
+
+    @Qualifier("second")
+    @Bean(defaultCandidate = false)
+    @ConfigurationProperties("app.jpa")
+    fun secondJpaProperties(): JpaProperties {
+        return JpaProperties()
+    }
+
+    @Qualifier("second")
+    @Bean(defaultCandidate = false)
+    fun secondEntityManagerFactory(
+        @Qualifier("second") dataSource: DataSource,
+        @Qualifier("second") jpaProperties: JpaProperties
+    ): LocalContainerEntityManagerFactoryBean {
+        val builder = createEntityManagerFactoryBuilder(jpaProperties)
+        return builder.dataSource(dataSource).packages(Order::class.java).persistenceUnit("second").build()
+    }
+
+    private fun createEntityManagerFactoryBuilder(jpaProperties: JpaProperties): EntityManagerFactoryBuilder {
+        val jpaVendorAdapter = createJpaVendorAdapter(jpaProperties)
+        val jpaPropertiesFactory = { dataSource: DataSource ->
+                createJpaProperties(dataSource, jpaProperties.properties) }
+        return EntityManagerFactoryBuilder(jpaVendorAdapter, jpaPropertiesFactory, null)
+    }
+
+    private fun createJpaVendorAdapter(jpaProperties: JpaProperties): JpaVendorAdapter {
+        // ... map JPA properties as needed
+        return HibernateJpaVendorAdapter()
+    }
+
+    private fun createJpaProperties(dataSource: DataSource, existingProperties: Map&lt;String, *&gt;): Map&lt;String, *&gt; {
+        val jpaProperties: Map&lt;String, *&gt; = LinkedHashMap(existingProperties)
+        // ... map JPA properties that require the DataSource (e.g. DDL flags)
+        return jpaProperties
+    }
+
+}</code></pre>
+
+    <p>
+      Ví dụ trên tạo một <code>EntityManagerFactory</code> sử dụng một <code>DataSource</code> kiểu được qualifier
+      <code>"second"</code>. Nó quét các entity thuộc cùng package với <code>Order</code>. Có thể đặt thêm các thuộc
+      tính JPA thông qua key <code>app.jpa</code> trong file <code>application.properties</code>.
+    </p>
+
+    <div class="admonition note">
+      <p><strong>Ghi chú:</strong>
+        Bạn có thể thấy bean factory <code>EntityManagerFactoryBuilder</code> mặc định không hoạt động trong các thiết
+        lập như trên (vì nó được cấu hình mặc định để dùng <code>DataSource</code> chính). Đây là lý do ví dụ sao chép
+        cách nó được cấu hình. Đảm bảo rằng <code>JpaVendorAdapter</code> phù hợp với cấu hình
+        <code>JpaProperties</code> được cung cấp của bạn nếu bạn cần.
+      </p>
+    </div>
+
+    <h3>Cấu hình Spring Data Repositories cho nhiều EntityManager</h3>
+
+    <p>
+      Cấu hình ví dụ cho phép inject <code>EntityManagerFactory</code> thứ hai bên cạnh cái chính. Vì điều đó, bạn có
+      thể dùng một <code>EntityManagerFactory</code> nào đó cho từng repository khi cần. Nó cũng cho phép bạn dùng
+      <code>@EnableJpaRepositories</code> với <code>entityManagerFactoryRef</code> tương ứng:
+    </p>
+
+    <p><strong>Java:</strong></p>
+    <pre><code>import org.springframework.context.annotation.Configuration;
+import org.springframework.data.jpa.repository.config.EnableJpaRepositories;
+
+@Configuration(proxyBeanMethods = false)
+@EnableJpaRepositories(basePackageClasses = Order.class, entityManagerFactoryRef = "entityManagerFactory")
+public class OrderConfiguration {
+
+}</code></pre>
+
+    <p><strong>Kotlin:</strong></p>
+    <pre><code>import org.springframework.context.annotation.Configuration
+import org.springframework.data.jpa.repository.config.EnableJpaRepositories
+
+@Configuration(proxyBeanMethods = false)
+@EnableJpaRepositories(basePackageClasses = [Order::class], entityManagerFactoryRef = "entityManagerFactory")
+class OrderConfiguration</code></pre>
+
+    <p>Cái sau cho <code>EntityManagerFactory</code> thứ hai:</p>
+
+    <p><strong>Java:</strong></p>
+    <pre><code>import org.springframework.context.annotation.Configuration;
+import org.springframework.data.jpa.repository.config.EnableJpaRepositories;
+
+@Configuration(proxyBeanMethods = false)
+@EnableJpaRepositories(basePackageClasses = Customer.class, entityManagerFactoryRef = "secondEntityManagerFactory")
+public class CustomerConfiguration {
+
+}</code></pre>
+
+    <p><strong>Kotlin:</strong></p>
+    <pre><code>import org.springframework.context.annotation.Configuration
+import org.springframework.data.jpa.repository.config.EnableJpaRepositories
+
+@Configuration(proxyBeanMethods = false)
+@EnableJpaRepositories(basePackageClasses = [Customer::class], entityManagerFactoryRef = "secondEntityManagerFactory")
+class CustomerConfiguration</code></pre>
+
+    <hr>
+
+    <h2 id="persistence-xml">Sử dụng file persistence.xml truyền thống (Use a Traditional persistence.xml File)</h2>
+
+    <p>
+      Spring Boot sẽ không tìm kiếm file <code>META-INF/persistence.xml</code> theo mặc định. Nếu bạn thích sử dụng
+      file <code>persistence.xml</code> truyền thống, bạn cần định nghĩa một <code>@Bean</code> riêng có kiểu
+      <code>LocalEntityManagerFactoryBean</code> (với ID là <code>entityManagerFactory</code>) và đặt tên persistence
+      unit ở đó.
+    </p>
+
+    <p>Xem
+      <a href="https://docs.spring.io/spring-boot/3.5/api/java/org/springframework/boot/autoconfigure/orm/jpa/JpaBaseConfiguration.html" target="_blank" rel="noopener">JpaBaseConfiguration</a>
+      để biết thiết lập mặc định.
+    </p>
+
+    <hr>
+
+    <h2 id="jpa-and-mongo">Sử dụng Spring Data JPA và Mongo Repositories (Use Spring Data JPA and Mongo Repositories)</h2>
+
+    <p>
+      Spring Data JPA và Spring Data Mongo đều có thể tạo ra các implementation <code>Repository</code> cho bạn một
+      cách tự động. Nếu cả hai đều có trên classpath, bạn có thể phải làm thêm chút việc để báo cho Spring Boot biết
+      bạn muốn cái nào (hoặc cả hai). Cách dễ nhất là dùng các annotation Spring Data cho phép
+      (<code>@EnableJpaRepositories</code> hoặc <code>@EnableMongoRepositories</code>) chuẩn và cho biết vị trí của
+      các interface <code>Repository</code> của bạn.
+    </p>
+
+    <p>
+      Có cũng các flag (<code>spring.data.*.repositories.enabled</code> và <code>spring.data.*.repositories.type</code>)
+      mà bạn có thể dùng để bật/tắt các auto-configuration cho Spring Data. Việc này rất hữu ích, ví dụ, nếu bạn cần
+      tắt Mongo repositories và bạn vẫn dùng auto-configured <code>MongoTemplate</code>.
+    </p>
+
+    <p>
+      Vấn đề đó cũng tồn tại đối với các module Spring Data khác. Bạn chỉ cần thay đổi tên annotation
+      <code>@Enable…Repositories</code> tương ứng và flag tương ứng.
+    </p>
+
+    <hr>
+
+    <h2 id="customize-web-support">Tùy chỉnh hỗ trợ Web của Spring Data (Customize Spring Data's Web Support)</h2>
+
+    <p>
+      Spring Data cung cấp hỗ trợ web giúp đơn giản hóa việc sử dụng Spring Data repositories trong một ứng dụng web.
+      Spring Boot cung cấp các thuộc tính trong namespace <code>spring.data.web</code> để tùy biến cấu hình của nó. Lưu
+      ý rằng nếu bạn dùng Spring Data REST, bạn phải dùng các thuộc tính trong namespace <code>spring.data.rest</code>
+      thay thế.
+    </p>
+
+    <hr>
+
+    <h2 id="rest-endpoint">Phơi bày Spring Data Repositories như REST Endpoint (Expose Spring Data Repositories as REST Endpoint)</h2>
+
+    <p>
+      Spring Data REST có thể phơi bày các implementation <code>Repository</code> như các REST endpoint cho bạn,
+      miễn là Spring MVC đã được kích hoạt cho ứng dụng.
+    </p>
+
+    <p>
+      Spring Boot phơi bày một bộ các thuộc tính hữu ích (từ namespace <code>spring.data.rest</code>) để tùy chỉnh
+      <a href="https://docs.spring.io/spring-data/rest/docs/current/api/org/springframework/data/rest/core/config/RepositoryRestConfiguration.html" target="_blank" rel="noopener">RepositoryRestConfiguration</a>.
+      Nếu bạn cần cung cấp thêm tùy chỉnh, bạn nên dùng một bean
+      <a href="https://docs.spring.io/spring-data/rest/docs/current/api/org/springframework/data/rest/webmvc/config/RepositoryRestConfigurer.html" target="_blank" rel="noopener">RepositoryRestConfigurer</a>.
+    </p>
+
+    <div class="admonition note">
+      <p><strong>Ghi chú:</strong>
+        Nếu bạn không chỉ định bất kỳ thứ tự (order) nào cho một <code>RepositoryRestConfigurer</code> tùy chỉnh, nó sẽ
+        chạy sau cái mà Spring Boot dùng nội bộ. Nếu bạn cần chỉ định một thứ tự, hãy đảm bảo nó cao hơn 0.
+      </p>
+    </div>
+
+    <hr>
+
+    <h2 id="component-jpa">Cấu hình một Component được sử dụng bởi JPA (Configure a Component that is Used by JPA)</h2>
+
+    <p>
+      Nếu bạn muốn cấu hình một component mà JPA dùng, thì bạn cần đảm bảo rằng component đó được khởi tạo trước JPA.
+      Khi component được auto-configured, Spring Boot sẽ lo việc đó cho bạn. Ví dụ, khi Flyway được auto-configured,
+      Hibernate được cấu hình để phụ thuộc vào Flyway để Flyway có cơ hội khởi tạo cơ sở dữ liệu trước khi Hibernate
+      bắt đầu cố sử dụng nó.
+    </p>
+
+    <p>
+      Nếu bạn đang tự cấu hình một component, bạn có thể dùng một subclass
+      <code>EntityManagerFactoryDependsOnPostProcessor</code> như một cách tiện lợi để thiết lập các sự phụ thuộc cần
+      thiết. Ví dụ, nếu bạn dùng Hibernate Search với Elasticsearch là index manager của nó, bất kỳ
+      <code>EntityManagerFactory</code> bean nào cũng phải được cấu hình để phụ thuộc vào bean
+      <code>elasticsearchClient</code>, như ví dụ sau cho thấy:
+    </p>
+
+    <p><strong>Java:</strong></p>
+    <pre><code>import jakarta.persistence.EntityManagerFactory;
+
+import org.springframework.boot.autoconfigure.orm.jpa.EntityManagerFactoryDependsOnPostProcessor;
+import org.springframework.stereotype.Component;
+
+/**
+ * {@link EntityManagerFactoryDependsOnPostProcessor} đảm bảo rằng
+ * các bean {@link EntityManagerFactory} phụ thuộc vào bean {@code elasticsearchClient}.
+ */
+@Component
+public class ElasticsearchEntityManagerFactoryDependsOnPostProcessor
+        extends EntityManagerFactoryDependsOnPostProcessor {
+
+    public ElasticsearchEntityManagerFactoryDependsOnPostProcessor() {
+        super("elasticsearchClient");
+    }
+
+}</code></pre>
+
+    <p><strong>Kotlin:</strong></p>
+    <pre><code>import org.springframework.boot.autoconfigure.orm.jpa.EntityManagerFactoryDependsOnPostProcessor
+import org.springframework.stereotype.Component
+
+@Component
+class ElasticsearchEntityManagerFactoryDependsOnPostProcessor :
+    EntityManagerFactoryDependsOnPostProcessor("elasticsearchClient")</code></pre>
+
+    <hr>
+
+    <h2 id="jooq-two-datasources">Cấu hình jOOQ với hai DataSource (Configure jOOQ with Two DataSources)</h2>
+
+    <p>
+      Nếu bạn cần dùng jOOQ với nhiều nguồn dữ liệu, bạn nên tạo <code>DSLContext</code> riêng cho mỗi cái. Tham khảo
+      <a href="https://github.com/spring-projects/spring-boot/tree/v3.5.14/spring-boot-project/spring-boot-autoconfigure/src/main/java/org/springframework/boot/autoconfigure/jooq/JooqAutoConfiguration.java" target="_blank" rel="noopener">JooqAutoConfiguration</a>
+      để biết thêm chi tiết. Cụ thể, <code>ExceptionTranslatorExecuteListener</code> và <code>SpringTransactionProvider</code>
+      có thể được tái sử dụng để cung cấp chức năng tương tự như những gì auto-configuration làm theo mặc định.
+    </p>
+
+    <hr>
+
+    <h2 id="related-references">Tham chiếu liên quan</h2>
+
+    <ul>
+      <li>
+        <a href="https://docs.spring.io/spring-boot/3.5.14/api/java/org/springframework/boot/jdbc/DataSourceBuilder.html" target="_blank" rel="noopener">Spring Boot API - DataSourceBuilder</a>
+      </li>
+      <li>
+        <a href="https://docs.spring.io/spring-boot/3.5.14/api/java/org/springframework/boot/autoconfigure/jdbc/DataSourceProperties.html" target="_blank" rel="noopener">Spring Boot API - DataSourceProperties</a>
+      </li>
+      <li>
+        <a href="https://docs.spring.io/spring-boot/3.5.14/api/java/org/springframework/boot/autoconfigure/orm/jpa/HibernatePropertiesCustomizer.html" target="_blank" rel="noopener">Spring Boot API - HibernatePropertiesCustomizer</a>
+      </li>
+      <li>
+        <a href="https://docs.spring.io/spring-boot/3.5.14/api/java/org/springframework/boot/orm/jpa/EntityManagerFactoryBuilder.html" target="_blank" rel="noopener">Spring Boot API - EntityManagerFactoryBuilder</a>
+      </li>
+      <li>
+        <a href="https://docs.spring.io/spring-data/jpa/reference/" target="_blank" rel="noopener">Spring Data JPA Reference</a>
+      </li>
+      <li>
+        <a href="https://docs.jboss.org/hibernate/orm/6.6/userguide/html_single/Hibernate_User_Guide.html" target="_blank" rel="noopener">Hibernate User Guide</a>
+      </li>
+    </ul>
+
+    <nav id="page-nav" class="page-nav" aria-label="Điều hướng trang"></nav>
+  </main>
+</div>
+
+<footer id="site-footer" class="site-footer"></footer>
+
+</body>
+</html>

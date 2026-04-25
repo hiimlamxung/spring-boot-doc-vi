@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Sessions (sessions) - Actuator REST APIs - Spring Boot 3.5.14 (Tiếng Việt)</title>
+<meta name="description" content="Bản dịch tiếng Việt của tài liệu Spring Boot 3.5.14 - Actuator endpoint: Sessions">
+<link rel="stylesheet" href="../styles.css">
+<script src="../nav.js" defer></script>
+<script src="../app.js" defer></script>
+</head>
+<body data-page="rest-api/sessions.html">
+
+<header id="site-header" class="site-header"></header>
+
+<div class="layout">
+  <aside id="sidebar" class="sidebar" aria-label="Mục lục"></aside>
+
+  <main class="main">
+    <h1>Sessions (sessions)</h1>
+
+    <p>Endpoint <code>sessions</code> cung cấp thông tin về các HTTP session của ứng dụng được quản lý bởi Spring Session.</p>
+
+    <h2 id="retrieving-sessions">Truy xuất Sessions (Retrieving Sessions)</h2>
+
+    <p>Để truy xuất các session, hãy thực hiện một request <code>GET</code> tới <code>/actuator/sessions</code>, như được minh họa trong ví dụ sau:</p>
+
+    <pre><code>$ curl 'http://localhost:8080/actuator/sessions?username=alice' -i -X GET</code></pre>
+
+    <p>Response kết quả tương tự như sau:</p>
+
+    <pre><code>HTTP/1.1 200 OK
+Content-Type: application/vnd.spring-boot.actuator.v3+json
+Content-Length: 789
+
+{
+  "sessions" : [ {
+    "id" : "9da79017-1dd2-433c-9c54-ff6fc2f4e093",
+    "attributeNames" : [ ],
+    "creationTime" : "2026-04-23T11:48:24.945428636Z",
+    "lastAccessedTime" : "2026-04-23T13:48:12.945429357Z",
+    "maxInactiveInterval" : 1800,
+    "expired" : false
+  }, {
+    "id" : "4db5efcc-99cb-4d05-a52c-b49acfbb7ea9",
+    "attributeNames" : [ ],
+    "creationTime" : "2026-04-23T08:48:24.945423777Z",
+    "lastAccessedTime" : "2026-04-23T13:47:47.945425891Z",
+    "maxInactiveInterval" : 1800,
+    "expired" : false
+  }, {
+    "id" : "89a395e6-1acb-4b0a-af91-4c03eb2c770d",
+    "attributeNames" : [ ],
+    "creationTime" : "2026-04-23T01:48:24.943502420Z",
+    "lastAccessedTime" : "2026-04-23T13:47:39.943508351Z",
+    "maxInactiveInterval" : 1800,
+    "expired" : false
+  } ]
+}</code></pre>
+
+    <h3 id="retrieving-sessions-request-parameters">Request Parameters</h3>
+
+    <p>Endpoint sử dụng query parameter để giới hạn các session mà nó trả về. Bảng sau mô tả parameter này:</p>
+
+    <table>
+      <thead>
+        <tr>
+          <th>Parameter</th>
+          <th>Mô tả</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><code>username</code></td>
+          <td>Tên (name) của user.</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <h3 id="retrieving-sessions-response-structure">Cấu trúc Response</h3>
+
+    <p>Response chứa thông tin chi tiết về các session khớp của ứng dụng. Bảng sau mô tả cấu trúc của response:</p>
+
+    <table>
+      <thead>
+        <tr>
+          <th>Path</th>
+          <th>Type</th>
+          <th>Mô tả</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><code>sessions</code></td>
+          <td><code>Array</code></td>
+          <td>Các session ứng với username đã cho.</td>
+        </tr>
+        <tr>
+          <td><code>sessions.[].id</code></td>
+          <td><code>String</code></td>
+          <td>ID của session.</td>
+        </tr>
+        <tr>
+          <td><code>sessions.[].attributeNames</code></td>
+          <td><code>Array</code></td>
+          <td>Tên (names) của các attribute được lưu trong session.</td>
+        </tr>
+        <tr>
+          <td><code>sessions.[].creationTime</code></td>
+          <td><code>String</code></td>
+          <td>Timestamp của thời điểm session được tạo.</td>
+        </tr>
+        <tr>
+          <td><code>sessions.[].lastAccessedTime</code></td>
+          <td><code>String</code></td>
+          <td>Timestamp của thời điểm session được truy cập lần cuối (last accessed time).</td>
+        </tr>
+        <tr>
+          <td><code>sessions.[].maxInactiveInterval</code></td>
+          <td><code>Number</code></td>
+          <td>Khoảng thời gian không hoạt động (inactivity) tối đa được phép, tính bằng giây, trước khi session sẽ hết hạn (expire).</td>
+        </tr>
+        <tr>
+          <td><code>sessions.[].expired</code></td>
+          <td><code>Boolean</code></td>
+          <td>Cho biết session đã hết hạn (expired) hay chưa.</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <h2 id="retrieving-single-session">Truy xuất một Session đơn lẻ (Retrieving a Single Session)</h2>
+
+    <p>Để truy xuất một session đơn lẻ, hãy thực hiện một request <code>GET</code> tới <code>/actuator/sessions/{id}</code>, như được minh họa trong ví dụ sau:</p>
+
+    <pre><code>$ curl 'http://localhost:8080/actuator/sessions/4db5efcc-99cb-4d05-a52c-b49acfbb7ea9' -i -X GET</code></pre>
+
+    <p>Ví dụ trên truy xuất session có id là <code>4db5efcc-99cb-4d05-a52c-b49acfbb7ea9</code>. Response kết quả tương tự như sau:</p>
+
+    <pre><code>HTTP/1.1 200 OK
+Content-Type: application/vnd.spring-boot.actuator.v3+json
+Content-Length: 208
+
+{"id":"4db5efcc-99cb-4d05-a52c-b49acfbb7ea9","attributeNames":[],"creationTime":"2026-04-23T08:48:24.945423777Z","lastAccessedTime":"2026-04-23T13:47:47.945425891Z","maxInactiveInterval":1800,"expired":false}</code></pre>
+
+    <h3 id="retrieving-single-session-response-structure">Cấu trúc Response</h3>
+
+    <p>Response chứa thông tin chi tiết về session được yêu cầu. Bảng sau mô tả cấu trúc của response:</p>
+
+    <table>
+      <thead>
+        <tr>
+          <th>Path</th>
+          <th>Type</th>
+          <th>Mô tả</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><code>id</code></td>
+          <td><code>String</code></td>
+          <td>ID của session.</td>
+        </tr>
+        <tr>
+          <td><code>attributeNames</code></td>
+          <td><code>Array</code></td>
+          <td>Tên (names) của các attribute được lưu trong session.</td>
+        </tr>
+        <tr>
+          <td><code>creationTime</code></td>
+          <td><code>String</code></td>
+          <td>Timestamp của thời điểm session được tạo.</td>
+        </tr>
+        <tr>
+          <td><code>lastAccessedTime</code></td>
+          <td><code>String</code></td>
+          <td>Timestamp của thời điểm session được truy cập lần cuối (last accessed time).</td>
+        </tr>
+        <tr>
+          <td><code>maxInactiveInterval</code></td>
+          <td><code>Number</code></td>
+          <td>Khoảng thời gian không hoạt động (inactivity) tối đa được phép, tính bằng giây, trước khi session sẽ hết hạn (expire).</td>
+        </tr>
+        <tr>
+          <td><code>expired</code></td>
+          <td><code>Boolean</code></td>
+          <td>Cho biết session đã hết hạn (expired) hay chưa.</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <h2 id="deleting-session">Xóa một Session (Deleting a Session)</h2>
+
+    <p>Để xóa một session, hãy thực hiện một request <code>DELETE</code> tới <code>/actuator/sessions/{id}</code>, như được minh họa trong ví dụ sau:</p>
+
+    <pre><code>$ curl 'http://localhost:8080/actuator/sessions/4db5efcc-99cb-4d05-a52c-b49acfbb7ea9' -i -X DELETE</code></pre>
+
+    <p>Ví dụ trên xóa session có id là <code>4db5efcc-99cb-4d05-a52c-b49acfbb7ea9</code>.</p>
+
+    <div class="admonition note">
+      <p><strong>Ghi chú:</strong> Các thuật ngữ <em>endpoint</em>, <em>session</em>, <em>Spring Session</em>, <em>username</em>, <em>principal</em>, <em>attribute</em>, <em>last accessed time</em>, <em>expired</em> được giữ nguyên tiếng Anh để đảm bảo tính chính xác về mặt kỹ thuật.</p>
+    </div>
+
+    <nav id="page-nav" class="page-nav" aria-label="Điều hướng trang"></nav>
+  </main>
+</div>
+
+<footer id="site-footer" class="site-footer"></footer>
+
+</body>
+</html>

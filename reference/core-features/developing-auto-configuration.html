@@ -1,0 +1,842 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Creating Your Own Auto-configuration - Spring Boot 3.5.14 (Tiếng Việt)</title>
+<meta name="description" content="Bản dịch tiếng Việt của tài liệu Spring Boot 3.5.14 - Creating Your Own Auto-configuration">
+<link rel="stylesheet" href="../../styles.css">
+<script src="../../nav.js" defer></script>
+<script src="../../app.js" defer></script>
+</head>
+<body data-page="reference/core-features/developing-auto-configuration.html">
+
+<header id="site-header" class="site-header"></header>
+
+<div class="layout">
+  <aside id="sidebar" class="sidebar" aria-label="Mục lục"></aside>
+
+  <main class="main">
+    <h1>Tự tạo Auto-configuration của riêng bạn</h1>
+
+    <p>
+      Nếu bạn làm việc trong một công ty phát triển các thư viện dùng chung, hoặc bạn đang làm
+      một thư viện mã nguồn mở hay thương mại, bạn có thể muốn tự phát triển auto-configuration
+      của riêng mình. Các lớp auto-configuration có thể được đóng gói trong những tệp jar
+      bên ngoài và vẫn được Spring Boot nhận diện.
+    </p>
+
+    <p>
+      Auto-configuration có thể được liên kết với một "starter" — gói cung cấp mã
+      auto-configuration cùng với những thư viện điển hình mà bạn thường dùng cùng nó.
+    </p>
+
+    <hr>
+
+    <h2 id="understanding-auto-configured-beans">Hiểu về các Bean được Auto-configured</h2>
+
+    <p>
+      Các lớp triển khai auto-configuration được đánh dấu bằng <code>@AutoConfiguration</code>.
+      Bản thân annotation này được meta-annotated bằng <code>@Configuration</code>, làm cho các
+      auto-configuration trở thành các lớp <code>@Configuration</code> tiêu chuẩn. Các annotation
+      <code>@Conditional</code> bổ sung được dùng để giới hạn khi nào auto-configuration nên
+      được áp dụng. Thông thường, các lớp auto-configuration sử dụng <code>@ConditionalOnClass</code>
+      và <code>@ConditionalOnMissingBean</code>. Điều này đảm bảo auto-configuration chỉ áp dụng
+      khi các lớp liên quan có mặt và khi bạn chưa khai báo <code>@Configuration</code> của riêng mình.
+    </p>
+
+    <p>
+      Bạn có thể duyệt mã nguồn của
+      <a href="https://github.com/spring-projects/spring-boot/tree/v3.5.14/spring-boot-project/spring-boot-autoconfigure/src/main/java/org/springframework/boot/autoconfigure" target="_blank" rel="noopener"><code>spring-boot-autoconfigure</code></a>
+      để xem các lớp <code>@AutoConfiguration</code> mà Spring cung cấp (xem tệp
+      <a href="https://github.com/spring-projects/spring-boot/tree/v3.5.14/spring-boot-project/spring-boot-autoconfigure/src/main/resources/META-INF/spring/org.springframework.boot.autoconfigure.AutoConfiguration.imports" target="_blank" rel="noopener"><code>META-INF/spring/org.springframework.boot.autoconfigure.AutoConfiguration.imports</code></a>).
+    </p>
+
+    <hr>
+
+    <h2 id="locating-auto-configuration-candidates">Định vị các ứng viên Auto-configuration</h2>
+
+    <p>
+      Spring Boot kiểm tra sự tồn tại của tệp
+      <code>META-INF/spring/org.springframework.boot.autoconfigure.AutoConfiguration.imports</code>
+      trong jar đã xuất bản của bạn. Tệp này cần liệt kê các lớp configuration của bạn,
+      mỗi tên lớp trên một dòng, như ví dụ sau:
+    </p>
+
+<pre><code>com.mycorp.libx.autoconfigure.LibXAutoConfiguration
+com.mycorp.libx.autoconfigure.LibXWebAutoConfiguration
+</code></pre>
+
+    <p>
+      Bạn có thể thêm chú thích vào tệp imports bằng ký tự <code>#</code>.
+    </p>
+
+    <p>
+      Trong trường hợp hiếm hoi mà một lớp auto-configuration không phải là lớp top-level,
+      tên lớp của nó nên dùng <code>$</code> để tách với lớp chứa, ví dụ
+      <code>com.example.Outer$NestedAutoConfiguration</code>.
+    </p>
+
+    <p>
+      Auto-configuration <em>chỉ</em> được nạp khi được nêu tên trong tệp imports. Hãy bảo đảm
+      chúng được định nghĩa trong một không gian package riêng biệt và không bao giờ là mục tiêu
+      của component scanning. Hơn nữa, các lớp auto-configuration không nên bật component scanning
+      để tìm các thành phần khác. Thay vào đó, hãy dùng các annotation <code>@Import</code> cụ thể.
+    </p>
+
+    <p>
+      Nếu configuration của bạn cần được áp dụng theo thứ tự cụ thể, bạn có thể dùng các thuộc tính
+      <code>before</code>, <code>beforeName</code>, <code>after</code> và <code>afterName</code>
+      trên annotation <code>@AutoConfiguration</code>, hoặc dùng các annotation chuyên biệt
+      <code>@AutoConfigureBefore</code> và <code>@AutoConfigureAfter</code>. Ví dụ, nếu bạn cung cấp
+      configuration đặc thù cho web, lớp của bạn có thể cần được áp dụng sau
+      <code>WebMvcAutoConfiguration</code>.
+    </p>
+
+    <p>
+      Nếu bạn muốn sắp thứ tự cho một số auto-configuration không cần biết trực tiếp về nhau,
+      bạn cũng có thể dùng <code>@AutoConfigureOrder</code>. Annotation này có ngữ nghĩa giống
+      <code>@Order</code> thông thường nhưng cung cấp thứ tự dành riêng cho các lớp auto-configuration.
+    </p>
+
+    <p>
+      Như với các lớp <code>@Configuration</code> tiêu chuẩn, thứ tự các lớp auto-configuration
+      được áp dụng chỉ ảnh hưởng đến thứ tự các bean được <em>định nghĩa</em>. Thứ tự các bean đó
+      được <em>tạo</em> sau đó không bị ảnh hưởng và được quyết định bởi các phụ thuộc của từng bean
+      cùng với các quan hệ <code>@DependsOn</code>.
+    </p>
+
+    <h3 id="deprecating-and-replacing">Deprecate và thay thế các lớp Auto-configuration</h3>
+
+    <p>
+      Đôi khi bạn có thể cần deprecate (gỡ dần) các lớp auto-configuration và đưa ra giải pháp
+      thay thế. Ví dụ, bạn có thể muốn thay đổi tên package nơi lớp auto-configuration tồn tại.
+    </p>
+
+    <p>
+      Vì các lớp auto-configuration có thể được tham chiếu trong thứ tự <code>before</code>/<code>after</code>
+      và <code>excludes</code>, bạn cần thêm một tệp bổ sung để báo cho Spring Boot biết cách xử lý
+      các thay thế. Để định nghĩa các thay thế, hãy tạo tệp
+      <code>META-INF/spring/org.springframework.boot.autoconfigure.AutoConfiguration.replacements</code>
+      ghi rõ liên kết giữa lớp cũ và lớp mới.
+    </p>
+
+    <p>Ví dụ:</p>
+
+<pre><code>com.mycorp.libx.autoconfigure.LibXAutoConfiguration=com.mycorp.libx.autoconfigure.core.LibXAutoConfiguration
+</code></pre>
+
+    <p>
+      Tệp <code>AutoConfiguration.imports</code> cũng cần được cập nhật để <em>chỉ</em> tham chiếu
+      đến lớp thay thế.
+    </p>
+
+    <hr>
+
+    <h2 id="condition-annotations">Các Annotation Condition</h2>
+
+    <p>
+      Bạn gần như luôn muốn đưa một hoặc nhiều annotation <code>@Conditional</code> vào lớp
+      auto-configuration của mình. Annotation <code>@ConditionalOnMissingBean</code> là một ví dụ
+      phổ biến, được dùng để cho phép developer ghi đè auto-configuration nếu họ không hài lòng
+      với mặc định của bạn.
+    </p>
+
+    <p>
+      Spring Boot bao gồm một số annotation <code>@Conditional</code> mà bạn có thể tái sử dụng
+      trong mã của mình bằng cách annotate các lớp <code>@Configuration</code> hoặc các phương thức
+      <code>@Bean</code> riêng lẻ. Các annotation này gồm:
+    </p>
+
+    <ul>
+      <li>Class Conditions</li>
+      <li>Bean Conditions</li>
+      <li>Property Conditions</li>
+      <li>Resource Conditions</li>
+      <li>Web Application Conditions</li>
+      <li>SpEL Expression Conditions</li>
+    </ul>
+
+    <h3 id="class-conditions">Class Conditions</h3>
+
+    <p>
+      Các annotation <code>@ConditionalOnClass</code> và <code>@ConditionalOnMissingClass</code>
+      cho phép các lớp <code>@Configuration</code> được đưa vào dựa trên sự có mặt hoặc vắng mặt
+      của các lớp cụ thể. Vì metadata của annotation được phân tích bằng
+      <a href="https://asm.ow2.io/" target="_blank" rel="noopener">ASM</a>, bạn có thể dùng thuộc tính
+      <code>value</code> để tham chiếu đến lớp thật, ngay cả khi lớp đó có thể không thực sự xuất hiện
+      trên classpath của ứng dụng đang chạy. Bạn cũng có thể dùng thuộc tính <code>name</code> nếu thích
+      chỉ định tên lớp bằng giá trị <code>String</code>.
+    </p>
+
+    <p>
+      Cơ chế này không áp dụng theo cách giống nhau cho phương thức <code>@Bean</code>, nơi mà
+      kiểu trả về thường là đối tượng của condition: trước khi condition trên phương thức được
+      áp dụng, JVM đã nạp lớp và có thể đã xử lý các tham chiếu phương thức — điều này sẽ thất bại
+      nếu lớp không hiện diện.
+    </p>
+
+    <p>
+      Để xử lý kịch bản này, có thể dùng một lớp <code>@Configuration</code> riêng biệt nhằm cô lập
+      condition, như ví dụ sau:
+    </p>
+
+<pre><code>import org.springframework.boot.autoconfigure.AutoConfiguration;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnClass;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnMissingBean;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Configuration;
+
+@AutoConfiguration
+// Some conditions ...
+public class MyAutoConfiguration {
+
+	// Auto-configured beans ...
+
+	@Configuration(proxyBeanMethods = false)
+	@ConditionalOnClass(SomeService.class)
+	public static class SomeServiceConfiguration {
+
+		@Bean
+		@ConditionalOnMissingBean
+		public SomeService someService() {
+			return new SomeService();
+		}
+
+	}
+
+}
+</code></pre>
+
+    <p>Kotlin:</p>
+
+<pre><code>import org.springframework.boot.autoconfigure.AutoConfiguration
+import org.springframework.boot.autoconfigure.condition.ConditionalOnClass
+import org.springframework.boot.autoconfigure.condition.ConditionalOnMissingBean
+import org.springframework.context.annotation.Bean
+import org.springframework.context.annotation.Configuration
+
+@AutoConfiguration
+// Some conditions ...
+class MyAutoConfiguration {
+
+	// Auto-configured beans ...
+	@Configuration(proxyBeanMethods = false)
+	@ConditionalOnClass(SomeService::class)
+	class SomeServiceConfiguration {
+
+		@Bean
+		@ConditionalOnMissingBean
+		fun someService(): SomeService {
+			return SomeService()
+		}
+
+	}
+
+}
+</code></pre>
+
+    <div class="admonition note">
+      <p>
+        Nếu bạn dùng <code>@ConditionalOnClass</code> hoặc <code>@ConditionalOnMissingClass</code>
+        làm thành phần của một meta-annotation để soạn các annotation tổ hợp của riêng bạn,
+        bạn phải dùng <code>name</code> vì việc tham chiếu đến lớp trong trường hợp đó không được hỗ trợ.
+      </p>
+    </div>
+
+    <h3 id="bean-conditions">Bean Conditions</h3>
+
+    <p>
+      Các annotation <code>@ConditionalOnBean</code> và <code>@ConditionalOnMissingBean</code>
+      cho phép một bean được đưa vào dựa trên sự có mặt hoặc vắng mặt của các bean cụ thể.
+      Bạn có thể dùng thuộc tính <code>value</code> để chỉ định bean theo kiểu hoặc <code>name</code>
+      để chỉ định bean theo tên. Thuộc tính <code>search</code> cho phép bạn giới hạn cấp bậc
+      <code>ApplicationContext</code> sẽ được xét đến khi tìm kiếm bean.
+    </p>
+
+    <p>
+      Khi đặt trên một phương thức <code>@Bean</code>, kiểu mục tiêu mặc định là kiểu trả về
+      của phương thức, như ví dụ sau:
+    </p>
+
+<pre><code>import org.springframework.boot.autoconfigure.AutoConfiguration;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnMissingBean;
+import org.springframework.context.annotation.Bean;
+
+@AutoConfiguration
+public class MyAutoConfiguration {
+
+	@Bean
+	@ConditionalOnMissingBean
+	public SomeService someService() {
+		return new SomeService();
+	}
+
+}
+</code></pre>
+
+    <p>Kotlin:</p>
+
+<pre><code>import org.springframework.boot.autoconfigure.AutoConfiguration
+import org.springframework.boot.autoconfigure.condition.ConditionalOnMissingBean
+import org.springframework.context.annotation.Bean
+
+@AutoConfiguration
+class MyAutoConfiguration {
+
+	@Bean
+	@ConditionalOnMissingBean
+	fun someService(): SomeService {
+		return SomeService()
+	}
+
+}
+</code></pre>
+
+    <p>
+      Trong ví dụ trên, bean <code>someService</code> sẽ được tạo nếu chưa có bean nào kiểu
+      <code>SomeService</code> trong <code>ApplicationContext</code>.
+    </p>
+
+    <div class="admonition tip">
+      <p>
+        Bạn cần rất cẩn trọng về thứ tự thêm các định nghĩa bean, vì các condition này được
+        đánh giá dựa trên những gì đã xử lý đến thời điểm hiện tại. Vì lý do đó, chúng tôi khuyến nghị
+        chỉ dùng <code>@ConditionalOnBean</code> và <code>@ConditionalOnMissingBean</code> trên
+        các lớp auto-configuration (vì chúng được đảm bảo nạp sau bất kỳ định nghĩa bean nào do
+        người dùng định nghĩa).
+      </p>
+    </div>
+
+    <div class="admonition note">
+      <p>
+        <code>@ConditionalOnBean</code> và <code>@ConditionalOnMissingBean</code> không ngăn các lớp
+        <code>@Configuration</code> được tạo. Sự khác biệt duy nhất giữa việc dùng các condition
+        này ở cấp lớp và đánh dấu mỗi phương thức <code>@Bean</code> bên trong bằng annotation đó là:
+        đặt ở cấp lớp sẽ ngăn việc đăng ký bản thân lớp <code>@Configuration</code> như một bean
+        nếu condition không khớp.
+      </p>
+    </div>
+
+    <div class="admonition tip">
+      <p>
+        Khi khai báo phương thức <code>@Bean</code>, hãy cung cấp càng nhiều thông tin kiểu càng tốt
+        ở kiểu trả về của phương thức. Ví dụ, nếu lớp cụ thể của bean triển khai một interface,
+        kiểu trả về của phương thức bean nên là lớp cụ thể chứ không phải interface. Việc cung cấp
+        nhiều thông tin kiểu trong các phương thức <code>@Bean</code> đặc biệt quan trọng khi dùng
+        bean conditions vì việc đánh giá chúng chỉ có thể dựa trên thông tin kiểu có sẵn trong
+        chữ ký phương thức.
+      </p>
+    </div>
+
+    <h3 id="property-conditions">Property Conditions</h3>
+
+    <p>
+      Annotation <code>@ConditionalOnProperty</code> cho phép configuration được đưa vào dựa trên
+      một thuộc tính trong Spring <code>Environment</code>. Dùng các thuộc tính <code>prefix</code>
+      và <code>name</code> để chỉ định property cần kiểm tra. Mặc định, bất kỳ property nào tồn tại
+      và không bằng <code>false</code> đều được khớp. Cũng có một annotation chuyên biệt
+      <code>@ConditionalOnBooleanProperty</code> dành riêng cho thuộc tính boolean. Với cả hai
+      annotation, bạn còn có thể tạo các kiểm tra nâng cao hơn bằng các thuộc tính
+      <code>havingValue</code> và <code>matchIfMissing</code>.
+    </p>
+
+    <p>
+      Nếu nhiều tên được đưa vào thuộc tính <code>name</code>, tất cả các thuộc tính phải vượt qua
+      kiểm tra thì condition mới khớp.
+    </p>
+
+    <h3 id="resource-conditions">Resource Conditions</h3>
+
+    <p>
+      Annotation <code>@ConditionalOnResource</code> cho phép configuration được đưa vào chỉ khi
+      có một tài nguyên cụ thể. Tài nguyên có thể được chỉ định theo các quy ước Spring thông thường,
+      như ví dụ sau: <code>file:/home/user/test.dat</code>.
+    </p>
+
+    <h3 id="web-application-conditions">Web Application Conditions</h3>
+
+    <p>
+      Các annotation <code>@ConditionalOnWebApplication</code> và <code>@ConditionalOnNotWebApplication</code>
+      cho phép configuration được đưa vào tùy theo ứng dụng có phải là ứng dụng web hay không.
+      Một ứng dụng web theo kiểu servlet là bất kỳ ứng dụng nào dùng
+      <code>WebApplicationContext</code> của Spring, định nghĩa scope <code>session</code>,
+      hoặc có <code>ConfigurableWebEnvironment</code>. Một ứng dụng web phản ứng (reactive) là
+      bất kỳ ứng dụng nào dùng <code>ReactiveWebApplicationContext</code>, hoặc có
+      <code>ConfigurableReactiveWebEnvironment</code>.
+    </p>
+
+    <p>
+      Các annotation <code>@ConditionalOnWarDeployment</code> và <code>@ConditionalOnNotWarDeployment</code>
+      cho phép configuration được đưa vào tùy theo ứng dụng có phải là ứng dụng WAR truyền thống
+      được triển khai vào servlet container hay không. Condition này sẽ không khớp đối với các ứng dụng
+      được chạy với embedded web server.
+    </p>
+
+    <h3 id="spel-expression-conditions">SpEL Expression Conditions</h3>
+
+    <p>
+      Annotation <code>@ConditionalOnExpression</code> cho phép configuration được đưa vào dựa trên
+      kết quả của một
+      <a href="https://docs.spring.io/spring-framework/reference/6.2/core/expressions.html" target="_blank" rel="noopener">SpEL expression</a>.
+    </p>
+
+    <div class="admonition warn">
+      <p>
+        Tham chiếu một bean trong biểu thức sẽ khiến bean đó được khởi tạo rất sớm trong quá trình
+        refresh context. Hệ quả là bean sẽ không đủ điều kiện cho post-processing (như binding
+        configuration properties) và trạng thái của nó có thể không hoàn chỉnh.
+      </p>
+    </div>
+
+    <hr>
+
+    <h2 id="testing-your-auto-configuration">Kiểm thử Auto-configuration của bạn</h2>
+
+    <p>
+      Một auto-configuration có thể chịu ảnh hưởng bởi nhiều yếu tố: configuration của người dùng
+      (định nghĩa <code>@Bean</code> và tùy biến <code>Environment</code>), việc đánh giá condition
+      (sự có mặt của một thư viện cụ thể), và những yếu tố khác. Cụ thể, mỗi test cần tạo ra một
+      <code>ApplicationContext</code> được định nghĩa rõ ràng, đại diện cho một tổ hợp các tùy biến đó.
+      <code>ApplicationContextRunner</code> là một cách tuyệt vời để đạt được điều này.
+    </p>
+
+    <div class="admonition note">
+      <p>
+        <code>ApplicationContextRunner</code> không hoạt động khi chạy test trong native image.
+      </p>
+    </div>
+
+    <p>
+      <code>ApplicationContextRunner</code> thường được định nghĩa làm field của lớp test để gom
+      lại configuration cơ sở chung. Ví dụ sau đảm bảo rằng <code>MyServiceAutoConfiguration</code>
+      luôn được gọi:
+    </p>
+
+<pre><code>private final ApplicationContextRunner contextRunner = new ApplicationContextRunner()
+	.withConfiguration(AutoConfigurations.of(MyServiceAutoConfiguration.class));
+</code></pre>
+
+    <p>Kotlin:</p>
+
+<pre><code>val contextRunner = ApplicationContextRunner()
+	.withConfiguration(AutoConfigurations.of(MyServiceAutoConfiguration::class.java))
+</code></pre>
+
+    <p>
+      Nếu cần định nghĩa nhiều auto-configuration, không cần sắp thứ tự khai báo của chúng vì
+      chúng sẽ được gọi đúng theo thứ tự như khi chạy ứng dụng.
+    </p>
+
+    <p>
+      Mỗi test có thể dùng runner để mô tả một use case cụ thể. Ví dụ, đoạn mã dưới đây gọi một
+      configuration của người dùng (<code>UserConfiguration</code>) và kiểm tra rằng auto-configuration
+      "lùi lại" (back off) đúng cách. Việc gọi <code>run</code> cung cấp một callback context có thể
+      dùng cùng AssertJ.
+    </p>
+
+<pre><code>@Test
+void defaultServiceBacksOff() {
+	this.contextRunner.withUserConfiguration(UserConfiguration.class).run((context) -&gt; {
+		assertThat(context).hasSingleBean(MyService.class);
+		assertThat(context).getBean("myCustomService").isSameAs(context.getBean(MyService.class));
+	});
+}
+
+@Configuration(proxyBeanMethods = false)
+static class UserConfiguration {
+
+	@Bean
+	MyService myCustomService() {
+		return new MyService("mine");
+	}
+
+}
+</code></pre>
+
+    <p>Kotlin:</p>
+
+<pre><code>@Test
+fun defaultServiceBacksOff() {
+	contextRunner.withUserConfiguration(UserConfiguration::class.java)
+		.run { context: AssertableApplicationContext -&gt;
+			assertThat(context).hasSingleBean(MyService::class.java)
+			assertThat(context).getBean("myCustomService")
+				.isSameAs(context.getBean(MyService::class.java))
+		}
+}
+
+@Configuration(proxyBeanMethods = false)
+internal class UserConfiguration {
+
+	@Bean
+	fun myCustomService(): MyService {
+		return MyService("mine")
+	}
+
+}
+</code></pre>
+
+    <p>
+      Cũng có thể tùy biến <code>Environment</code> dễ dàng, như ví dụ sau:
+    </p>
+
+<pre><code>@Test
+void serviceNameCanBeConfigured() {
+	this.contextRunner.withPropertyValues("user.name=test123").run((context) -&gt; {
+		assertThat(context).hasSingleBean(MyService.class);
+		assertThat(context.getBean(MyService.class).getName()).isEqualTo("test123");
+	});
+}
+</code></pre>
+
+    <p>Kotlin:</p>
+
+<pre><code>@Test
+fun serviceNameCanBeConfigured() {
+	contextRunner.withPropertyValues("user.name=test123").run { context: AssertableApplicationContext -&gt;
+		assertThat(context).hasSingleBean(MyService::class.java)
+		assertThat(context.getBean(MyService::class.java).name).isEqualTo("test123")
+	}
+}
+</code></pre>
+
+    <p>
+      Runner cũng có thể được dùng để hiển thị <code>ConditionEvaluationReport</code>. Báo cáo
+      có thể được in ở mức <code>INFO</code> hoặc <code>DEBUG</code>. Ví dụ sau cho thấy cách dùng
+      <code>ConditionEvaluationReportLoggingListener</code> để in báo cáo trong các test
+      auto-configuration.
+    </p>
+
+<pre><code>import org.junit.jupiter.api.Test;
+
+import org.springframework.boot.autoconfigure.logging.ConditionEvaluationReportLoggingListener;
+import org.springframework.boot.logging.LogLevel;
+import org.springframework.boot.test.context.runner.ApplicationContextRunner;
+
+class MyConditionEvaluationReportingTests {
+
+	@Test
+	void autoConfigTest() {
+		new ApplicationContextRunner()
+			.withInitializer(ConditionEvaluationReportLoggingListener.forLogLevel(LogLevel.INFO))
+			.run((context) -&gt; {
+				// Test something...
+			});
+	}
+
+}
+</code></pre>
+
+    <p>Kotlin:</p>
+
+<pre><code>import org.junit.jupiter.api.Test
+import org.springframework.boot.autoconfigure.logging.ConditionEvaluationReportLoggingListener
+import org.springframework.boot.logging.LogLevel
+import org.springframework.boot.test.context.assertj.AssertableApplicationContext
+import org.springframework.boot.test.context.runner.ApplicationContextRunner
+
+class MyConditionEvaluationReportingTests {
+
+	@Test
+	fun autoConfigTest() {
+		ApplicationContextRunner()
+			.withInitializer(ConditionEvaluationReportLoggingListener.forLogLevel(LogLevel.INFO))
+			.run { context: AssertableApplicationContext? -&gt;
+				// Test something...
+			}
+	}
+
+}
+</code></pre>
+
+    <h3 id="simulating-a-web-context">Mô phỏng Web Context</h3>
+
+    <p>
+      Nếu bạn cần kiểm thử một auto-configuration chỉ hoạt động trong context ứng dụng web servlet
+      hoặc reactive, hãy dùng <code>WebApplicationContextRunner</code> hoặc
+      <code>ReactiveWebApplicationContextRunner</code> tương ứng.
+    </p>
+
+    <h3 id="overriding-the-classpath">Ghi đè Classpath</h3>
+
+    <p>
+      Cũng có thể kiểm tra điều gì xảy ra khi một lớp và/hoặc package cụ thể không hiện diện
+      lúc runtime. Spring Boot cung cấp <code>FilteredClassLoader</code> có thể được runner
+      sử dụng dễ dàng. Trong ví dụ sau, chúng ta khẳng định rằng nếu <code>MyService</code>
+      không hiện diện thì auto-configuration được tắt đúng cách:
+    </p>
+
+<pre><code>@Test
+void serviceIsIgnoredIfLibraryIsNotPresent() {
+	this.contextRunner.withClassLoader(new FilteredClassLoader(MyService.class))
+		.run((context) -&gt; assertThat(context).doesNotHaveBean("myService"));
+}
+</code></pre>
+
+    <p>Kotlin:</p>
+
+<pre><code>@Test
+fun serviceIsIgnoredIfLibraryIsNotPresent() {
+	contextRunner.withClassLoader(FilteredClassLoader(MyService::class.java))
+		.run { context: AssertableApplicationContext? -&gt;
+			assertThat(context).doesNotHaveBean("myService")
+		}
+}
+</code></pre>
+
+    <hr>
+
+    <h2 id="creating-your-own-starter">Tạo Starter của riêng bạn</h2>
+
+    <p>
+      Một starter Spring Boot điển hình chứa mã để auto-configure và tùy biến hạ tầng cho
+      một công nghệ nào đó, gọi tạm là "acme". Để dễ mở rộng, một số khóa cấu hình trong một
+      namespace riêng có thể được phơi ra environment. Cuối cùng, chỉ một dependency "starter"
+      được cung cấp để giúp người dùng bắt đầu dễ dàng nhất có thể.
+    </p>
+
+    <p>Cụ thể, một starter tùy biến có thể chứa các thành phần sau:</p>
+
+    <ul>
+      <li>Module <code>autoconfigure</code> chứa mã auto-configuration cho "acme".</li>
+      <li>
+        Module <code>starter</code> cung cấp dependency tới module <code>autoconfigure</code> cũng như
+        "acme" và bất kỳ dependency bổ sung nào thường hữu ích. Tóm lại, thêm starter sẽ cung cấp
+        mọi thứ cần thiết để bắt đầu sử dụng thư viện đó.
+      </li>
+    </ul>
+
+    <p>
+      Việc tách thành hai module này không bắt buộc. Nếu "acme" có nhiều biến thể, tùy chọn hoặc
+      tính năng tùy chọn, thì tách auto-configuration ra sẽ tốt hơn vì bạn có thể diễn đạt rõ ràng
+      việc một số tính năng là tùy chọn. Ngoài ra, bạn có thể xây dựng một starter đưa ra quan điểm
+      về các dependency tùy chọn đó. Đồng thời, người khác có thể chỉ phụ thuộc vào module
+      <code>autoconfigure</code> và xây dựng starter riêng với các quan điểm khác.
+    </p>
+
+    <p>
+      Nếu auto-configuration tương đối đơn giản và không có tính năng tùy chọn, gộp hai module vào
+      starter chắc chắn là một lựa chọn.
+    </p>
+
+    <p>
+      Khi kiểm thử các tính năng "acme", bạn có thể cần các auto-configuration dành riêng cho test.
+      Ví dụ, bạn có thể cung cấp cách thay thế các phụ thuộc bên ngoài bằng giải pháp lưu trữ trong
+      bộ nhớ. Có thể tạo một starter test-scope riêng cho mục đích này, theo cùng nguyên tắc.
+    </p>
+
+    <h3 id="naming">Đặt tên</h3>
+
+    <p>
+      Bạn cần bảo đảm cung cấp một namespace phù hợp cho starter của mình. Đừng đặt tên module bắt đầu
+      bằng <code>spring-boot</code>, ngay cả khi bạn dùng Maven <code>groupId</code> khác. Chúng tôi
+      có thể cung cấp hỗ trợ chính thức cho thứ mà bạn auto-configure trong tương lai.
+    </p>
+
+    <p>
+      Theo nguyên tắc chung, bạn nên đặt tên module gộp (combined) theo tên starter. Ví dụ, giả sử
+      bạn đang tạo starter cho "acme" và đặt tên module auto-configure là <code>acme-spring-boot</code>
+      và starter là <code>acme-spring-boot-starter</code>. Nếu bạn chỉ có một module gộp cả hai,
+      hãy đặt tên là <code>acme-spring-boot-starter</code>.
+    </p>
+
+    <p>
+      Nếu "acme" còn có một starter test-scope, hãy đặt tên là <code>acme-spring-boot-starter-test</code>.
+    </p>
+
+    <h3 id="configuration-keys">Khóa cấu hình (Configuration keys)</h3>
+
+    <p>
+      Nếu starter của bạn cung cấp các khóa cấu hình, hãy dùng namespace duy nhất cho chúng.
+      Đặc biệt, đừng đưa các khóa của bạn vào những namespace mà Spring Boot dùng (như
+      <code>server</code>, <code>management</code>, <code>spring</code>, v.v.). Nếu bạn dùng
+      cùng namespace, chúng tôi có thể chỉnh sửa các namespace này trong tương lai theo cách phá vỡ
+      module của bạn. Theo nguyên tắc chung, hãy thêm tiền tố cho tất cả các khóa bằng namespace mà
+      bạn sở hữu (ví dụ <code>acme</code>).
+    </p>
+
+    <p>
+      Hãy bảo đảm các khóa cấu hình được tài liệu hóa bằng cách thêm Javadoc cho mỗi field, như ví dụ sau:
+    </p>
+
+<pre><code>import java.time.Duration;
+
+import org.springframework.boot.context.properties.ConfigurationProperties;
+
+@ConfigurationProperties("acme")
+public class AcmeProperties {
+
+	/**
+	 * Whether to check the location of acme resources.
+	 */
+	private boolean checkLocation = true;
+
+	/**
+	 * Timeout for establishing a connection to the acme server.
+	 */
+	private Duration loginTimeout = Duration.ofSeconds(3);
+
+	// getters/setters ...
+
+	public boolean isCheckLocation() {
+		return this.checkLocation;
+	}
+
+	public void setCheckLocation(boolean checkLocation) {
+		this.checkLocation = checkLocation;
+	}
+
+	public Duration getLoginTimeout() {
+		return this.loginTimeout;
+	}
+
+	public void setLoginTimeout(Duration loginTimeout) {
+		this.loginTimeout = loginTimeout;
+	}
+
+}
+</code></pre>
+
+    <p>Kotlin:</p>
+
+<pre><code>import org.springframework.boot.context.properties.ConfigurationProperties
+import java.time.Duration
+
+@ConfigurationProperties("acme")
+class AcmeProperties(
+
+	/**
+	 * Whether to check the location of acme resources.
+	 */
+	var isCheckLocation: Boolean = true,
+
+	/**
+	 * Timeout for establishing a connection to the acme server.
+	 */
+	var loginTimeout:Duration = Duration.ofSeconds(3))
+</code></pre>
+
+    <div class="admonition note">
+      <p>
+        Bạn chỉ nên dùng văn bản thuần (plain text) trong Javadoc của field
+        <code>@ConfigurationProperties</code>, vì chúng không được xử lý trước khi được thêm vào JSON.
+      </p>
+      <p>
+        Nếu bạn dùng <code>@ConfigurationProperties</code> với lớp record, mô tả của các thành phần
+        record nên được cung cấp qua thẻ Javadoc cấp lớp <code>@param</code> (vì không có field
+        instance tường minh trong record class để đặt Javadoc cấp field thông thường).
+      </p>
+    </div>
+
+    <p>Dưới đây là một số quy tắc nội bộ chúng tôi tuân theo để bảo đảm các mô tả nhất quán:</p>
+
+    <ul>
+      <li>Không bắt đầu mô tả bằng "The" hoặc "A".</li>
+      <li>Với kiểu <code>boolean</code>, bắt đầu mô tả bằng "Whether" hoặc "Enable".</li>
+      <li>Với các kiểu collection, bắt đầu mô tả bằng "Comma-separated list".</li>
+      <li>Dùng <code>Duration</code> thay vì <code>long</code> và mô tả đơn vị mặc định nếu khác mili-giây,
+        ví dụ "If a duration suffix is not specified, seconds will be used".</li>
+      <li>Không cung cấp giá trị mặc định trong mô tả trừ khi nó phải được xác định lúc runtime.</li>
+    </ul>
+
+    <p>
+      Hãy bảo đảm
+      <a href="https://docs.spring.io/spring-boot/3.5/specification/configuration-metadata/annotation-processor.html" target="_blank" rel="noopener">kích hoạt sinh metadata</a>
+      để IDE hỗ trợ cho các khóa của bạn. Bạn có thể muốn xem lại metadata được sinh ra
+      (<code>META-INF/spring-configuration-metadata.json</code>) để bảo đảm các khóa được tài liệu hóa
+      đúng. Sử dụng starter của bạn trong một IDE tương thích cũng là cách hay để xác thực chất lượng
+      metadata.
+    </p>
+
+    <h3 id="autoconfigure-module">Module "autoconfigure"</h3>
+
+    <p>
+      Module <code>autoconfigure</code> chứa mọi thứ cần thiết để bắt đầu với thư viện. Nó cũng có thể
+      chứa các định nghĩa khóa cấu hình (như <code>@ConfigurationProperties</code>) và bất kỳ
+      callback interface nào có thể được dùng để tùy biến thêm cách các thành phần được khởi tạo.
+    </p>
+
+    <div class="admonition tip">
+      <p>
+        Bạn nên đánh dấu các phụ thuộc tới thư viện là <em>optional</em> để có thể đưa module
+        <code>autoconfigure</code> vào dự án của bạn dễ dàng hơn. Nếu làm theo cách này, thư viện
+        sẽ không được cung cấp và, mặc định, Spring Boot sẽ "lùi lại" (back off).
+      </p>
+    </div>
+
+    <p>
+      Spring Boot dùng một annotation processor để thu thập các condition trên các auto-configuration
+      vào một tệp metadata (<code>META-INF/spring-autoconfigure-metadata.properties</code>). Nếu tệp đó
+      hiện diện, nó được dùng để lọc sớm (eager filter) các auto-configuration không khớp, giúp cải thiện
+      thời gian khởi động.
+    </p>
+
+    <p>
+      Khi build bằng Maven, hãy cấu hình compiler plugin (3.12.0 hoặc mới hơn) để thêm
+      <code>spring-boot-autoconfigure-processor</code> vào đường dẫn annotation processor:
+    </p>
+
+<pre><code>&lt;project&gt;
+	&lt;build&gt;
+		&lt;plugins&gt;
+			&lt;plugin&gt;
+				&lt;groupId&gt;org.apache.maven.plugins&lt;/groupId&gt;
+				&lt;artifactId&gt;maven-compiler-plugin&lt;/artifactId&gt;
+				&lt;configuration&gt;
+					&lt;annotationProcessorPaths&gt;
+						&lt;path&gt;
+							&lt;groupId&gt;org.springframework.boot&lt;/groupId&gt;
+							&lt;artifactId&gt;spring-boot-autoconfigure-processor&lt;/artifactId&gt;
+						&lt;/path&gt;
+					&lt;/annotationProcessorPaths&gt;
+				&lt;/configuration&gt;
+			&lt;/plugin&gt;
+		&lt;/plugins&gt;
+	&lt;/build&gt;
+&lt;/project&gt;
+</code></pre>
+
+    <p>
+      Với Gradle, dependency nên được khai báo trong cấu hình <code>annotationProcessor</code>,
+      như ví dụ sau:
+    </p>
+
+<pre><code>dependencies {
+	annotationProcessor "org.springframework.boot:spring-boot-autoconfigure-processor"
+}
+</code></pre>
+
+    <h3 id="starter-module">Module Starter</h3>
+
+    <p>
+      Starter thực ra là một jar rỗng. Mục đích duy nhất của nó là cung cấp các dependency cần thiết
+      để làm việc với thư viện. Bạn có thể coi nó như một góc nhìn "có quan điểm" về những gì cần
+      để bắt đầu.
+    </p>
+
+    <p>
+      Đừng giả định về dự án mà starter của bạn được thêm vào. Nếu thư viện bạn đang auto-configure
+      thường yêu cầu các starter khác, hãy đề cập đến chúng. Cung cấp một bộ phụ thuộc <em>mặc định</em>
+      hợp lý có thể khó nếu số dependency tùy chọn lớn, vì bạn nên tránh đưa vào những dependency
+      không cần thiết cho việc sử dụng điển hình thư viện. Nói cách khác, bạn không nên đưa các
+      dependency tùy chọn vào.
+    </p>
+
+    <div class="admonition note">
+      <p>
+        Dù theo cách nào, starter của bạn phải tham chiếu đến core Spring Boot starter
+        (<code>spring-boot-starter</code>) trực tiếp hoặc gián tiếp (không cần thêm nếu starter của bạn
+        dựa vào một starter khác). Nếu một dự án được tạo chỉ với starter tùy biến của bạn, các
+        tính năng cốt lõi của Spring Boot sẽ được tôn trọng nhờ sự hiện diện của core starter.
+      </p>
+    </div>
+
+    <nav id="page-nav" class="page-nav" aria-label="Điều hướng trang"></nav>
+  </main>
+</div>
+
+<footer id="site-footer" class="site-footer"></footer>
+
+</body>
+</html>

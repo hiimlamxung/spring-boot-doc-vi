@@ -1,0 +1,228 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Version Properties - Spring Boot 3.5.14 (Tiếng Việt)</title>
+<meta name="description" content="Bản dịch tiếng Việt của tài liệu Spring Boot 3.5.14 - Version Properties">
+<link rel="stylesheet" href="../../styles.css">
+<script src="../../nav.js" defer></script>
+<script src="../../app.js" defer></script>
+</head>
+<body data-page="appendix/dependency-versions/properties.html">
+<header id="site-header" class="site-header"></header>
+<div class="layout">
+  <aside id="sidebar" class="sidebar" aria-label="Mục lục"></aside>
+  <main class="main">
+    <h1>Version Properties</h1>
+    <p>Bảng dưới đây liệt kê tất cả các thuộc tính (properties) có thể được sử dụng để ghi đè (override) các phiên bản được quản lý bởi Spring Boot. Bạn có thể duyệt file <a href="https://github.com/spring-projects/spring-boot/tree/v3.5.14/spring-boot-project/spring-boot-dependencies/build.gradle" target="_blank" rel="noopener"><code>spring-boot-dependencies</code> build.gradle</a> để xem danh sách đầy đủ các dependency. Bạn có thể tìm hiểu cách tùy chỉnh các phiên bản này trong ứng dụng của mình tại tài liệu <a href="../../build-tool-plugin/index.html">Build Tool Plugins</a>.</p>
+
+    <table>
+      <thead>
+        <tr>
+          <th>Library</th>
+          <th>Version Property</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr><td>ActiveMQ</td><td><code>activemq.version</code></td></tr>
+        <tr><td>Angus Mail</td><td><code>angus-mail.version</code></td></tr>
+        <tr><td>Artemis</td><td><code>artemis.version</code></td></tr>
+        <tr><td>AspectJ</td><td><code>aspectj.version</code></td></tr>
+        <tr><td>AssertJ</td><td><code>assertj.version</code></td></tr>
+        <tr><td>Awaitility</td><td><code>awaitility.version</code></td></tr>
+        <tr><td>Brave</td><td><code>brave.version</code></td></tr>
+        <tr><td>Build Helper Maven Plugin</td><td><code>build-helper-maven-plugin.version</code></td></tr>
+        <tr><td>Byte Buddy</td><td><code>byte-buddy.version</code></td></tr>
+        <tr><td>cache2k</td><td><code>cache2k.version</code></td></tr>
+        <tr><td>Caffeine</td><td><code>caffeine.version</code></td></tr>
+        <tr><td>Cassandra Driver</td><td><code>cassandra-driver.version</code></td></tr>
+        <tr><td>Classmate</td><td><code>classmate.version</code></td></tr>
+        <tr><td>Commons Codec</td><td><code>commons-codec.version</code></td></tr>
+        <tr><td>Commons DBCP2</td><td><code>commons-dbcp2.version</code></td></tr>
+        <tr><td>Commons Lang3</td><td><code>commons-lang3.version</code></td></tr>
+        <tr><td>Commons Pool</td><td><code>commons-pool.version</code></td></tr>
+        <tr><td>Commons Pool2</td><td><code>commons-pool2.version</code></td></tr>
+        <tr><td>Couchbase Client</td><td><code>couchbase-client.version</code></td></tr>
+        <tr><td>Crac</td><td><code>crac.version</code></td></tr>
+        <tr><td>CycloneDX Maven Plugin</td><td><code>cyclonedx-maven-plugin.version</code></td></tr>
+        <tr><td>DB2 JDBC</td><td><code>db2-jdbc.version</code></td></tr>
+        <tr><td>Dependency Management Plugin</td><td><code>dependency-management-plugin.version</code></td></tr>
+        <tr><td>Derby</td><td><code>derby.version</code></td></tr>
+        <tr><td>Ehcache3</td><td><code>ehcache3.version</code></td></tr>
+        <tr><td>Elasticsearch Client</td><td><code>elasticsearch-client.version</code></td></tr>
+        <tr><td>Flyway</td><td><code>flyway.version</code></td></tr>
+        <tr><td>FreeMarker</td><td><code>freemarker.version</code></td></tr>
+        <tr><td>Git Commit ID Maven Plugin</td><td><code>git-commit-id-maven-plugin.version</code></td></tr>
+        <tr><td>Glassfish JAXB</td><td><code>glassfish-jaxb.version</code></td></tr>
+        <tr><td>Glassfish JSTL</td><td><code>glassfish-jstl.version</code></td></tr>
+        <tr><td>GraphQL Java</td><td><code>graphql-java.version</code></td></tr>
+        <tr><td>Groovy</td><td><code>groovy.version</code></td></tr>
+        <tr><td>Gson</td><td><code>gson.version</code></td></tr>
+        <tr><td>H2</td><td><code>h2.version</code></td></tr>
+        <tr><td>Hamcrest</td><td><code>hamcrest.version</code></td></tr>
+        <tr><td>Hazelcast</td><td><code>hazelcast.version</code></td></tr>
+        <tr><td>Hibernate</td><td><code>hibernate.version</code></td></tr>
+        <tr><td>Hibernate Validator</td><td><code>hibernate-validator.version</code></td></tr>
+        <tr><td>HikariCP</td><td><code>hikaricp.version</code></td></tr>
+        <tr><td>HSQLDB</td><td><code>hsqldb.version</code></td></tr>
+        <tr><td>HtmlUnit</td><td><code>htmlunit.version</code></td></tr>
+        <tr><td>HttpAsyncClient</td><td><code>httpasyncclient.version</code></td></tr>
+        <tr><td>HttpClient5</td><td><code>httpclient5.version</code></td></tr>
+        <tr><td>HttpCore</td><td><code>httpcore.version</code></td></tr>
+        <tr><td>HttpCore5</td><td><code>httpcore5.version</code></td></tr>
+        <tr><td>Infinispan</td><td><code>infinispan.version</code></td></tr>
+        <tr><td>InfluxDB Java</td><td><code>influxdb-java.version</code></td></tr>
+        <tr><td>Jackson Bom</td><td><code>jackson-bom.version</code></td></tr>
+        <tr><td>Jakarta Activation</td><td><code>jakarta-activation.version</code></td></tr>
+        <tr><td>Jakarta Annotation</td><td><code>jakarta-annotation.version</code></td></tr>
+        <tr><td>Jakarta Inject</td><td><code>jakarta-inject.version</code></td></tr>
+        <tr><td>Jakarta JMS</td><td><code>jakarta-jms.version</code></td></tr>
+        <tr><td>Jakarta Json</td><td><code>jakarta-json.version</code></td></tr>
+        <tr><td>Jakarta Json Bind</td><td><code>jakarta-json-bind.version</code></td></tr>
+        <tr><td>Jakarta Mail</td><td><code>jakarta-mail.version</code></td></tr>
+        <tr><td>Jakarta Management</td><td><code>jakarta-management.version</code></td></tr>
+        <tr><td>Jakarta Persistence</td><td><code>jakarta-persistence.version</code></td></tr>
+        <tr><td>Jakarta Servlet</td><td><code>jakarta-servlet.version</code></td></tr>
+        <tr><td>Jakarta Servlet JSP JSTL</td><td><code>jakarta-servlet-jsp-jstl.version</code></td></tr>
+        <tr><td>Jakarta Transaction</td><td><code>jakarta-transaction.version</code></td></tr>
+        <tr><td>Jakarta Validation</td><td><code>jakarta-validation.version</code></td></tr>
+        <tr><td>Jakarta WebSocket</td><td><code>jakarta-websocket.version</code></td></tr>
+        <tr><td>Jakarta WS RS</td><td><code>jakarta-ws-rs.version</code></td></tr>
+        <tr><td>Jakarta XML Bind</td><td><code>jakarta-xml-bind.version</code></td></tr>
+        <tr><td>Jakarta XML SOAP</td><td><code>jakarta-xml-soap.version</code></td></tr>
+        <tr><td>Jakarta XML WS</td><td><code>jakarta-xml-ws.version</code></td></tr>
+        <tr><td>Janino</td><td><code>janino.version</code></td></tr>
+        <tr><td>Javax Cache</td><td><code>javax-cache.version</code></td></tr>
+        <tr><td>Javax Money</td><td><code>javax-money.version</code></td></tr>
+        <tr><td>Jaxen</td><td><code>jaxen.version</code></td></tr>
+        <tr><td>Jaybird</td><td><code>jaybird.version</code></td></tr>
+        <tr><td>JBoss Logging</td><td><code>jboss-logging.version</code></td></tr>
+        <tr><td>JDOM2</td><td><code>jdom2.version</code></td></tr>
+        <tr><td>Jedis</td><td><code>jedis.version</code></td></tr>
+        <tr><td>Jersey</td><td><code>jersey.version</code></td></tr>
+        <tr><td>Jetty</td><td><code>jetty.version</code></td></tr>
+        <tr><td>Jetty Reactive HTTPClient</td><td><code>jetty-reactive-httpclient.version</code></td></tr>
+        <tr><td>JMustache</td><td><code>jmustache.version</code></td></tr>
+        <tr><td>jOOQ</td><td><code>jooq.version</code></td></tr>
+        <tr><td>Json Path</td><td><code>json-path.version</code></td></tr>
+        <tr><td>Json-smart</td><td><code>json-smart.version</code></td></tr>
+        <tr><td>JsonAssert</td><td><code>jsonassert.version</code></td></tr>
+        <tr><td>JTDS</td><td><code>jtds.version</code></td></tr>
+        <tr><td>JUnit</td><td><code>junit.version</code></td></tr>
+        <tr><td>JUnit Jupiter</td><td><code>junit-jupiter.version</code></td></tr>
+        <tr><td>Kafka</td><td><code>kafka.version</code></td></tr>
+        <tr><td>Kotlin</td><td><code>kotlin.version</code></td></tr>
+        <tr><td>Kotlin Coroutines</td><td><code>kotlin-coroutines.version</code></td></tr>
+        <tr><td>Kotlin Serialization</td><td><code>kotlin-serialization.version</code></td></tr>
+        <tr><td>Lettuce</td><td><code>lettuce.version</code></td></tr>
+        <tr><td>Liquibase</td><td><code>liquibase.version</code></td></tr>
+        <tr><td>Log4j2</td><td><code>log4j2.version</code></td></tr>
+        <tr><td>Logback</td><td><code>logback.version</code></td></tr>
+        <tr><td>Lombok</td><td><code>lombok.version</code></td></tr>
+        <tr><td>MariaDB</td><td><code>mariadb.version</code></td></tr>
+        <tr><td>Maven AntRun Plugin</td><td><code>maven-antrun-plugin.version</code></td></tr>
+        <tr><td>Maven Assembly Plugin</td><td><code>maven-assembly-plugin.version</code></td></tr>
+        <tr><td>Maven Clean Plugin</td><td><code>maven-clean-plugin.version</code></td></tr>
+        <tr><td>Maven Compiler Plugin</td><td><code>maven-compiler-plugin.version</code></td></tr>
+        <tr><td>Maven Dependency Plugin</td><td><code>maven-dependency-plugin.version</code></td></tr>
+        <tr><td>Maven Deploy Plugin</td><td><code>maven-deploy-plugin.version</code></td></tr>
+        <tr><td>Maven Enforcer Plugin</td><td><code>maven-enforcer-plugin.version</code></td></tr>
+        <tr><td>Maven Failsafe Plugin</td><td><code>maven-failsafe-plugin.version</code></td></tr>
+        <tr><td>Maven Help Plugin</td><td><code>maven-help-plugin.version</code></td></tr>
+        <tr><td>Maven Install Plugin</td><td><code>maven-install-plugin.version</code></td></tr>
+        <tr><td>Maven Invoker Plugin</td><td><code>maven-invoker-plugin.version</code></td></tr>
+        <tr><td>Maven Jar Plugin</td><td><code>maven-jar-plugin.version</code></td></tr>
+        <tr><td>Maven Javadoc Plugin</td><td><code>maven-javadoc-plugin.version</code></td></tr>
+        <tr><td>Maven Resources Plugin</td><td><code>maven-resources-plugin.version</code></td></tr>
+        <tr><td>Maven Shade Plugin</td><td><code>maven-shade-plugin.version</code></td></tr>
+        <tr><td>Maven Source Plugin</td><td><code>maven-source-plugin.version</code></td></tr>
+        <tr><td>Maven Surefire Plugin</td><td><code>maven-surefire-plugin.version</code></td></tr>
+        <tr><td>Maven War Plugin</td><td><code>maven-war-plugin.version</code></td></tr>
+        <tr><td>Micrometer</td><td><code>micrometer.version</code></td></tr>
+        <tr><td>Micrometer Tracing</td><td><code>micrometer-tracing.version</code></td></tr>
+        <tr><td>Mockito</td><td><code>mockito.version</code></td></tr>
+        <tr><td>MongoDB</td><td><code>mongodb.version</code></td></tr>
+        <tr><td>MSSQL JDBC</td><td><code>mssql-jdbc.version</code></td></tr>
+        <tr><td>MySQL</td><td><code>mysql.version</code></td></tr>
+        <tr><td>Native Build Tools Plugin</td><td><code>native-build-tools-plugin.version</code></td></tr>
+        <tr><td>NekoHTML</td><td><code>nekohtml.version</code></td></tr>
+        <tr><td>Neo4j Java Driver</td><td><code>neo4j-java-driver.version</code></td></tr>
+        <tr><td>Netty</td><td><code>netty.version</code></td></tr>
+        <tr><td>OpenTelemetry</td><td><code>opentelemetry.version</code></td></tr>
+        <tr><td>Oracle Database</td><td><code>oracle-database.version</code></td></tr>
+        <tr><td>Oracle R2DBC</td><td><code>oracle-r2dbc.version</code></td></tr>
+        <tr><td>Pooled JMS</td><td><code>pooled-jms.version</code></td></tr>
+        <tr><td>Postgresql</td><td><code>postgresql.version</code></td></tr>
+        <tr><td>Prometheus Client</td><td><code>prometheus-client.version</code></td></tr>
+        <tr><td>Prometheus Simpleclient</td><td><code>prometheus-simpleclient.version</code></td></tr>
+        <tr><td>Pulsar</td><td><code>pulsar.version</code></td></tr>
+        <tr><td>Pulsar Reactive</td><td><code>pulsar-reactive.version</code></td></tr>
+        <tr><td>Quartz</td><td><code>quartz.version</code></td></tr>
+        <tr><td>QueryDSL</td><td><code>querydsl.version</code></td></tr>
+        <tr><td>R2DBC H2</td><td><code>r2dbc-h2.version</code></td></tr>
+        <tr><td>R2DBC MariaDB</td><td><code>r2dbc-mariadb.version</code></td></tr>
+        <tr><td>R2DBC MSSQL</td><td><code>r2dbc-mssql.version</code></td></tr>
+        <tr><td>R2DBC MySQL</td><td><code>r2dbc-mysql.version</code></td></tr>
+        <tr><td>R2DBC Pool</td><td><code>r2dbc-pool.version</code></td></tr>
+        <tr><td>R2DBC Postgresql</td><td><code>r2dbc-postgresql.version</code></td></tr>
+        <tr><td>R2DBC Proxy</td><td><code>r2dbc-proxy.version</code></td></tr>
+        <tr><td>R2DBC SPI</td><td><code>r2dbc-spi.version</code></td></tr>
+        <tr><td>Rabbit AMQP Client</td><td><code>rabbit-amqp-client.version</code></td></tr>
+        <tr><td>Rabbit Stream Client</td><td><code>rabbit-stream-client.version</code></td></tr>
+        <tr><td>Reactive Streams</td><td><code>reactive-streams.version</code></td></tr>
+        <tr><td>Reactor Bom</td><td><code>reactor-bom.version</code></td></tr>
+        <tr><td>REST Assured</td><td><code>rest-assured.version</code></td></tr>
+        <tr><td>RSocket</td><td><code>rsocket.version</code></td></tr>
+        <tr><td>RxJava3</td><td><code>rxjava3.version</code></td></tr>
+        <tr><td>SAAJ Impl</td><td><code>saaj-impl.version</code></td></tr>
+        <tr><td>Selenium</td><td><code>selenium.version</code></td></tr>
+        <tr><td>Selenium HtmlUnit</td><td><code>selenium-htmlunit.version</code></td></tr>
+        <tr><td>SendGrid</td><td><code>sendgrid.version</code></td></tr>
+        <tr><td>SLF4J</td><td><code>slf4j.version</code></td></tr>
+        <tr><td>SnakeYAML</td><td><code>snakeyaml.version</code></td></tr>
+        <tr><td>Spring AMQP</td><td><code>spring-amqp.version</code></td></tr>
+        <tr><td>Spring Authorization Server</td><td><code>spring-authorization-server.version</code></td></tr>
+        <tr><td>Spring Batch</td><td><code>spring-batch.version</code></td></tr>
+        <tr><td>Spring Boot</td><td><code>null</code></td></tr>
+        <tr><td>Spring Data Bom</td><td><code>spring-data-bom.version</code></td></tr>
+        <tr><td>Spring Framework</td><td><code>spring-framework.version</code></td></tr>
+        <tr><td>Spring GraphQL</td><td><code>spring-graphql.version</code></td></tr>
+        <tr><td>Spring HATEOAS</td><td><code>spring-hateoas.version</code></td></tr>
+        <tr><td>Spring Integration</td><td><code>spring-integration.version</code></td></tr>
+        <tr><td>Spring Kafka</td><td><code>spring-kafka.version</code></td></tr>
+        <tr><td>Spring LDAP</td><td><code>spring-ldap.version</code></td></tr>
+        <tr><td>Spring Pulsar</td><td><code>spring-pulsar.version</code></td></tr>
+        <tr><td>Spring RESTDocs</td><td><code>spring-restdocs.version</code></td></tr>
+        <tr><td>Spring Retry</td><td><code>spring-retry.version</code></td></tr>
+        <tr><td>Spring Security</td><td><code>spring-security.version</code></td></tr>
+        <tr><td>Spring Session</td><td><code>spring-session.version</code></td></tr>
+        <tr><td>Spring WS</td><td><code>spring-ws.version</code></td></tr>
+        <tr><td>SQLite JDBC</td><td><code>sqlite-jdbc.version</code></td></tr>
+        <tr><td>Testcontainers</td><td><code>testcontainers.version</code></td></tr>
+        <tr><td>Testcontainers Redis Module</td><td><code>testcontainers-redis-module.version</code></td></tr>
+        <tr><td>Thymeleaf</td><td><code>thymeleaf.version</code></td></tr>
+        <tr><td>Thymeleaf Extras Data Attribute</td><td><code>thymeleaf-extras-data-attribute.version</code></td></tr>
+        <tr><td>Thymeleaf Extras SpringSecurity</td><td><code>thymeleaf-extras-springsecurity.version</code></td></tr>
+        <tr><td>Thymeleaf Layout Dialect</td><td><code>thymeleaf-layout-dialect.version</code></td></tr>
+        <tr><td>Tomcat</td><td><code>tomcat.version</code></td></tr>
+        <tr><td>UnboundID LDAPSDK</td><td><code>unboundid-ldapsdk.version</code></td></tr>
+        <tr><td>Undertow</td><td><code>undertow.version</code></td></tr>
+        <tr><td>Versions Maven Plugin</td><td><code>versions-maven-plugin.version</code></td></tr>
+        <tr><td>Vibur</td><td><code>vibur.version</code></td></tr>
+        <tr><td>WebJars Locator Core</td><td><code>webjars-locator-core.version</code></td></tr>
+        <tr><td>WebJars Locator Lite</td><td><code>webjars-locator-lite.version</code></td></tr>
+        <tr><td>WSDL4j</td><td><code>wsdl4j.version</code></td></tr>
+        <tr><td>XML Maven Plugin</td><td><code>xml-maven-plugin.version</code></td></tr>
+        <tr><td>XmlUnit2</td><td><code>xmlunit2.version</code></td></tr>
+        <tr><td>Yasson</td><td><code>yasson.version</code></td></tr>
+        <tr><td>Zipkin Reporter</td><td><code>zipkin-reporter.version</code></td></tr>
+      </tbody>
+    </table>
+
+    <nav id="page-nav" class="page-nav" aria-label="Điều hướng trang"></nav>
+  </main>
+</div>
+<footer id="site-footer" class="site-footer"></footer>
+</body>
+</html>

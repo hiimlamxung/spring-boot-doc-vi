@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Getting Started - Maven Plugin - Spring Boot 3.5.14 (Tiếng Việt)</title>
+<meta name="description" content="Bản dịch tiếng Việt của tài liệu Spring Boot 3.5.14 - Maven Plugin: Getting Started">
+<link rel="stylesheet" href="../../styles.css">
+<script src="../../nav.js" defer></script>
+<script src="../../app.js" defer></script>
+</head>
+<body data-page="build-tool-plugins/maven-plugin/getting-started.html">
+
+<header id="site-header" class="site-header"></header>
+
+<div class="layout">
+  <aside id="sidebar" class="sidebar" aria-label="Mục lục"></aside>
+
+  <main class="main">
+    <h1>Getting Started</h1>
+
+    <p>Để sử dụng Spring Boot Maven Plugin, hãy thêm khai báo plugin phù hợp vào phần <code>plugins</code> trong file <code>pom.xml</code> của bạn, như ví dụ dưới đây:</p>
+
+    <pre><code class="language-xml">&lt;project&gt;
+    &lt;modelVersion&gt;4.0.0&lt;/modelVersion&gt;
+    &lt;artifactId&gt;getting-started&lt;/artifactId&gt;
+    &lt;!-- ... --&gt;
+    &lt;build&gt;
+        &lt;plugins&gt;
+            &lt;plugin&gt;
+                &lt;groupId&gt;org.springframework.boot&lt;/groupId&gt;
+                &lt;artifactId&gt;spring-boot-maven-plugin&lt;/artifactId&gt;
+            &lt;/plugin&gt;
+        &lt;/plugins&gt;
+    &lt;/build&gt;
+&lt;/project&gt;
+</code></pre>
+
+    <p>Cấu hình ở trên sẽ hoạt động khi bạn sử dụng dự án của mình kế thừa từ <code>spring-boot-starter-parent</code>. Spring Boot cũng cung cấp một <a href="https://docs.spring.io/spring-boot/3.5/gradle-plugin/index.html" target="_blank" rel="noopener">Gradle plugin</a> tương đương nếu bạn muốn dùng Gradle thay cho Maven.</p>
+
+    <h2 id="milestone-snapshot">Sử dụng bản Milestone hoặc Snapshot</h2>
+
+    <p>Nếu bạn đang dùng phiên bản milestone hoặc snapshot, bạn cần thêm các phần tử <code>pluginRepository</code> phù hợp vào <code>pom.xml</code>, như ví dụ dưới đây:</p>
+
+    <pre><code class="language-xml">&lt;pluginRepositories&gt;
+    &lt;pluginRepository&gt;
+        &lt;id&gt;spring-snapshots&lt;/id&gt;
+        &lt;url&gt;https://repo.spring.io/snapshot&lt;/url&gt;
+    &lt;/pluginRepository&gt;
+    &lt;pluginRepository&gt;
+        &lt;id&gt;spring-milestones&lt;/id&gt;
+        &lt;url&gt;https://repo.spring.io/milestone&lt;/url&gt;
+    &lt;/pluginRepository&gt;
+&lt;/pluginRepositories&gt;
+</code></pre>
+
+    <div class="admonition note">
+      <p><strong>Lưu ý:</strong> Khi tham chiếu tới các phiên bản milestone (ví dụ <code>-M1</code>, <code>-RC1</code>) hoặc snapshot (ví dụ <code>-SNAPSHOT</code>), bạn phải khai báo các repository tương ứng để Maven có thể tải plugin về. Các phiên bản stable (chính thức) đã có sẵn trên Maven Central nên không cần cấu hình thêm.</p>
+    </div>
+
+    <h2 id="buoc-tiep-theo">Bước tiếp theo</h2>
+
+    <p>Sau khi đã khai báo plugin trong <code>pom.xml</code>, bạn có thể tiếp tục với các phần sau để khai thác đầy đủ tính năng của Spring Boot Maven Plugin:</p>
+
+    <ul>
+      <li><a href="using.html">Using the Plugin</a> &mdash; Hướng dẫn sử dụng plugin trong các tình huống thường gặp.</li>
+      <li><a href="goals.html">Goals</a> &mdash; Danh sách đầy đủ các goal (Maven goal) mà plugin cung cấp.</li>
+      <li><a href="packaging.html">Packaging Executable Archives</a> &mdash; Đóng gói các archive có thể thực thi (executable jar/war) bằng goal <code>repackage</code>.</li>
+      <li><a href="build-image.html">Packaging OCI Images</a> &mdash; Đóng gói ứng dụng thành OCI image bằng Cloud Native Buildpacks.</li>
+      <li><a href="run.html">Running your Application with Maven</a> &mdash; Chạy ứng dụng Spring Boot trực tiếp bằng Maven.</li>
+      <li><a href="aot.html">Ahead-of-Time Processing</a> &mdash; Xử lý AOT (Ahead-of-Time).</li>
+      <li><a href="integration-tests.html">Running Integration Tests</a> &mdash; Khởi động và dừng ứng dụng phục vụ integration tests.</li>
+      <li><a href="build-info.html">Integrating with Actuator</a> &mdash; Tích hợp với Spring Boot Actuator.</li>
+      <li><a href="help.html">Help Information</a> &mdash; Thông tin trợ giúp về plugin.</li>
+    </ul>
+
+    <div class="admonition tip">
+      <p><strong>Mẹo:</strong> Nếu bạn dùng Gradle thay cho Maven, hãy tham khảo trang <a href="../gradle-plugin/getting-started.html">Getting Started của Gradle Plugin</a>.</p>
+    </div>
+
+    <p><em>Phiên bản tài liệu: Spring Boot <strong>3.5.14</strong>.</em></p>
+
+    <nav id="page-nav" class="page-nav" aria-label="Điều hướng trang"></nav>
+  </main>
+</div>
+
+<footer id="site-footer" class="site-footer"></footer>
+
+</body>
+</html>

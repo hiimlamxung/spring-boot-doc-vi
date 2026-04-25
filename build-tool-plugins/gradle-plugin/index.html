@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Gradle Plugin - Spring Boot 3.5.14 (Tiếng Việt)</title>
+<meta name="description" content="Bản dịch tiếng Việt của tài liệu Spring Boot 3.5.14 - Gradle Plugin">
+<link rel="stylesheet" href="../../styles.css">
+<script src="../../nav.js" defer></script>
+<script src="../../app.js" defer></script>
+</head>
+<body data-page="build-tool-plugins/gradle-plugin/index.html">
+
+<header id="site-header" class="site-header"></header>
+
+<div class="layout">
+  <aside id="sidebar" class="sidebar" aria-label="Mục lục"></aside>
+
+  <main class="main">
+    <h1>Gradle Plugin</h1>
+
+    <p>Spring Boot Gradle Plugin cung cấp hỗ trợ Spring Boot trong <a href="https://gradle.org">Gradle</a>. Plugin này cho phép bạn đóng gói các file jar hoặc war thực thi (executable), chạy ứng dụng Spring Boot, và sử dụng cơ chế quản lý dependency (dependency management) được cung cấp bởi <code>spring-boot-dependencies</code>.</p>
+
+    <p>Spring Boot Gradle Plugin yêu cầu Gradle phiên bản 7.x (7.6.4 hoặc mới hơn) hoặc 8.x (8.4 hoặc mới hơn). Plugin cũng hỗ trợ Gradle Configuration Cache (bộ nhớ đệm cấu hình của Gradle).</p>
+
+    <p>Ngoài tài liệu hướng dẫn sử dụng này, <a href="api/java/index.html">tài liệu API</a> cũng đã có sẵn để bạn tham khảo.</p>
+
+    <div class="admonition tip">
+      <p>Để được hướng dẫn nhanh, hãy bắt đầu với <a href="getting-started.html">phần Getting Started (Bắt đầu)</a>.</p>
+    </div>
+
+    <h2 id="muc-luc">Mục lục</h2>
+
+    <ol>
+      <li><a href="getting-started.html">Getting Started (Bắt đầu)</a> &mdash; Hướng dẫn cách áp dụng plugin và cấu hình ban đầu cho dự án Gradle.</li>
+      <li><a href="managing-dependencies.html">Managing Dependencies (Quản lý Dependency)</a> &mdash; Sử dụng cơ chế dependency management của Spring Boot để khai báo các dependency mà không cần chỉ định version.</li>
+      <li><a href="packaging.html">Packaging Executable Archives (Đóng gói Archive thực thi)</a> &mdash; Tạo file jar hoặc war thực thi được bằng task <code>BootJar</code> và <code>BootWar</code>.</li>
+      <li><a href="packaging-oci-image.html">Packaging OCI Images (Đóng gói OCI Image)</a> &mdash; Build image container theo chuẩn OCI (ví dụ Docker image) trực tiếp từ ứng dụng Spring Boot.</li>
+      <li><a href="publishing.html">Publishing your Application (Xuất bản ứng dụng)</a> &mdash; Hướng dẫn xuất bản (publish) artifact của ứng dụng lên repository.</li>
+      <li><a href="running.html">Running your Application with Gradle (Chạy ứng dụng với Gradle)</a> &mdash; Chạy ứng dụng Spring Boot trực tiếp từ Gradle thông qua task <code>BootRun</code>.</li>
+      <li><a href="aot.html">Ahead-of-Time Processing (Xử lý AOT)</a> &mdash; Cấu hình và sử dụng AOT (Ahead-of-Time) processing cho ứng dụng và test.</li>
+      <li><a href="integrating-with-actuator.html">Integrating with Actuator (Tích hợp với Actuator)</a> &mdash; Tích hợp với Spring Boot Actuator, ví dụ build-info.</li>
+      <li><a href="reacting.html">Reacting to Other Plugins (Phản ứng với các Plugin khác)</a> &mdash; Cách Spring Boot Plugin phản ứng (react) khi các plugin khác như <code>java</code>, <code>war</code>, <code>application</code>... được áp dụng.</li>
+    </ol>
+
+    <div class="admonition note">
+      <p>Tài liệu này dành cho Spring Boot phiên bản <strong>3.5.14</strong>. Bạn có thể tham khảo thêm các phiên bản khác (4.0.x, 3.4.x, 3.3.x, ...) trên trang tài liệu chính thức của Spring Boot.</p>
+    </div>
+
+    <h2 id="lien-quan">Tài liệu liên quan</h2>
+
+    <ul>
+      <li><a href="../maven-plugin/index.html">Maven Plugin</a> &mdash; Plugin tương đương dành cho Apache Maven.</li>
+      <li><a href="../antlib.html">Spring Boot AntLib Module</a> &mdash; Module hỗ trợ cho Apache Ant.</li>
+    </ul>
+
+    <nav id="page-nav" class="page-nav" aria-label="Điều hướng trang"></nav>
+  </main>
+</div>
+
+<footer id="site-footer" class="site-footer"></footer>
+
+</body>
+</html>

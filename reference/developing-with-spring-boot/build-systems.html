@@ -1,0 +1,300 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Build Systems - Spring Boot 3.5.14 (Tiếng Việt)</title>
+<meta name="description" content="Bản dịch tiếng Việt của tài liệu Spring Boot 3.5.14 - Build Systems (Hệ thống build)">
+<link rel="stylesheet" href="../../styles.css">
+<script src="../../nav.js" defer></script>
+<script src="../../app.js" defer></script>
+</head>
+<body data-page="reference/developing-with-spring-boot/build-systems.html">
+
+<header id="site-header" class="site-header"></header>
+
+<div class="layout">
+  <aside id="sidebar" class="sidebar" aria-label="Mục lục"></aside>
+
+  <main class="main">
+    <h1>Build Systems (Hệ thống build)</h1>
+
+    <p>
+      Khuyến nghị mạnh mẽ rằng bạn nên chọn một hệ thống build có hỗ trợ
+      <a href="#dependency-management">dependency management (quản lý phụ thuộc)</a> và có thể tiêu thụ
+      các artifact được publish lên Maven Central repository. Chúng tôi khuyến nghị bạn chọn Maven hoặc Gradle.
+      Có thể làm cho Spring Boot hoạt động với các hệ thống build khác (chẳng hạn Ant), nhưng chúng không
+      được hỗ trợ tốt lắm.
+    </p>
+
+    <h2 id="dependency-management">Dependency Management (Quản lý phụ thuộc)</h2>
+
+    <p>
+      Mỗi bản phát hành của Spring Boot cung cấp một danh sách các dependency được tuyển chọn (curated list)
+      mà nó hỗ trợ. Trên thực tế, bạn không cần cung cấp version cho bất kỳ dependency nào trong số đó
+      trong cấu hình build của mình, vì Spring Boot sẽ quản lý điều đó cho bạn. Khi bạn nâng cấp chính
+      Spring Boot, các dependency này cũng sẽ được nâng cấp theo cách nhất quán.
+    </p>
+
+    <p>
+      Bạn vẫn có thể chỉ định một version và ghi đè khuyến nghị của Spring Boot nếu cần.
+    </p>
+
+    <p>
+      Danh sách được tuyển chọn này chứa tất cả các module Spring mà bạn có thể sử dụng cùng Spring Boot,
+      cũng như một danh sách tinh gọn các thư viện bên thứ ba. Danh sách này có sẵn dưới dạng một
+      Bills of Materials (BOM) chuẩn (<code>spring-boot-dependencies</code>) có thể được dùng với cả
+      <a href="#maven">Maven</a> và <a href="#gradle">Gradle</a>.
+    </p>
+
+    <p>
+      Mỗi bản phát hành của Spring Boot được liên kết với một version cơ sở của Spring Framework.
+      Chúng tôi <strong>đặc biệt</strong> khuyến nghị rằng bạn không nên chỉ định version của nó.
+    </p>
+
+    <h2 id="maven">Maven</h2>
+
+    <p>
+      Để tìm hiểu về việc dùng Spring Boot với Maven, hãy xem tài liệu của Spring Boot Maven plugin:
+    </p>
+
+    <ul>
+      <li><a href="https://docs.spring.io/spring-boot/3.5/maven-plugin/index.html" target="_blank" rel="noopener">Reference</a></li>
+      <li><a href="https://docs.spring.io/spring-boot/3.5/maven-plugin/api/java/index.html" target="_blank" rel="noopener">API</a></li>
+    </ul>
+
+    <h2 id="gradle">Gradle</h2>
+
+    <p>
+      Để tìm hiểu về việc dùng Spring Boot với Gradle, hãy xem tài liệu của Spring Boot Gradle plugin:
+    </p>
+
+    <ul>
+      <li><a href="https://docs.spring.io/spring-boot/3.5/gradle-plugin/index.html" target="_blank" rel="noopener">Reference</a></li>
+      <li><a href="https://docs.spring.io/spring-boot/3.5/gradle-plugin/api/java/index.html" target="_blank" rel="noopener">API</a></li>
+    </ul>
+
+    <h2 id="ant">Ant</h2>
+
+    <p>
+      Có thể build một project Spring Boot bằng Apache Ant+Ivy. Module "AntLib" mang tên
+      <code>spring-boot-antlib</code> cũng có sẵn để giúp Ant tạo các jar có thể thực thi (executable jar).
+    </p>
+
+    <p>
+      Để khai báo dependency, một file <code>ivy.xml</code> điển hình sẽ trông như ví dụ sau:
+    </p>
+
+<pre><code>&lt;ivy-module version="2.0"&gt;
+	&lt;info organisation="org.springframework.boot" module="spring-boot-sample-ant" /&gt;
+	&lt;configurations&gt;
+		&lt;conf name="compile" description="everything needed to compile this module" /&gt;
+		&lt;conf name="runtime" extends="compile" description="everything needed to run this module" /&gt;
+	&lt;/configurations&gt;
+	&lt;dependencies&gt;
+		&lt;dependency org="org.springframework.boot" name="spring-boot-starter"
+			rev="${spring-boot.version}" conf="compile" /&gt;
+	&lt;/dependencies&gt;
+&lt;/ivy-module&gt;
+</code></pre>
+
+    <p>
+      Một <code>build.xml</code> điển hình sẽ trông như ví dụ sau:
+    </p>
+
+<pre><code>&lt;project
+	xmlns:ivy="antlib:org.apache.ivy.ant"
+	xmlns:spring-boot="antlib:org.springframework.boot.ant"
+	name="myapp" default="build"&gt;
+
+	&lt;property name="spring-boot.version" value="3.5.14" /&gt;
+
+	&lt;target name="resolve" description="--&gt; retrieve dependencies with ivy"&gt;
+		&lt;ivy:retrieve pattern="lib/[conf]/[artifact]-[type]-[revision].[ext]" /&gt;
+	&lt;/target&gt;
+
+	&lt;target name="classpaths" depends="resolve"&gt;
+		&lt;path id="compile.classpath"&gt;
+			&lt;fileset dir="lib/compile" includes="*.jar" /&gt;
+		&lt;/path&gt;
+	&lt;/target&gt;
+
+	&lt;target name="init" depends="classpaths"&gt;
+		&lt;mkdir dir="build/classes" /&gt;
+	&lt;/target&gt;
+
+	&lt;target name="compile" depends="init" description="compile"&gt;
+		&lt;javac srcdir="src/main/java" destdir="build/classes" classpathref="compile.classpath" /&gt;
+	&lt;/target&gt;
+
+	&lt;target name="build" depends="compile"&gt;
+		&lt;spring-boot:exejar destfile="build/myapp.jar" classes="build/classes"&gt;
+			&lt;spring-boot:lib&gt;
+				&lt;fileset dir="lib/runtime" /&gt;
+			&lt;/spring-boot:lib&gt;
+		&lt;/spring-boot:exejar&gt;
+	&lt;/target&gt;
+&lt;/project&gt;
+</code></pre>
+
+    <p>
+      Nếu bạn không muốn dùng module <code>spring-boot-antlib</code>, hãy xem mục
+      <a href="https://docs.spring.io/spring-boot/3.5/how-to/build.html#howto.build.build-an-executable-archive-with-ant-without-using-spring-boot-antlib" target="_blank" rel="noopener">Build an Executable Archive From Ant without Using spring-boot-antlib</a>
+      trong "How-to Guides".
+    </p>
+
+    <h2 id="starters">Starters</h2>
+
+    <p>
+      Starter là một tập hợp các "dependency descriptor" tiện lợi mà bạn có thể đưa vào ứng dụng của mình.
+      Bạn có một nơi duy nhất ("one-stop shop") cho tất cả công nghệ Spring và các công nghệ liên quan
+      mà bạn cần, mà không phải lùng sục code mẫu hay copy-paste hàng đống dependency descriptor.
+      Ví dụ, nếu bạn muốn bắt đầu dùng Spring và JPA để truy cập database, hãy thêm dependency
+      <code>spring-boot-starter-data-jpa</code> vào project của bạn.
+    </p>
+
+    <p>
+      Các starter chứa rất nhiều dependency mà bạn cần để khởi chạy một project nhanh chóng và
+      với một tập transitive dependency được quản lý nhất quán, được hỗ trợ.
+    </p>
+
+    <h3 id="starter-naming">Tên gọi starter có gì</h3>
+
+    <p>
+      Tất cả các starter <strong>chính thức</strong> đều tuân theo một mẫu đặt tên tương tự nhau:
+      <code>spring-boot-starter-*</code>, trong đó <code>*</code> là một loại ứng dụng cụ thể.
+      Cấu trúc đặt tên này nhằm giúp bạn khi cần tìm một starter. Sự tích hợp Maven trong nhiều IDE
+      cho phép bạn tìm dependency theo tên. Ví dụ, với Eclipse hoặc plugin Spring Tools đã được cài,
+      bạn có thể nhấn <code>ctrl-space</code> trong trình soạn POM rồi gõ "spring-boot-starter" để
+      có danh sách đầy đủ.
+    </p>
+
+    <p>
+      Như đã được giải thích trong mục
+      <a href="https://docs.spring.io/spring-boot/3.5/reference/features/developing-auto-configuration.html#features.developing-auto-configuration.custom-starter" target="_blank" rel="noopener">Creating Your Own Starter</a>,
+      starter của bên thứ ba không nên bắt đầu bằng <code>spring-boot</code>, vì tiền tố này được dành
+      riêng cho các artifact chính thức của Spring Boot. Thay vào đó, một starter của bên thứ ba thường
+      bắt đầu bằng tên project. Ví dụ, một project starter của bên thứ ba mang tên
+      <code>thirdpartyproject</code> thường được đặt là <code>thirdpartyproject-spring-boot-starter</code>.
+    </p>
+
+    <p>
+      Các "application starter" sau đây được Spring Boot cung cấp dưới group <code>org.springframework.boot</code>:
+    </p>
+
+    <h4>Bảng 1. Spring Boot application starters</h4>
+
+    <table>
+      <thead>
+        <tr><th>Tên</th><th>Mô tả</th></tr>
+      </thead>
+      <tbody>
+        <tr><td><code>spring-boot-starter</code></td><td>Starter lõi, bao gồm hỗ trợ auto-configuration, logging và YAML</td></tr>
+        <tr><td><code>spring-boot-starter-activemq</code></td><td>Starter cho JMS messaging dùng Apache ActiveMQ</td></tr>
+        <tr><td><code>spring-boot-starter-amqp</code></td><td>Starter cho việc dùng Spring AMQP và Rabbit MQ</td></tr>
+        <tr><td><code>spring-boot-starter-aop</code></td><td>Starter cho lập trình hướng khía cạnh (aspect-oriented programming) với Spring AOP và AspectJ</td></tr>
+        <tr><td><code>spring-boot-starter-artemis</code></td><td>Starter cho JMS messaging dùng Apache Artemis</td></tr>
+        <tr><td><code>spring-boot-starter-batch</code></td><td>Starter cho việc dùng Spring Batch</td></tr>
+        <tr><td><code>spring-boot-starter-cache</code></td><td>Starter cho việc dùng hỗ trợ caching của Spring Framework</td></tr>
+        <tr><td><code>spring-boot-starter-data-cassandra</code></td><td>Starter cho việc dùng database phân tán Cassandra và Spring Data Cassandra</td></tr>
+        <tr><td><code>spring-boot-starter-data-cassandra-reactive</code></td><td>Starter cho việc dùng database phân tán Cassandra và Spring Data Cassandra Reactive</td></tr>
+        <tr><td><code>spring-boot-starter-data-couchbase</code></td><td>Starter cho việc dùng database hướng tài liệu Couchbase và Spring Data Couchbase</td></tr>
+        <tr><td><code>spring-boot-starter-data-couchbase-reactive</code></td><td>Starter cho việc dùng database hướng tài liệu Couchbase và Spring Data Couchbase Reactive</td></tr>
+        <tr><td><code>spring-boot-starter-data-elasticsearch</code></td><td>Starter cho việc dùng công cụ tìm kiếm và phân tích Elasticsearch và Spring Data Elasticsearch</td></tr>
+        <tr><td><code>spring-boot-starter-data-jdbc</code></td><td>Starter cho việc dùng Spring Data JDBC</td></tr>
+        <tr><td><code>spring-boot-starter-data-jpa</code></td><td>Starter cho việc dùng Spring Data JPA với Hibernate</td></tr>
+        <tr><td><code>spring-boot-starter-data-ldap</code></td><td>Starter cho việc dùng Spring Data LDAP</td></tr>
+        <tr><td><code>spring-boot-starter-data-mongodb</code></td><td>Starter cho việc dùng database hướng tài liệu MongoDB và Spring Data MongoDB</td></tr>
+        <tr><td><code>spring-boot-starter-data-mongodb-reactive</code></td><td>Starter cho việc dùng database hướng tài liệu MongoDB và Spring Data MongoDB Reactive</td></tr>
+        <tr><td><code>spring-boot-starter-data-neo4j</code></td><td>Starter cho việc dùng database đồ thị Neo4j và Spring Data Neo4j</td></tr>
+        <tr><td><code>spring-boot-starter-data-r2dbc</code></td><td>Starter cho việc dùng Spring Data R2DBC</td></tr>
+        <tr><td><code>spring-boot-starter-data-redis</code></td><td>Starter cho việc dùng kho dữ liệu key-value Redis với Spring Data Redis và client Lettuce</td></tr>
+        <tr><td><code>spring-boot-starter-data-redis-reactive</code></td><td>Starter cho việc dùng kho dữ liệu key-value Redis với Spring Data Redis reactive và client Lettuce</td></tr>
+        <tr><td><code>spring-boot-starter-data-rest</code></td><td>Starter để expose các Spring Data repository qua REST bằng Spring Data REST và Spring MVC</td></tr>
+        <tr><td><code>spring-boot-starter-freemarker</code></td><td>Starter để xây dựng ứng dụng web MVC dùng FreeMarker views</td></tr>
+        <tr><td><code>spring-boot-starter-graphql</code></td><td>Starter để xây dựng ứng dụng GraphQL với Spring GraphQL</td></tr>
+        <tr><td><code>spring-boot-starter-groovy-templates</code></td><td>Starter để xây dựng ứng dụng web MVC dùng Groovy Templates views</td></tr>
+        <tr><td><code>spring-boot-starter-hateoas</code></td><td>Starter để xây dựng ứng dụng web RESTful theo hướng hypermedia với Spring MVC và Spring HATEOAS</td></tr>
+        <tr><td><code>spring-boot-starter-integration</code></td><td>Starter cho việc dùng Spring Integration</td></tr>
+        <tr><td><code>spring-boot-starter-jdbc</code></td><td>Starter cho việc dùng JDBC với HikariCP connection pool</td></tr>
+        <tr><td><code>spring-boot-starter-jersey</code></td><td>Starter để xây dựng ứng dụng web RESTful dùng JAX-RS và Jersey. Một lựa chọn thay thế cho <code>spring-boot-starter-web</code></td></tr>
+        <tr><td><code>spring-boot-starter-jooq</code></td><td>Starter cho việc dùng jOOQ để truy cập database SQL qua JDBC. Một lựa chọn thay thế cho <code>spring-boot-starter-data-jpa</code> hoặc <code>spring-boot-starter-jdbc</code></td></tr>
+        <tr><td><code>spring-boot-starter-json</code></td><td>Starter cho việc đọc và ghi json</td></tr>
+        <tr><td><code>spring-boot-starter-mail</code></td><td>Starter cho việc dùng Java Mail và hỗ trợ gửi email của Spring Framework</td></tr>
+        <tr><td><code>spring-boot-starter-mustache</code></td><td>Starter để xây dựng ứng dụng web dùng Mustache views</td></tr>
+        <tr><td><code>spring-boot-starter-oauth2-authorization-server</code></td><td>Starter cho việc dùng các tính năng Spring Authorization Server</td></tr>
+        <tr><td><code>spring-boot-starter-oauth2-client</code></td><td>Starter cho việc dùng các tính năng client OAuth2/OpenID Connect của Spring Security</td></tr>
+        <tr><td><code>spring-boot-starter-oauth2-resource-server</code></td><td>Starter cho việc dùng các tính năng resource server OAuth2 của Spring Security</td></tr>
+        <tr><td><code>spring-boot-starter-pulsar</code></td><td>Starter cho việc dùng Spring for Apache Pulsar</td></tr>
+        <tr><td><code>spring-boot-starter-pulsar-reactive</code></td><td>Starter cho việc dùng Spring for Apache Pulsar Reactive</td></tr>
+        <tr><td><code>spring-boot-starter-quartz</code></td><td>Starter cho việc dùng bộ lập lịch Quartz</td></tr>
+        <tr><td><code>spring-boot-starter-rsocket</code></td><td>Starter để xây dựng RSocket client và server</td></tr>
+        <tr><td><code>spring-boot-starter-security</code></td><td>Starter cho việc dùng Spring Security</td></tr>
+        <tr><td><code>spring-boot-starter-test</code></td><td>Starter để test ứng dụng Spring Boot với các thư viện gồm JUnit Jupiter, Hamcrest và Mockito</td></tr>
+        <tr><td><code>spring-boot-starter-thymeleaf</code></td><td>Starter để xây dựng ứng dụng web MVC dùng Thymeleaf views</td></tr>
+        <tr><td><code>spring-boot-starter-validation</code></td><td>Starter cho việc dùng Java Bean Validation với Hibernate Validator</td></tr>
+        <tr><td><code>spring-boot-starter-web</code></td><td>Starter để xây dựng ứng dụng web (bao gồm RESTful) dùng Spring MVC. Sử dụng Tomcat làm embedded container mặc định</td></tr>
+        <tr><td><code>spring-boot-starter-web-services</code></td><td>Starter cho việc dùng Spring Web Services</td></tr>
+        <tr><td><code>spring-boot-starter-webflux</code></td><td>Starter để xây dựng ứng dụng WebFlux dùng hỗ trợ Reactive Web của Spring Framework</td></tr>
+        <tr><td><code>spring-boot-starter-websocket</code></td><td>Starter để xây dựng ứng dụng WebSocket dùng hỗ trợ MVC WebSocket của Spring Framework</td></tr>
+      </tbody>
+    </table>
+
+    <p>
+      Ngoài các application starter, các starter sau đây có thể được dùng để bổ sung tính năng
+      <a href="https://docs.spring.io/spring-boot/3.5/how-to/actuator.html" target="_blank" rel="noopener">production ready (sẵn sàng cho production)</a>:
+    </p>
+
+    <h4>Bảng 2. Spring Boot production starters</h4>
+
+    <table>
+      <thead>
+        <tr><th>Tên</th><th>Mô tả</th></tr>
+      </thead>
+      <tbody>
+        <tr><td><code>spring-boot-starter-actuator</code></td><td>Starter cho việc dùng Spring Boot Actuator, vốn cung cấp các tính năng production-ready để giúp bạn giám sát và quản lý ứng dụng của mình</td></tr>
+      </tbody>
+    </table>
+
+    <p>
+      Cuối cùng, Spring Boot cũng bao gồm các starter sau đây có thể được dùng nếu bạn muốn loại trừ
+      hoặc thay thế các "khía cạnh kỹ thuật" cụ thể (technical facets):
+    </p>
+
+    <h4>Bảng 3. Spring Boot technical starters</h4>
+
+    <table>
+      <thead>
+        <tr><th>Tên</th><th>Mô tả</th></tr>
+      </thead>
+      <tbody>
+        <tr><td><code>spring-boot-starter-jetty</code></td><td>Starter để dùng Jetty làm embedded servlet container. Một lựa chọn thay thế cho <code>spring-boot-starter-tomcat</code></td></tr>
+        <tr><td><code>spring-boot-starter-log4j2</code></td><td>Starter để dùng Log4j2 cho logging. Một lựa chọn thay thế cho <code>spring-boot-starter-logging</code></td></tr>
+        <tr><td><code>spring-boot-starter-logging</code></td><td>Starter để logging dùng Logback. Là logging starter mặc định</td></tr>
+        <tr><td><code>spring-boot-starter-reactor-netty</code></td><td>Starter để dùng Reactor Netty làm embedded reactive HTTP server.</td></tr>
+        <tr><td><code>spring-boot-starter-tomcat</code></td><td>Starter để dùng Tomcat làm embedded servlet container. Là servlet container starter mặc định được dùng bởi <code>spring-boot-starter-web</code></td></tr>
+        <tr><td><code>spring-boot-starter-undertow</code></td><td>Starter để dùng Undertow làm embedded servlet container. Một lựa chọn thay thế cho <code>spring-boot-starter-tomcat</code></td></tr>
+      </tbody>
+    </table>
+
+    <p>
+      Để tìm hiểu cách thay thế các "khía cạnh kỹ thuật" (technical facets), vui lòng xem tài liệu how-to về
+      <a href="https://docs.spring.io/spring-boot/3.5/how-to/webserver.html#howto.webserver.use-another" target="_blank" rel="noopener">đổi web server</a>
+      và
+      <a href="https://docs.spring.io/spring-boot/3.5/how-to/logging.html#howto.logging.log4j" target="_blank" rel="noopener">logging system</a>.
+    </p>
+
+    <p>
+      Để có danh sách thêm các starter do cộng đồng đóng góp, hãy xem
+      <a href="https://github.com/spring-projects/spring-boot/tree/main/spring-boot-project/spring-boot-starters/README.adoc" target="_blank" rel="noopener">file README</a>
+      trong module <code>spring-boot-starters</code> trên GitHub.
+    </p>
+
+    <nav id="page-nav" class="page-nav" aria-label="Điều hướng trang"></nav>
+  </main>
+</div>
+
+<footer id="site-footer" class="site-footer"></footer>
+
+</body>
+</html>

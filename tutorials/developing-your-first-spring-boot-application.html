@@ -1,0 +1,605 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Developing Your First Spring Boot Application - Spring Boot 3.5.14 (Tiếng Việt)</title>
+<meta name="description" content="Bản dịch tiếng Việt của tutorial Spring Boot 3.5.14 - Phát triển ứng dụng Spring Boot đầu tiên với Maven hoặc Gradle">
+<link rel="stylesheet" href="../styles.css">
+<script src="../nav.js" defer></script>
+<script src="../app.js" defer></script>
+</head>
+<body data-page="tutorials/developing-your-first-spring-boot-application.html">
+
+<header id="site-header" class="site-header"></header>
+
+<div class="layout">
+  <aside id="sidebar" class="sidebar" aria-label="Mục lục"></aside>
+
+  <main class="main">
+    <h1>Developing Your First Spring Boot Application</h1>
+
+    <p>
+      Phần này mô tả cách phát triển một ứng dụng web "Hello World!" nhỏ nhằm làm nổi bật một số
+      tính năng chủ chốt của Spring Boot. Bạn có thể chọn giữa Maven hoặc Gradle làm hệ thống build.
+    </p>
+
+    <p>
+      Trang web <a href="https://spring.io" target="_blank" rel="noopener">spring.io</a> chứa rất nhiều
+      <a href="https://spring.io/guides" target="_blank" rel="noopener">guides</a> "Getting Started"
+      sử dụng Spring Boot. Nếu bạn cần giải quyết một vấn đề cụ thể, hãy kiểm tra tại đó trước.
+    </p>
+
+    <p>
+      Bạn có thể rút ngắn các bước bên dưới bằng cách truy cập
+      <a href="https://start.spring.io" target="_blank" rel="noopener">start.spring.io</a> và chọn starter "Web"
+      từ phần tìm kiếm dependency. Khi làm vậy, một cấu trúc dự án mới sẽ được sinh ra để bạn có thể
+      <a href="#writing-the-code">bắt đầu viết code ngay lập tức</a>. Hãy xem
+      <a href="https://github.com/spring-io/start.spring.io/blob/main/USING.adoc" target="_blank" rel="noopener">hướng dẫn sử dụng start.spring.io</a>
+      để biết thêm chi tiết.
+    </p>
+
+    <p>
+      Tutorial này cung cấp các bước bạn có thể làm theo để xây dựng ứng dụng Spring Boot đầu tiên của mình.
+      Bạn không cần phải biết Java, tuy nhiên, nếu bạn là người thích học các kiến thức nền tảng trước,
+      bạn có thể muốn xem qua <a href="https://dev.java/learn/" target="_blank" rel="noopener">dev.java/learn/</a>
+      trước khi bắt đầu.
+    </p>
+
+    <h2>Prerequisites</h2>
+
+    <p>
+      Trước khi bắt đầu, hãy mở terminal và chạy các lệnh sau để đảm bảo bạn đã cài đặt
+      một phiên bản Java hợp lệ:
+    </p>
+
+<pre><code>$ java -version
+openjdk version "17.0.18" 2026-01-20 LTS
+OpenJDK Runtime Environment (build 17.0.18+10-LTS)
+OpenJDK 64-Bit Server VM (build 17.0.18+10-LTS, mixed mode, sharing)</code></pre>
+
+    <p>
+      Mẫu này cần được tạo trong thư mục riêng của nó. Các hướng dẫn tiếp theo giả định rằng bạn đã
+      tạo một thư mục phù hợp và đó là thư mục làm việc hiện tại của bạn.
+    </p>
+
+    <h3>Maven</h3>
+
+    <p>Nếu bạn muốn dùng Maven, hãy đảm bảo Maven đã được cài đặt:</p>
+
+<pre><code>$ mvn -v
+Apache Maven 3.9.12 (848fbb4bf2d427b72bdb2471c22fced7ebd9a7a1)
+Maven home: /Users/developer/.sdkman/candidates/maven/current
+Java version: 17.0.18, vendor: BellSoft, runtime: /Users/developer/.sdkman/candidates/java/17.0.18-librca</code></pre>
+
+    <h3>Gradle</h3>
+
+    <p>Nếu bạn muốn dùng Gradle, hãy đảm bảo Gradle đã được cài đặt:</p>
+
+<pre><code>$ gradle --version
+
+------------------------------------------------------------
+Gradle 8.14.4
+------------------------------------------------------------
+
+Build time:    2026-01-23 16:30:23 UTC
+Revision:      ad5ff774b4b0e9a8a0cf1a14ca70d7230003c3ad
+
+Kotlin:        2.0.21
+Groovy:        3.0.25
+Ant:           Apache Ant(TM) version 1.10.15 compiled on August 25 2024
+Launcher JVM:  17.0.18 (BellSoft 17.0.18+10-LTS)
+Daemon JVM:    /Users/developer/.sdkman/candidates/java/17.0.18-librca (no JDK specified, using current Java home)
+OS:            Mac OS X 26.3 aarch64</code></pre>
+
+    <h2>Setting Up the Project With Maven</h2>
+
+    <p>
+      Chúng ta cần bắt đầu bằng việc tạo một file <code>pom.xml</code> cho Maven. File <code>pom.xml</code>
+      chính là "công thức" được dùng để build dự án của bạn. Mở trình soạn thảo văn bản yêu thích và
+      thêm nội dung sau:
+    </p>
+
+<pre><code>&lt;?xml version="1.0" encoding="UTF-8"?&gt;
+&lt;project xmlns="http://maven.apache.org/POM/4.0.0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+	xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd"&gt;
+	&lt;modelVersion&gt;4.0.0&lt;/modelVersion&gt;
+    &lt;parent&gt;
+		&lt;groupId&gt;org.springframework.boot&lt;/groupId&gt;
+		&lt;artifactId&gt;spring-boot-starter-parent&lt;/artifactId&gt;
+		&lt;version&gt;3.5.14&lt;/version&gt;
+	&lt;/parent&gt;
+	&lt;groupId&gt;com.example&lt;/groupId&gt;
+	&lt;artifactId&gt;myproject&lt;/artifactId&gt;
+	&lt;version&gt;0.0.1-SNAPSHOT&lt;/version&gt;
+
+	&lt;!-- Additional lines to be added here... --&gt;
+
+&lt;/project&gt;</code></pre>
+
+    <p>Đoạn cấu hình trên đã đủ để cho bạn một build hoạt động được.</p>
+
+    <p>
+      Bạn có thể kiểm thử bằng cách chạy <code>mvn package</code> (lúc này, bạn có thể bỏ qua cảnh báo
+      "jar will be empty - no content was marked for inclusion!").
+    </p>
+
+    <p>
+      Tại thời điểm này, bạn có thể import dự án vào một IDE (đa số IDE Java hiện đại đều tích hợp sẵn
+      hỗ trợ cho Maven). Để cho đơn giản, chúng ta tiếp tục dùng trình soạn thảo văn bản thuần cho ví dụ này.
+    </p>
+
+    <h2>Setting Up the Project With Gradle</h2>
+
+    <p>
+      Chúng ta cần bắt đầu bằng việc tạo một file <code>build.gradle</code> cho Gradle. File
+      <code>build.gradle</code> là build script được dùng để build dự án của bạn. Mở trình soạn thảo
+      văn bản yêu thích và thêm nội dung sau:
+    </p>
+
+<pre><code>plugins {
+	id 'java'
+	id 'org.springframework.boot' version '3.5.14'
+    id 'io.spring.dependency-management' version '1.1.7'
+}
+
+group = 'com.example'
+version = '0.0.1-SNAPSHOT'
+
+java {
+	toolchain {
+		languageVersion = JavaLanguageVersion.of(17)
+	}
+}
+
+repositories {
+	mavenCentral()
+}
+
+dependencies {
+}</code></pre>
+
+    <p>
+      Đoạn cấu hình trên đã đủ để cho bạn một build hoạt động được. Bạn có thể kiểm thử bằng cách chạy
+      <code>gradle classes</code>.
+    </p>
+
+    <p>
+      Tại thời điểm này, bạn có thể import dự án vào một IDE (đa số IDE Java hiện đại đều tích hợp sẵn
+      hỗ trợ cho Gradle). Để cho đơn giản, chúng ta tiếp tục dùng trình soạn thảo văn bản thuần cho ví dụ này.
+    </p>
+
+    <h2>Adding Classpath Dependencies</h2>
+
+    <p>
+      Spring Boot cung cấp một loạt starter cho phép bạn thêm các jar vào classpath. Starter cung cấp
+      những dependency mà bạn nhiều khả năng sẽ cần khi phát triển một loại ứng dụng cụ thể.
+    </p>
+
+    <h3>Maven</h3>
+
+    <p>
+      Phần lớn ứng dụng Spring Boot dùng <code>spring-boot-starter-parent</code> trong section
+      <code>parent</code> của POM. <code>spring-boot-starter-parent</code> là một starter đặc biệt
+      cung cấp các giá trị mặc định Maven hữu ích. Nó cũng cung cấp một section
+      <a href="https://docs.spring.io/spring-boot/3.5/reference/using/build-systems.html#using.build-systems.dependency-management" target="_blank" rel="noopener"><code>dependency-management</code></a>
+      để bạn có thể bỏ qua thẻ <code>version</code> cho các dependency đã được "blessed".
+    </p>
+
+    <p>
+      Vì chúng ta đang phát triển một ứng dụng web, ta sẽ thêm dependency <code>spring-boot-starter-web</code>.
+      Trước đó, ta có thể xem thử hiện đang có những gì bằng cách chạy lệnh sau:
+    </p>
+
+<pre><code>$ mvn dependency:tree
+
+[INFO] com.example:myproject:jar:0.0.1-SNAPSHOT</code></pre>
+
+    <p>
+      Lệnh <code>mvn dependency:tree</code> in ra biểu diễn dạng cây của các dependency trong dự án.
+      Bạn có thể thấy <code>spring-boot-starter-parent</code> tự nó không cung cấp dependency nào.
+      Để thêm các dependency cần thiết, hãy chỉnh sửa <code>pom.xml</code> và thêm dependency
+      <code>spring-boot-starter-web</code> ngay phía dưới section <code>parent</code>:
+    </p>
+
+<pre><code>&lt;dependencies&gt;
+	&lt;dependency&gt;
+		&lt;groupId&gt;org.springframework.boot&lt;/groupId&gt;
+		&lt;artifactId&gt;spring-boot-starter-web&lt;/artifactId&gt;
+	&lt;/dependency&gt;
+&lt;/dependencies&gt;</code></pre>
+
+    <p>
+      Nếu bạn chạy lại <code>mvn dependency:tree</code>, bạn sẽ thấy giờ đây có thêm rất nhiều
+      dependency, bao gồm cả Tomcat web server và chính Spring Boot.
+    </p>
+
+    <h3>Gradle</h3>
+
+    <p>
+      Phần lớn ứng dụng Spring Boot dùng plugin Gradle <code>org.springframework.boot</code>. Plugin
+      này cung cấp các giá trị mặc định và task Gradle hữu ích. Plugin Gradle
+      <code>io.spring.dependency-management</code> cung cấp
+      <a href="https://docs.spring.io/spring-boot/3.5/reference/using/build-systems.html#using.build-systems.dependency-management" target="_blank" rel="noopener">dependency management</a>
+      để bạn có thể bỏ qua thẻ <code>version</code> cho các dependency đã được "blessed".
+    </p>
+
+    <p>
+      Vì chúng ta đang phát triển một ứng dụng web, ta sẽ thêm dependency <code>spring-boot-starter-web</code>.
+      Trước đó, ta có thể xem thử hiện đang có những gì bằng cách chạy lệnh sau:
+    </p>
+
+<pre><code>$ gradle dependencies
+
+&gt; Task :dependencies
+
+------------------------------------------------------------
+Root project 'myproject'
+------------------------------------------------------------</code></pre>
+
+    <p>
+      Lệnh <code>gradle dependencies</code> in ra biểu diễn dạng cây của các dependency trong dự án.
+      Hiện tại, dự án chưa có dependency nào. Để thêm các dependency cần thiết, hãy chỉnh sửa
+      <code>build.gradle</code> và thêm dependency <code>spring-boot-starter-web</code> trong section
+      <code>dependencies</code>:
+    </p>
+
+<pre><code>dependencies {
+	implementation 'org.springframework.boot:spring-boot-starter-web'
+}</code></pre>
+
+    <p>
+      Nếu bạn chạy lại <code>gradle dependencies</code>, bạn sẽ thấy giờ đây có thêm rất nhiều
+      dependency, bao gồm cả Tomcat web server và chính Spring Boot.
+    </p>
+
+    <h2 id="writing-the-code">Writing the Code</h2>
+
+    <p>
+      Để hoàn thành ứng dụng, ta cần tạo một file Java duy nhất. Theo mặc định, Maven và Gradle biên
+      dịch source từ <code>src/main/java</code>, nên bạn cần tạo cấu trúc thư mục đó rồi thêm một file
+      có tên <code>src/main/java/com/example/MyApplication.java</code> chứa đoạn code sau:
+    </p>
+
+    <div class="code-block-wrapper">
+      <div class="code-tabs">
+        <button class="code-tab active">Java</button>
+        <button class="code-tab">Kotlin</button>
+      </div>
+      <div class="code-tab-content active"><pre><code>package com.example;
+
+import org.springframework.boot.SpringApplication;
+import org.springframework.boot.autoconfigure.SpringBootApplication;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RestController;
+
+@RestController
+@SpringBootApplication
+public class MyApplication {
+
+	@RequestMapping("/")
+	String home() {
+		return "Hello World!";
+	}
+
+	public static void main(String[] args) {
+		SpringApplication.run(MyApplication.class, args);
+	}
+
+}</code></pre></div>
+      <div class="code-tab-content"><pre><code>package com.example
+
+import org.springframework.boot.autoconfigure.SpringBootApplication
+import org.springframework.boot.runApplication
+import org.springframework.web.bind.annotation.RequestMapping
+import org.springframework.web.bind.annotation.RestController
+
+@RestController
+@SpringBootApplication
+class MyApplication {
+
+	@RequestMapping("/")
+	fun home() = "Hello World!"
+
+}
+
+fun main(args: Array&lt;String&gt;) {
+	runApplication&lt;MyApplication&gt;(*args)
+}</code></pre></div>
+    </div>
+
+    <p>
+      Mặc dù không có nhiều code ở đây, thực sự lại có khá nhiều thứ đang diễn ra. Chúng ta sẽ đi qua
+      các phần quan trọng trong vài section tiếp theo.
+    </p>
+
+    <h3>The @RestController and @RequestMapping Annotations</h3>
+
+    <p>
+      Annotation đầu tiên trên class <code>MyApplication</code> là
+      <a href="https://docs.spring.io/spring-framework/docs/6.2.x/javadoc-api/org/springframework/web/bind/annotation/RestController.html" target="_blank" rel="noopener"><code>@RestController</code></a>.
+      Đây được gọi là một annotation <em>stereotype</em>. Nó cung cấp gợi ý cho người đọc code và cho
+      Spring biết rằng class đóng một vai trò cụ thể. Trong trường hợp này, class của chúng ta là một
+      web <a href="https://docs.spring.io/spring-framework/docs/6.2.x/javadoc-api/org/springframework/stereotype/Controller.html" target="_blank" rel="noopener"><code>@Controller</code></a>,
+      vì vậy Spring sẽ xét tới nó khi xử lý các web request đến.
+    </p>
+
+    <p>
+      Annotation <a href="https://docs.spring.io/spring-framework/docs/6.2.x/javadoc-api/org/springframework/web/bind/annotation/RequestMapping.html" target="_blank" rel="noopener"><code>@RequestMapping</code></a>
+      cung cấp thông tin "định tuyến" (routing). Nó nói cho Spring biết rằng bất kỳ HTTP request nào
+      với đường dẫn <code>/</code> đều phải được map tới method <code>home</code>. Annotation
+      <a href="https://docs.spring.io/spring-framework/docs/6.2.x/javadoc-api/org/springframework/web/bind/annotation/RestController.html" target="_blank" rel="noopener"><code>@RestController</code></a>
+      bảo Spring render trực tiếp chuỗi kết quả trả về phía caller.
+    </p>
+
+    <p>
+      Các annotation
+      <a href="https://docs.spring.io/spring-framework/docs/6.2.x/javadoc-api/org/springframework/web/bind/annotation/RestController.html" target="_blank" rel="noopener"><code>@RestController</code></a>
+      và
+      <a href="https://docs.spring.io/spring-framework/docs/6.2.x/javadoc-api/org/springframework/web/bind/annotation/RequestMapping.html" target="_blank" rel="noopener"><code>@RequestMapping</code></a>
+      là các annotation của Spring MVC (chúng không phải của riêng Spring Boot). Xem
+      <a href="https://docs.spring.io/spring-framework/reference/6.2/web/webmvc.html" target="_blank" rel="noopener">phần MVC</a>
+      trong Spring Reference Documentation để biết thêm chi tiết.
+    </p>
+
+    <h3>The @SpringBootApplication Annotation</h3>
+
+    <p>
+      Annotation thứ hai ở mức class là
+      <a href="https://docs.spring.io/spring-boot/3.5.14/api/java/org/springframework/boot/autoconfigure/SpringBootApplication.html" target="_blank" rel="noopener"><code>@SpringBootApplication</code></a>.
+      Annotation này được gọi là một <em>meta-annotation</em>, nó kết hợp
+      <a href="https://docs.spring.io/spring-boot/3.5.14/api/java/org/springframework/boot/SpringBootConfiguration.html" target="_blank" rel="noopener"><code>@SpringBootConfiguration</code></a>,
+      <a href="https://docs.spring.io/spring-boot/3.5.14/api/java/org/springframework/boot/autoconfigure/EnableAutoConfiguration.html" target="_blank" rel="noopener"><code>@EnableAutoConfiguration</code></a>
+      và
+      <a href="https://docs.spring.io/spring-framework/docs/6.2.x/javadoc-api/org/springframework/context/annotation/ComponentScan.html" target="_blank" rel="noopener"><code>@ComponentScan</code></a>.
+    </p>
+
+    <p>
+      Trong số đó, annotation chúng ta quan tâm nhất ở đây là
+      <a href="https://docs.spring.io/spring-boot/3.5.14/api/java/org/springframework/boot/autoconfigure/EnableAutoConfiguration.html" target="_blank" rel="noopener"><code>@EnableAutoConfiguration</code></a>.
+      <a href="https://docs.spring.io/spring-boot/3.5.14/api/java/org/springframework/boot/autoconfigure/EnableAutoConfiguration.html" target="_blank" rel="noopener"><code>@EnableAutoConfiguration</code></a>
+      bảo Spring Boot "đoán" cách bạn muốn cấu hình Spring, dựa trên các jar dependency mà bạn đã thêm
+      vào. Vì <code>spring-boot-starter-web</code> đã thêm Tomcat và Spring MVC, auto-configuration
+      giả định rằng bạn đang phát triển một ứng dụng web và thiết lập Spring tương ứng.
+    </p>
+
+    <div class="admonition note">
+      <div class="admonition-title">LƯU Ý</div>
+      <p>
+        <strong>Starters và Auto-configuration</strong> được thiết kế để phối hợp tốt với nhau, nhưng
+        hai khái niệm này không bị gắn chặt trực tiếp vào nhau. Bạn được tự do chọn lựa các jar
+        dependency bên ngoài starter. Spring Boot vẫn cố gắng hết sức để auto-configure ứng dụng của bạn.
+      </p>
+    </div>
+
+    <h3>The "main" Method</h3>
+
+    <p>
+      Phần cuối cùng của ứng dụng là method <code>main</code>. Đây là một method chuẩn theo quy ước
+      Java cho điểm vào (entry point) của ứng dụng. Method main của chúng ta ủy thác cho class
+      <a href="https://docs.spring.io/spring-boot/3.5.14/api/java/org/springframework/boot/SpringApplication.html" target="_blank" rel="noopener"><code>SpringApplication</code></a>
+      của Spring Boot bằng cách gọi <code>run</code>.
+      <a href="https://docs.spring.io/spring-boot/3.5.14/api/java/org/springframework/boot/SpringApplication.html" target="_blank" rel="noopener"><code>SpringApplication</code></a>
+      bootstrap ứng dụng, khởi động Spring, và Spring đến lượt nó khởi động Tomcat web server đã được
+      auto-configure. Ta cần truyền <code>MyApplication.class</code> làm tham số cho method
+      <code>run</code> để báo cho
+      <a href="https://docs.spring.io/spring-boot/3.5.14/api/java/org/springframework/boot/SpringApplication.html" target="_blank" rel="noopener"><code>SpringApplication</code></a>
+      biết đâu là Spring component chính. Mảng <code>args</code> cũng được truyền qua để expose ra
+      bất kỳ command-line argument nào.
+    </p>
+
+    <h2>Running the Example</h2>
+
+    <h3>Maven</h3>
+
+    <p>
+      Tại thời điểm này, ứng dụng của bạn lẽ ra đã hoạt động được. Vì bạn đã dùng POM
+      <code>spring-boot-starter-parent</code>, bạn có một goal <code>run</code> hữu ích mà bạn có
+      thể dùng để khởi động ứng dụng. Gõ <code>mvn spring-boot:run</code> từ thư mục gốc dự án để
+      khởi động ứng dụng. Bạn sẽ thấy đầu ra tương tự như sau:
+    </p>
+
+<pre><code>$ mvn spring-boot:run
+
+  .   ____          _            __ _ _
+ /\\ / ___'_ __ _ _(_)_ __  __ _ \ \ \ \
+( ( )\___ | '_ | '_| | '_ \/ _` | \ \ \ \
+ \\/  ___)| |_)| | | | | || (_| |  ) ) ) )
+  '  |____| .__|_| |_|_| |_\__, | / / / /
+ =========|_|==============|___/=/_/_/_/
+ :: Spring Boot ::  (v3.5.14)
+....... . . .
+....... . . . (log output here)
+....... . . .
+........ Started MyApplication in 0.906 seconds (process running for 6.514)</code></pre>
+
+    <p>
+      Nếu bạn mở trình duyệt web tới <a href="http://localhost:8080" target="_blank" rel="noopener"><code>localhost:8080</code></a>,
+      bạn sẽ thấy đầu ra sau:
+    </p>
+
+<pre><code>Hello World!</code></pre>
+
+    <p>Để thoát ứng dụng một cách "duyên dáng" (graceful), nhấn <code>ctrl-c</code>.</p>
+
+    <h3>Gradle</h3>
+
+    <p>
+      Tại thời điểm này, ứng dụng của bạn lẽ ra đã hoạt động được. Vì bạn đã dùng plugin Gradle
+      <code>org.springframework.boot</code>, bạn có một goal <code>bootRun</code> hữu ích mà bạn có
+      thể dùng để khởi động ứng dụng. Gõ <code>gradle bootRun</code> từ thư mục gốc dự án để khởi
+      động ứng dụng. Bạn sẽ thấy đầu ra tương tự như sau:
+    </p>
+
+<pre><code>$ gradle bootRun
+
+  .   ____          _            __ _ _
+ /\\ / ___'_ __ _ _(_)_ __  __ _ \ \ \ \
+( ( )\___ | '_ | '_| | '_ \/ _` | \ \ \ \
+ \\/  ___)| |_)| | | | | || (_| |  ) ) ) )
+  '  |____| .__|_| |_|_| |_\__, | / / / /
+ =========|_|==============|___/=/_/_/_/
+ :: Spring Boot ::  (v3.5.14)
+....... . . .
+....... . . . (log output here)
+....... . . .
+........ Started MyApplication in 0.906 seconds (process running for 6.514)</code></pre>
+
+    <p>
+      Nếu bạn mở trình duyệt web tới <a href="http://localhost:8080" target="_blank" rel="noopener"><code>localhost:8080</code></a>,
+      bạn sẽ thấy đầu ra sau:
+    </p>
+
+<pre><code>Hello World!</code></pre>
+
+    <p>Để thoát ứng dụng một cách "duyên dáng" (graceful), nhấn <code>ctrl-c</code>.</p>
+
+    <h2>Creating an Executable Jar</h2>
+
+    <p>
+      Chúng ta hoàn thiện ví dụ bằng cách tạo một file jar khả thi (executable) hoàn toàn tự chứa,
+      có thể chạy trên môi trường production. Executable jar (đôi khi được gọi là "uber jar" hoặc
+      "fat jar") là các archive chứa các class đã biên dịch của bạn cùng với toàn bộ jar dependency
+      mà code của bạn cần để chạy.
+    </p>
+
+    <div class="admonition note">
+      <div class="admonition-title">LƯU Ý</div>
+      <p>
+        <strong>Executable jar và Java</strong>: Java không cung cấp một cách chuẩn để load các nested
+        jar (jar nằm bên trong một jar khác). Điều này có thể gây vấn đề nếu bạn muốn phân phối một
+        ứng dụng tự chứa.
+      </p>
+      <p>
+        Để giải quyết vấn đề này, nhiều lập trình viên dùng "uber" jar. Một uber jar đóng gói toàn bộ
+        các class từ tất cả dependency của ứng dụng vào trong một archive duy nhất. Vấn đề với cách
+        làm này là khó nhìn ra ứng dụng của bạn đang dùng những thư viện nào. Nó cũng có thể gây rắc
+        rối nếu cùng một tên file (nhưng có nội dung khác nhau) xuất hiện trong nhiều jar.
+      </p>
+      <p>
+        Spring Boot dùng một
+        <a href="https://docs.spring.io/spring-boot/3.5/specification/executable-jar/index.html" target="_blank" rel="noopener">cách tiếp cận khác</a>
+        và cho phép bạn thực sự nest jar trực tiếp.
+      </p>
+    </div>
+
+    <h3>Maven</h3>
+
+    <p>
+      Để tạo một executable jar, ta cần thêm <code>spring-boot-maven-plugin</code> vào file
+      <code>pom.xml</code>. Để làm vậy, chèn các dòng sau ngay phía dưới section <code>dependencies</code>:
+    </p>
+
+<pre><code>&lt;build&gt;
+	&lt;plugins&gt;
+		&lt;plugin&gt;
+			&lt;groupId&gt;org.springframework.boot&lt;/groupId&gt;
+			&lt;artifactId&gt;spring-boot-maven-plugin&lt;/artifactId&gt;
+		&lt;/plugin&gt;
+	&lt;/plugins&gt;
+&lt;/build&gt;</code></pre>
+
+    <div class="admonition note">
+      <div class="admonition-title">LƯU Ý</div>
+      <p>
+        POM <code>spring-boot-starter-parent</code> có chứa cấu hình <code>&lt;executions&gt;</code>
+        để bind goal <code>repackage</code>. Nếu bạn không dùng parent POM, bạn cần tự khai báo cấu
+        hình này. Xem
+        <a href="https://docs.spring.io/spring-boot/3.5/maven-plugin/getting-started.html" target="_blank" rel="noopener">tài liệu của plugin</a>
+        để biết chi tiết.
+      </p>
+    </div>
+
+    <p>Lưu file <code>pom.xml</code> và chạy <code>mvn package</code> từ command line, như sau:</p>
+
+<pre><code>$ mvn package
+
+[INFO] Scanning for projects...
+[INFO]
+[INFO] ------------------------------------------------------------------------
+[INFO] Building myproject 0.0.1-SNAPSHOT
+[INFO] ------------------------------------------------------------------------
+[INFO] .... ..
+[INFO] --- maven-jar-plugin:2.4:jar (default-jar) @ myproject ---
+[INFO] Building jar: /Users/developer/example/spring-boot-example/target/myproject-0.0.1-SNAPSHOT.jar
+[INFO]
+[INFO] --- spring-boot-maven-plugin:3.5.14:repackage (default) @ myproject ---
+[INFO] ------------------------------------------------------------------------
+[INFO] BUILD SUCCESS
+[INFO] ------------------------------------------------------------------------</code></pre>
+
+    <p>
+      Nếu bạn nhìn vào thư mục <code>target</code>, bạn sẽ thấy <code>myproject-0.0.1-SNAPSHOT.jar</code>.
+      File này có kích thước khoảng 18 MB. Nếu bạn muốn xem bên trong, bạn có thể dùng <code>jar tvf</code>,
+      như sau:
+    </p>
+
+<pre><code>$ jar tvf target/myproject-0.0.1-SNAPSHOT.jar</code></pre>
+
+    <p>
+      Bạn cũng sẽ thấy một file nhỏ hơn nhiều có tên <code>myproject-0.0.1-SNAPSHOT.jar.original</code>
+      trong thư mục <code>target</code>. Đây là file jar gốc mà Maven đã tạo ra trước khi nó được
+      Spring Boot repackage lại.
+    </p>
+
+    <p>Để chạy ứng dụng đó, dùng lệnh <code>java -jar</code>, như sau:</p>
+
+<pre><code>$ java -jar target/myproject-0.0.1-SNAPSHOT.jar
+
+  .   ____          _            __ _ _
+ /\\ / ___'_ __ _ _(_)_ __  __ _ \ \ \ \
+( ( )\___ | '_ | '_| | '_ \/ _` | \ \ \ \
+ \\/  ___)| |_)| | | | | || (_| |  ) ) ) )
+  '  |____| .__|_| |_|_| |_\__, | / / / /
+ =========|_|==============|___/=/_/_/_/
+ :: Spring Boot ::  (v3.5.14)
+....... . . .
+....... . . . (log output here)
+....... . . .
+........ Started MyApplication in 0.497 seconds (process running for 0.651)</code></pre>
+
+    <p>Như trước, để thoát ứng dụng, nhấn <code>ctrl-c</code>.</p>
+
+    <h3>Gradle</h3>
+
+    <p>Để tạo một executable jar, ta cần chạy <code>gradle bootJar</code> từ command line, như sau:</p>
+
+<pre><code>$ gradle bootJar
+
+BUILD SUCCESSFUL in 639ms
+3 actionable tasks: 3 executed</code></pre>
+
+    <p>
+      Nếu bạn nhìn vào thư mục <code>build/libs</code>, bạn sẽ thấy <code>myproject-0.0.1-SNAPSHOT.jar</code>.
+      File này có kích thước khoảng 18 MB. Nếu bạn muốn xem bên trong, bạn có thể dùng <code>jar tvf</code>,
+      như sau:
+    </p>
+
+<pre><code>$ jar tvf build/libs/myproject-0.0.1-SNAPSHOT.jar</code></pre>
+
+    <p>Để chạy ứng dụng đó, dùng lệnh <code>java -jar</code>, như sau:</p>
+
+<pre><code>$ java -jar build/libs/myproject-0.0.1-SNAPSHOT.jar
+
+  .   ____          _            __ _ _
+ /\\ / ___'_ __ _ _(_)_ __  __ _ \ \ \ \
+( ( )\___ | '_ | '_| | '_ \/ _` | \ \ \ \
+ \\/  ___)| |_)| | | | | || (_| |  ) ) ) )
+  '  |____| .__|_| |_|_| |_\__, | / / / /
+ =========|_|==============|___/=/_/_/_/
+ :: Spring Boot ::  (v{version-spring-boot})
+....... . . .
+....... . . . (log output here)
+....... . . .
+........ Started MyApplication in 0.484 seconds (process running for 0.642)</code></pre>
+
+    <p>Như trước, để thoát ứng dụng, nhấn <code>ctrl-c</code>.</p>
+
+    <nav id="page-nav" class="page-nav" aria-label="Điều hướng trang"></nav>
+  </main>
+</div>
+
+<footer id="site-footer" class="site-footer"></footer>
+
+</body>
+</html>

@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Dockerfiles - Spring Boot 3.5.14 (Tiếng Việt)</title>
+<meta name="description" content="Bản dịch tiếng Việt của tài liệu Spring Boot 3.5.14 - Dockerfiles">
+<link rel="stylesheet" href="../../../styles.css">
+<script src="../../../nav.js" defer></script>
+<script src="../../../app.js" defer></script>
+</head>
+<body data-page="reference/packaging/container-images/dockerfiles.html">
+
+<header id="site-header" class="site-header"></header>
+
+<div class="layout">
+  <aside id="sidebar" class="sidebar" aria-label="Mục lục"></aside>
+
+  <main class="main">
+    <h1>Dockerfiles</h1>
+
+    <p>Mặc dù có thể chuyển đổi một uber jar Spring Boot thành Docker image chỉ với vài dòng trong <code>Dockerfile</code>, việc sử dụng <a href="https://docs.spring.io/spring-boot/3.5/reference/packaging/container-images/efficient-images.html#packaging.container-images.efficient-images.layering">tính năng phân lớp (layering)</a> sẽ tạo ra một image được tối ưu hóa.
+    Khi bạn tạo một jar có chứa file chỉ mục các layer, jar <code>spring-boot-jarmode-tools</code> sẽ được thêm vào jar của bạn dưới dạng dependency.
+    Với jar này trong classpath, bạn có thể khởi chạy ứng dụng ở một chế độ đặc biệt cho phép mã bootstrap chạy một thứ hoàn toàn khác với ứng dụng của bạn, ví dụ như trích xuất các layer.</p>
+
+    <div class="admonition warn">
+      <p>Chế độ <code>tools</code> không thể được sử dụng với một <a href="https://docs.spring.io/spring-boot/3.5/how-to/deployment/installing.html">archive Spring Boot có thể thực thi đầy đủ (fully executable)</a> bao gồm script khởi chạy.
+      Hãy tắt cấu hình launch script khi xây dựng file jar dự định dùng với lệnh <code>extract</code> của chế độ tools.</p>
+    </div>
+
+    <p>Đây là cách bạn có thể khởi chạy jar của mình ở chế độ jar mode <code>tools</code>:</p>
+
+    <pre><code class="language-shell">$ java -Djarmode=tools -jar my-app.jar</code></pre>
+
+    <p>Lệnh này sẽ cho ra kết quả sau:</p>
+
+    <pre><code>Usage:
+  java -Djarmode=tools -jar my-app.jar
+
+Available commands:
+  extract      Extract the contents from the jar
+  list-layers  List layers from the jar that can be extracted
+  help         Help about any command</code></pre>
+
+    <p>Lệnh <code>extract</code> có thể được sử dụng để dễ dàng tách ứng dụng thành các layer được thêm vào <code>Dockerfile</code>.
+    Dưới đây là ví dụ về một <code>Dockerfile</code> sử dụng <code>jarmode</code>.</p>
+
+    <pre><code class="language-dockerfile"># Perform the extraction in a separate builder container
+FROM bellsoft/liberica-openjre-debian:24-cds AS builder
+WORKDIR /builder
+# This points to the built jar file in the target folder
+# Adjust this to 'build/libs/*.jar' if you're using Gradle
+ARG JAR_FILE=target/*.jar
+# Copy the jar file to the working directory and rename it to application.jar
+COPY ${JAR_FILE} application.jar
+# Extract the jar file using an efficient layout
+RUN java -Djarmode=tools -jar application.jar extract --layers --destination extracted
+
+# This is the runtime container
+FROM bellsoft/liberica-openjre-debian:24-cds
+WORKDIR /application
+# Copy the extracted jar contents from the builder container into the working directory in the runtime container
+# Every copy step creates a new docker layer
+# This allows docker to only pull the changes it really needs
+COPY --from=builder /builder/extracted/dependencies/ ./
+COPY --from=builder /builder/extracted/spring-boot-loader/ ./
+COPY --from=builder /builder/extracted/snapshot-dependencies/ ./
+COPY --from=builder /builder/extracted/application/ ./
+# Start the application jar - this is not the uber jar used by the builder
+# This jar only contains application code and references to the extracted jar files
+# This layout is efficient to start up and CDS/AOT cache friendly
+ENTRYPOINT ["java", "-jar", "application.jar"]</code></pre>
+
+    <p>Giả sử <code>Dockerfile</code> trên nằm trong thư mục hiện tại, Docker image của bạn có thể được build bằng <code>docker build .</code>, hoặc tùy chọn chỉ định đường dẫn đến jar của ứng dụng, như được hiển thị trong ví dụ sau:</p>
+
+    <pre><code class="language-shell">$ docker build --build-arg JAR_FILE=path/to/myapp.jar .</code></pre>
+
+    <p>Đây là một <code>Dockerfile</code> theo kiểu multi-stage build.
+    Stage builder trích xuất các thư mục cần dùng về sau.
+    Mỗi lệnh <code>COPY</code> tương ứng với các layer được trích xuất bởi jarmode.</p>
+
+    <p>Tất nhiên, một <code>Dockerfile</code> có thể được viết mà không cần dùng <code>jarmode</code>.
+    Bạn có thể sử dụng kết hợp <code>unzip</code> và <code>mv</code> để di chuyển mọi thứ đến đúng layer, nhưng <code>jarmode</code> giúp đơn giản hóa điều đó.
+    Ngoài ra, bố cục được tạo bởi <code>jarmode</code> ngay từ đầu đã thân thiện với CDS và AOT cache.</p>
+
+    <h2 id="packaging.container-images.dockerfiles.cds">CDS</h2>
+
+    <p>Nếu bạn muốn bật thêm <a href="https://docs.spring.io/spring-boot/3.5/reference/packaging/class-data-sharing.html#packaging.class-data-sharing.cds">CDS</a>, bạn có thể sử dụng <code>Dockerfile</code> này:</p>
+
+    <pre><code class="language-dockerfile"># Perform the extraction in a separate builder container
+FROM bellsoft/liberica-openjre-debian:24-cds AS builder
+WORKDIR /builder
+# This points to the built jar file in the target folder
+# Adjust this to 'build/libs/*.jar' if you're using Gradle
+ARG JAR_FILE=target/*.jar
+# Copy the jar file to the working directory and rename it to application.jar
+COPY ${JAR_FILE} application.jar
+# Extract the jar file using an efficient layout
+RUN java -Djarmode=tools -jar application.jar extract --layers --destination extracted
+
+# This is the runtime container
+FROM bellsoft/liberica-openjre-debian:24-cds
+WORKDIR /application
+# Copy the extracted jar contents from the builder container into the working directory in the runtime container
+# Every copy step creates a new docker layer
+# This allows docker to only pull the changes it really needs
+COPY --from=builder /builder/extracted/dependencies/ ./
+COPY --from=builder /builder/extracted/spring-boot-loader/ ./
+COPY --from=builder /builder/extracted/snapshot-dependencies/ ./
+COPY --from=builder /builder/extracted/application/ ./
+# Execute the CDS training run
+RUN java -XX:ArchiveClassesAtExit=application.jsa -Dspring.context.exit=onRefresh -jar application.jar
+# Start the application jar with CDS enabled - this is not the uber jar used by the builder
+# This jar only contains application code and references to the extracted jar files
+# This layout is efficient to start up and CDS friendly
+ENTRYPOINT ["java", "-XX:SharedArchiveFile=application.jsa", "-jar", "application.jar"]</code></pre>
+
+    <p>Phần lớn nội dung tương tự như <code>Dockerfile</code> ở trên.
+    Ở các bước cuối, nó tạo CDS archive bằng cách thực hiện một lần training run và truyền tham số CDS vào <code>java -jar</code>.</p>
+
+    <h2 id="packaging.container-images.dockerfiles.aot-cache">AOT cache</h2>
+
+    <p>Nếu bạn muốn bật thêm <a href="https://docs.spring.io/spring-boot/3.5/reference/packaging/class-data-sharing.html#packaging.class-data-sharing.aot-cache">AOT cache</a>, bạn có thể sử dụng <code>Dockerfile</code> này:</p>
+
+    <pre><code class="language-dockerfile"># Perform the extraction in a separate builder container
+FROM bellsoft/liberica-openjre-debian:24-cds AS builder
+WORKDIR /builder
+# This points to the built jar file in the target folder
+# Adjust this to 'build/libs/*.jar' if you're using Gradle
+ARG JAR_FILE=target/*.jar
+# Copy the jar file to the working directory and rename it to application.jar
+COPY ${JAR_FILE} application.jar
+# Extract the jar file using an efficient layout
+RUN java -Djarmode=tools -jar application.jar extract --layers --destination extracted
+
+# This is the runtime container
+FROM bellsoft/liberica-openjre-debian:24-cds
+WORKDIR /application
+# Copy the extracted jar contents from the builder container into the working directory in the runtime container
+# Every copy step creates a new docker layer
+# This allows docker to only pull the changes it really needs
+COPY --from=builder /builder/extracted/dependencies/ ./
+COPY --from=builder /builder/extracted/spring-boot-loader/ ./
+COPY --from=builder /builder/extracted/snapshot-dependencies/ ./
+COPY --from=builder /builder/extracted/application/ ./
+# Execute the AOT cache training run
+RUN java -XX:AOTMode=record -XX:AOTConfiguration=app.aotconf -Dspring.context.exit=onRefresh -jar application.jar
+RUN java -XX:AOTMode=create -XX:AOTConfiguration=app.aotconf -XX:AOTCache=app.aot -jar application.jar &amp;&amp; rm app.aotconf
+# Start the application jar with AOT cache enabled - this is not the uber jar used by the builder
+# This jar only contains application code and references to the extracted jar files
+# This layout is efficient to start up and AOT cache friendly
+ENTRYPOINT ["java", "-XX:AOTCache=app.aot", "-jar", "application.jar"]</code></pre>
+
+    <p>Phần lớn nội dung tương tự như <code>Dockerfile</code> ở trên.
+    Ở các bước cuối, nó tạo file AOT cache bằng cách thực hiện một lần training run và truyền tham số AOT cache vào <code>java -jar</code>.</p>
+
+    <nav id="page-nav" class="page-nav" aria-label="Điều hướng trang"></nav>
+  </main>
+</div>
+
+<footer id="site-footer" class="site-footer"></footer>
+
+</body>
+</html>

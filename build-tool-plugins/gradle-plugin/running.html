@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Running your Application with Gradle - Spring Boot 3.5.14 (Tiếng Việt)</title>
+<meta name="description" content="Bản dịch tiếng Việt của tài liệu Spring Boot 3.5.14 - Gradle Plugin: Running">
+<link rel="stylesheet" href="../../styles.css">
+<script src="../../nav.js" defer></script>
+<script src="../../app.js" defer></script>
+</head>
+<body data-page="build-tool-plugins/gradle-plugin/running.html">
+
+<header id="site-header" class="site-header"></header>
+
+<div class="layout">
+  <aside id="sidebar" class="sidebar" aria-label="Mục lục"></aside>
+
+  <main class="main">
+    <h1>Running your Application with Gradle</h1>
+
+    <p>Trang này hướng dẫn cách chạy ứng dụng Spring Boot của bạn bằng Gradle thông qua các task <code>bootRun</code> và <code>bootTestRun</code>, cùng với các tùy chọn cấu hình liên quan.</p>
+
+    <h2 id="basic-usage">Sử dụng cơ bản (Basic Usage)</h2>
+
+    <p>Để chạy ứng dụng của bạn mà không cần build archive trước, hãy sử dụng task <code>bootRun</code>:</p>
+
+    <pre><code>$ ./gradlew bootRun</code></pre>
+
+    <p>Task <code>bootRun</code> là một instance của <a href="api/java/org/springframework/boot/gradle/tasks/run/BootRun.html"><code>BootRun</code></a>, vốn là một subclass của <code>JavaExec</code>. Tất cả <a href="https://docs.gradle.org/current/dsl/org.gradle.api.tasks.JavaExec.html">các tùy chọn cấu hình thông thường</a> để thực thi tiến trình Java trong Gradle đều có sẵn để dùng. Task này được tự động cấu hình để sử dụng runtime classpath của main source set.</p>
+
+    <h2 id="configuring-the-main-class">Cấu hình Main Class (Configuring the Main Class)</h2>
+
+    <p>Mặc định, main class được tự động cấu hình bằng cách tìm kiếm một class có phương thức <code>public static void main(String[])</code> trong output của main source set.</p>
+
+    <h3 id="explicit-configuration-via-task">Cấu hình tường minh thông qua Task</h3>
+
+    <p>Main class có thể được cấu hình tường minh bằng cách sử dụng property <code>main</code> của task:</p>
+
+    <p><strong>Groovy</strong></p>
+    <pre><code>tasks.named("bootRun") {
+	mainClass = 'com.example.ExampleApplication'
+}</code></pre>
+
+    <p><strong>Kotlin</strong></p>
+    <pre><code>tasks.named&lt;BootRun&gt;("bootRun") {
+	mainClass.set("com.example.ExampleApplication")
+}</code></pre>
+
+    <h3 id="project-wide-configuration">Cấu hình ở phạm vi toàn project (Project-wide Configuration)</h3>
+
+    <p>Một cách khác, bạn có thể cấu hình main class trên phạm vi toàn project bằng cách sử dụng property <code>mainClass</code> của Spring Boot DSL:</p>
+
+    <p><strong>Groovy</strong></p>
+    <pre><code>springBoot {
+	mainClass = 'com.example.ExampleApplication'
+}</code></pre>
+
+    <p><strong>Kotlin</strong></p>
+    <pre><code>springBoot {
+	mainClass.set("com.example.ExampleApplication")
+}</code></pre>
+
+    <h3 id="using-the-application-plugin">Sử dụng Application Plugin</h3>
+
+    <p>Nếu <a href="https://docs.gradle.org/current/userguide/application_plugin.html"><code>application</code> plugin</a> đã được áp dụng, thì property <code>mainClass</code> của plugin này phải được cấu hình:</p>
+
+    <p><strong>Groovy</strong></p>
+    <pre><code>application {
+	mainClass = 'com.example.ExampleApplication'
+}</code></pre>
+
+    <p><strong>Kotlin</strong></p>
+    <pre><code>application {
+	mainClass.set("com.example.ExampleApplication")
+}</code></pre>
+
+    <h2 id="optimized-launch">Khởi chạy được tối ưu (Optimized Launch)</h2>
+
+    <p>Mặc định, <code>bootRun</code> cấu hình JVM để tối ưu việc khởi chạy nhằm rút ngắn thời gian startup trong quá trình phát triển. Hành vi này có thể bị tắt bằng cách sử dụng property <code>optimizedLaunch</code>:</p>
+
+    <p><strong>Groovy</strong></p>
+    <pre><code>tasks.named("bootRun") {
+	optimizedLaunch = false
+}</code></pre>
+
+    <p><strong>Kotlin</strong></p>
+    <pre><code>tasks.named&lt;BootRun&gt;("bootRun") {
+	optimizedLaunch.set(false)
+}</code></pre>
+
+    <h2 id="passing-arguments">Truyền Arguments cho ứng dụng (Passing Arguments to Your Application)</h2>
+
+    <p>Arguments có thể được truyền vào <code>bootRun</code> từ command line bằng cách sử dụng <code>--args='&lt;arguments&gt;'</code> khi dùng Gradle 4.9 trở lên.</p>
+
+    <h3 id="example-running-with-active-profile">Ví dụ: Chạy với Active Profile</h3>
+
+    <p>Để chạy ứng dụng của bạn với một profile có tên là <code>dev</code> được kích hoạt:</p>
+
+    <pre><code>$ ./gradlew bootRun --args='--spring.profiles.active=dev'</code></pre>
+
+    <p>Xem <a href="https://docs.gradle.org/current/javadoc/org/gradle/api/tasks/JavaExec.html#setArgsString(java.lang.String)">javadoc của <code>JavaExec.setArgsString</code></a> để biết thêm chi tiết.</p>
+
+    <h2 id="passing-system-properties">Truyền System Properties cho ứng dụng (Passing System Properties to Your Application)</h2>
+
+    <p>Vì <code>bootRun</code> là một task <code>JavaExec</code> tiêu chuẩn, system properties có thể được truyền tới JVM của ứng dụng bằng cách chỉ định chúng trong build script. Để làm cho giá trị của system property có thể cấu hình được, hãy đặt giá trị của nó bằng một <a href="https://docs.gradle.org/current/dsl/org.gradle.api.Project.html#N14FE1">project property</a>. Để cho phép một project property là tùy chọn (optional), hãy tham chiếu nó bằng <code>findProperty</code>, vốn cũng cho phép một giá trị mặc định bằng cách sử dụng toán tử Elvis <code>?:</code>:</p>
+
+    <p><strong>Groovy</strong></p>
+    <pre><code>tasks.named("bootRun") {
+	systemProperty 'com.example.property', findProperty('example') ?: 'default'
+}</code></pre>
+
+    <p><strong>Kotlin</strong></p>
+    <pre><code>tasks.named&lt;BootRun&gt;("bootRun") {
+	systemProperty("com.example.property", findProperty("example") ?: "default")
+}</code></pre>
+
+    <p>Ví dụ ở trên đặt giá trị của system property <code>com.example.property</code> bằng giá trị của project property <code>example</code>. Nếu project property <code>example</code> chưa được đặt, giá trị sẽ mặc định là <code>default</code>.</p>
+
+    <h3 id="setting-project-properties-from-command-line">Đặt Project Properties từ Command Line</h3>
+
+    <p>Gradle cho phép đặt project properties theo nhiều cách khác nhau, bao gồm cả việc đặt trên command line bằng cờ <code>-P</code>:</p>
+
+    <pre><code>$ ./gradlew bootRun -Pexample=custom</code></pre>
+
+    <p>Ví dụ này đặt giá trị của project property <code>example</code> thành <code>custom</code>. <code>bootRun</code> sau đó sẽ sử dụng giá trị này làm giá trị của system property <code>com.example.property</code>.</p>
+
+    <h2 id="reloading-resources">Tải lại Resources (Reloading Resources)</h2>
+
+    <h3 id="using-devtools">Sử dụng DevTools</h3>
+
+    <p>Nếu <code>devtools</code> đã được thêm vào project của bạn, nó sẽ tự động giám sát classpath của ứng dụng để phát hiện thay đổi. Lưu ý rằng các file đã chỉnh sửa cần được biên dịch lại (recompiled) để classpath được cập nhật, từ đó kích hoạt việc reload với <code>devtools</code>. Để biết thêm chi tiết về việc sử dụng <code>devtools</code>, hãy tham khảo <a href="../reference/using/devtools.html#using.devtools.restart">phần này trong tài liệu tham khảo</a>.</p>
+
+    <h3 id="loading-static-resources-from-source-location">Tải Static Resources từ vị trí source (Loading Static Resources from Source Location)</h3>
+
+    <p>Một cách khác, bạn có thể cấu hình <code>bootRun</code> sao cho các static resources của ứng dụng được tải từ vị trí source của chúng:</p>
+
+    <p><strong>Groovy</strong></p>
+    <pre><code>tasks.named("bootRun") {
+	sourceResources sourceSets.main
+}</code></pre>
+
+    <p><strong>Kotlin</strong></p>
+    <pre><code>tasks.named&lt;BootRun&gt;("bootRun") {
+	sourceResources(sourceSets["main"])
+}</code></pre>
+
+    <p>Điều này khiến chúng có thể được reload trong ứng dụng đang chạy (live application), điều này có thể hữu ích trong quá trình phát triển.</p>
+
+    <h2 id="using-a-test-main-class">Sử dụng Test Main Class (Using a Test Main Class)</h2>
+
+    <p>Ngoài <code>bootRun</code>, một task <code>bootTestRun</code> cũng được đăng ký. Giống như <code>bootRun</code>, <code>bootTestRun</code> là một instance của <code>BootRun</code> nhưng nó được cấu hình để sử dụng một main class được tìm thấy trong output của test source set thay vì main source set. Nó cũng sử dụng runtime classpath của test source set thay vì runtime classpath của main source set.</p>
+
+    <p>Vì <code>bootTestRun</code> là một instance của <code>BootRun</code>, nên tất cả các tùy chọn cấu hình được mô tả ở trên cho <code>bootRun</code> cũng có thể được sử dụng với <code>bootTestRun</code>.</p>
+
+    <nav id="page-nav" class="page-nav" aria-label="Điều hướng trang"></nav>
+  </main>
+</div>
+
+<footer id="site-footer" class="site-footer"></footer>
+
+</body>
+</html>

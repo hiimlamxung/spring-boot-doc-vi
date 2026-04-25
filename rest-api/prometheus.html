@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Prometheus (prometheus) - Actuator REST APIs - Spring Boot 3.5.14 (Tiếng Việt)</title>
+<meta name="description" content="Bản dịch tiếng Việt của tài liệu Spring Boot 3.5.14 - Actuator endpoint: Prometheus">
+<link rel="stylesheet" href="../styles.css">
+<script src="../nav.js" defer></script>
+<script src="../app.js" defer></script>
+</head>
+<body data-page="rest-api/prometheus.html">
+
+<header id="site-header" class="site-header"></header>
+
+<div class="layout">
+  <aside id="sidebar" class="sidebar" aria-label="Mục lục"></aside>
+
+  <main class="main">
+    <h1>Prometheus (prometheus)</h1>
+
+    <p>Endpoint <code>prometheus</code> cung cấp các metric của ứng dụng Spring Boot ở định dạng cần thiết để được scrape bởi một Prometheus server. Endpoint này có thể truy cập tại <code>/actuator/prometheus</code>.</p>
+
+    <h2 id="retrieving-all-metrics">Truy xuất tất cả Metric</h2>
+
+    <p>Để truy xuất các metric, gửi một request <code>GET</code> tới <code>/actuator/prometheus</code>, như ví dụ curl sau:</p>
+
+    <pre><code>$ curl 'http://localhost:8080/actuator/prometheus' -i -X GET
+</code></pre>
+
+    <p>Response kết quả tương tự như sau:</p>
+
+    <pre><code>HTTP/1.1 200 OK
+Content-Type: text/plain;version=0.0.4;charset=utf-8
+
+# HELP jvm_buffer_count_buffers An estimate of the number of buffers in the pool
+# TYPE jvm_buffer_count_buffers gauge
+jvm_buffer_count_buffers{id="direct"} 3.0
+jvm_buffer_count_buffers{id="mapped"} 0.0
+jvm_buffer_count_buffers{id="mapped - 'non-volatile memory'"} 0.0
+
+# HELP jvm_buffer_memory_used_bytes An estimate of the memory that the Java virtual machine is using for this buffer pool
+# TYPE jvm_buffer_memory_used_bytes gauge
+jvm_buffer_memory_used_bytes{id="direct"} 45056.0
+jvm_buffer_memory_used_bytes{id="mapped"} 0.0
+jvm_buffer_memory_used_bytes{id="mapped - 'non-volatile memory'"} 0.0
+
+# HELP jvm_memory_committed_bytes The amount of memory in bytes that is committed for the Java virtual machine to use
+# TYPE jvm_memory_committed_bytes gauge
+jvm_memory_committed_bytes{area="heap",id="G1 Eden Space"} 7.6546048E7
+jvm_memory_committed_bytes{area="heap",id="G1 Old Gen"} 1.23731968E8
+jvm_memory_committed_bytes{area="heap",id="G1 Survivor Space"} 1048576.0
+jvm_memory_committed_bytes{area="nonheap",id="CodeHeap 'non-nmethods'"} 2555904.0
+</code></pre>
+
+    <h3 id="openmetrics-format">Định dạng OpenMetrics</h3>
+
+    <p>Mặc định, endpoint trả về các metric ở định dạng Prometheus text (phiên bản 0.0.4) với content type:</p>
+
+    <pre><code>Content-Type: text/plain;version=0.0.4;charset=utf-8
+</code></pre>
+
+    <p>Để yêu cầu định dạng OpenMetrics (phiên bản 1.0.0), sử dụng header <code>Accept</code> như ví dụ curl sau:</p>
+
+    <pre><code>$ curl 'http://localhost:8080/actuator/prometheus' -i -X GET \
+    -H 'Accept: application/openmetrics-text; version=1.0.0; charset=utf-8'
+</code></pre>
+
+    <p>Response kết quả có status <code>HTTP/1.1 200 OK</code> với content type:</p>
+
+    <pre><code>Content-Type: application/openmetrics-text;version=1.0.0;charset=utf-8
+</code></pre>
+
+    <div class="admonition">
+      <p><strong>Lưu ý:</strong> Trong định dạng OpenMetrics, các khai báo <code># TYPE</code> và <code># HELP</code> xuất hiện trước các dòng metric (thứ tự ngược lại so với định dạng Prometheus text), và bao gồm một marker <code># EOF</code> ở cuối.</p>
+    </div>
+
+    <h2 id="retrieving-filtered-metrics">Truy xuất các Metric đã lọc</h2>
+
+    <p>Để truy xuất một tập hợp con các metric, có thể sử dụng query param như ví dụ curl sau:</p>
+
+    <pre><code>$ curl 'http://localhost:8080/actuator/prometheus?includedNames=jvm_memory_used_bytes%2Cjvm_memory_committed_bytes' -i -X GET
+</code></pre>
+
+    <p>Response kết quả tương tự như sau:</p>
+
+    <pre><code>HTTP/1.1 200 OK
+Content-Type: text/plain;version=0.0.4;charset=utf-8
+
+# HELP jvm_memory_committed_bytes The amount of memory in bytes that is committed for the Java virtual machine to use
+# TYPE jvm_memory_committed_bytes gauge
+jvm_memory_committed_bytes{area="heap",id="G1 Eden Space"} 7.6546048E7
+jvm_memory_committed_bytes{area="heap",id="G1 Old Gen"} 1.23731968E8
+jvm_memory_committed_bytes{area="heap",id="G1 Survivor Space"} 1048576.0
+jvm_memory_committed_bytes{area="nonheap",id="CodeHeap 'non-nmethods'"} 2555904.0
+jvm_memory_committed_bytes{area="nonheap",id="CodeHeap 'non-profiled nmethods'"} 3342336.0
+jvm_memory_committed_bytes{area="nonheap",id="CodeHeap 'profiled nmethods'"} 1.933312E7
+jvm_memory_committed_bytes{area="nonheap",id="Compressed Class Space"} 1.2058624E7
+jvm_memory_committed_bytes{area="nonheap",id="Metaspace"} 8.6376448E7
+
+# HELP jvm_memory_used_bytes The amount of used memory
+# TYPE jvm_memory_used_bytes gauge
+jvm_memory_used_bytes{area="heap",id="G1 Eden Space"} 6.6060288E7
+jvm_memory_used_bytes{area="heap",id="G1 Old Gen"} 8.689152E7
+jvm_memory_used_bytes{area="heap",id="G1 Survivor Space"} 1048576.0
+jvm_memory_used_bytes{area="nonheap",id="CodeHeap 'non-nmethods'"} 1418112.0
+jvm_memory_used_bytes{area="nonheap",id="CodeHeap 'non-profiled nmethods'"} 3291520.0
+jvm_memory_used_bytes{area="nonheap",id="CodeHeap 'profiled nmethods'"} 1.9316224E7
+jvm_memory_used_bytes{area="nonheap",id="Compressed Class Space"} 1.1658968E7
+jvm_memory_used_bytes{area="nonheap",id="Metaspace"} 8.554336E7
+</code></pre>
+
+    <h3 id="query-parameters">Query Parameter</h3>
+
+    <p>Endpoint sử dụng các query parameter sau để giới hạn các sample được trả về:</p>
+
+    <table>
+      <thead>
+        <tr>
+          <th>Parameter</th>
+          <th>Mô tả</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><code>includedNames</code></td>
+          <td>Giới hạn các sample về những sample khớp với các tên (phân tách bằng dấu phẩy).</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <nav id="page-nav" class="page-nav" aria-label="Điều hướng trang"></nav>
+  </main>
+</div>
+
+<footer id="site-footer" class="site-footer"></footer>
+
+</body>
+</html>

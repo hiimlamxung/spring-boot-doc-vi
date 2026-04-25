@@ -1,0 +1,318 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Thread Dump (threaddump) - Actuator REST APIs - Spring Boot 3.5.14 (Tiếng Việt)</title>
+<meta name="description" content="Bản dịch tiếng Việt của tài liệu Spring Boot 3.5.14 - Actuator endpoint: Thread Dump">
+<link rel="stylesheet" href="../styles.css">
+<script src="../nav.js" defer></script>
+<script src="../app.js" defer></script>
+</head>
+<body data-page="rest-api/threaddump.html">
+
+<header id="site-header" class="site-header"></header>
+
+<div class="layout">
+  <aside id="sidebar" class="sidebar" aria-label="Mục lục"></aside>
+
+  <main class="main">
+    <h1>Thread Dump (threaddump)</h1>
+
+    <p>Endpoint <code>threaddump</code> cung cấp một thread dump từ JVM của ứng dụng. Nó có thể trả về dữ liệu ở hai định dạng: JSON và plain text.</p>
+
+    <div class="admonition note">
+      <p><strong>Ghi chú:</strong> Endpoint này sử dụng HTTP header <code>Accept</code> để quyết định định dạng response:</p>
+      <ul>
+        <li><code>Accept: application/json</code> &rarr; response dạng JSON</li>
+        <li><code>Accept: text/plain</code> &rarr; response dạng plain text</li>
+      </ul>
+    </div>
+
+    <h2 id="retrieving-json">Lấy Thread Dump dưới dạng JSON</h2>
+
+    <p>Để lấy thread dump dưới dạng JSON, gửi một <code>GET</code> request tới endpoint, như ví dụ curl sau:</p>
+
+    <h3>Request</h3>
+    <pre><code>$ curl 'http://localhost:8080/actuator/threaddump' -i -X GET \
+    -H 'Accept: application/json'</code></pre>
+
+    <h3>Response</h3>
+    <pre><code>HTTP/1.1 200 OK
+Content-Type: application/json
+Content-Length: 42726</code></pre>
+
+    <h3 id="json-response-structure">Cấu trúc Response JSON</h3>
+
+    <p>Response chứa một mảng <code>threads</code> với thông tin chi tiết về từng thread. Bảng dưới đây mô tả đầy đủ cấu trúc response:</p>
+
+    <table>
+      <thead>
+        <tr>
+          <th>Path</th>
+          <th>Type</th>
+          <th>Mô tả</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><code>threads</code></td>
+          <td><code>Array</code></td>
+          <td>Các thread của JVM</td>
+        </tr>
+        <tr>
+          <td><code>threads.[].blockedCount</code></td>
+          <td><code>Number</code></td>
+          <td>Tổng số lần thread đã bị blocked</td>
+        </tr>
+        <tr>
+          <td><code>threads.[].blockedTime</code></td>
+          <td><code>Number</code></td>
+          <td>Thời gian (mili-giây) thread đã ở trạng thái blocked. Bằng -1 nếu thread contention monitoring bị tắt</td>
+        </tr>
+        <tr>
+          <td><code>threads.[].daemon</code></td>
+          <td><code>Boolean</code></td>
+          <td>Cho biết thread có phải là daemon thread hay không. Chỉ có sẵn trên Java 9 hoặc mới hơn</td>
+        </tr>
+        <tr>
+          <td><code>threads.[].inNative</code></td>
+          <td><code>Boolean</code></td>
+          <td>Cho biết thread có đang thực thi native code hay không</td>
+        </tr>
+        <tr>
+          <td><code>threads.[].lockName</code></td>
+          <td><code>String</code></td>
+          <td>Mô tả về object mà thread đang bị block trên đó, nếu có</td>
+        </tr>
+        <tr>
+          <td><code>threads.[].lockInfo</code></td>
+          <td><code>Object</code></td>
+          <td>Object mà thread đang bị block và chờ trên đó</td>
+        </tr>
+        <tr>
+          <td><code>threads.[].lockInfo.className</code></td>
+          <td><code>String</code></td>
+          <td>Tên class đầy đủ (fully qualified) của lock object</td>
+        </tr>
+        <tr>
+          <td><code>threads.[].lockInfo.identityHashCode</code></td>
+          <td><code>Number</code></td>
+          <td>Identity hash code của lock object</td>
+        </tr>
+        <tr>
+          <td><code>threads.[].lockedMonitors</code></td>
+          <td><code>Array</code></td>
+          <td>Các monitor đã được locked bởi thread này, nếu có</td>
+        </tr>
+        <tr>
+          <td><code>threads.[].lockedMonitors.[].className</code></td>
+          <td><code>String</code></td>
+          <td>Tên class của lock object</td>
+        </tr>
+        <tr>
+          <td><code>threads.[].lockedMonitors.[].identityHashCode</code></td>
+          <td><code>Number</code></td>
+          <td>Identity hash code của lock object</td>
+        </tr>
+        <tr>
+          <td><code>threads.[].lockedMonitors.[].lockedStackDepth</code></td>
+          <td><code>Number</code></td>
+          <td>Độ sâu stack tại vị trí monitor đã được locked</td>
+        </tr>
+        <tr>
+          <td><code>threads.[].lockedMonitors.[].lockedStackFrame</code></td>
+          <td><code>Object</code></td>
+          <td>Stack frame đã locked monitor</td>
+        </tr>
+        <tr>
+          <td><code>threads.[].lockedSynchronizers</code></td>
+          <td><code>Array</code></td>
+          <td>Các synchronizer đã được locked bởi thread này</td>
+        </tr>
+        <tr>
+          <td><code>threads.[].lockedSynchronizers.[].className</code></td>
+          <td><code>String</code></td>
+          <td>Tên class của synchronizer đã được locked</td>
+        </tr>
+        <tr>
+          <td><code>threads.[].lockedSynchronizers.[].identityHashCode</code></td>
+          <td><code>Number</code></td>
+          <td>Identity hash code của synchronizer đã được locked</td>
+        </tr>
+        <tr>
+          <td><code>threads.[].lockOwnerId</code></td>
+          <td><code>Number</code></td>
+          <td>ID của thread sở hữu object mà thread này đang bị block. Bằng <code>-1</code> nếu thread không bị block</td>
+        </tr>
+        <tr>
+          <td><code>threads.[].lockOwnerName</code></td>
+          <td><code>String</code></td>
+          <td>Tên của thread sở hữu object mà thread này đang bị block, nếu có</td>
+        </tr>
+        <tr>
+          <td><code>threads.[].priority</code></td>
+          <td><code>Number</code></td>
+          <td>Priority của thread. Chỉ có sẵn trên Java 9 hoặc mới hơn</td>
+        </tr>
+        <tr>
+          <td><code>threads.[].stackTrace</code></td>
+          <td><code>Array</code></td>
+          <td>Stack trace của thread</td>
+        </tr>
+        <tr>
+          <td><code>threads.[].stackTrace.[].classLoaderName</code></td>
+          <td><code>String</code></td>
+          <td>Tên của class loader của class chứa execution point được xác định bởi entry này, nếu có. Chỉ có sẵn trên Java 9 hoặc mới hơn</td>
+        </tr>
+        <tr>
+          <td><code>threads.[].stackTrace.[].className</code></td>
+          <td><code>String</code></td>
+          <td>Tên của class chứa execution point được xác định bởi entry này</td>
+        </tr>
+        <tr>
+          <td><code>threads.[].stackTrace.[].fileName</code></td>
+          <td><code>String</code></td>
+          <td>Tên của file source chứa execution point được xác định bởi entry này, nếu có</td>
+        </tr>
+        <tr>
+          <td><code>threads.[].stackTrace.[].lineNumber</code></td>
+          <td><code>Number</code></td>
+          <td>Số dòng của execution point được xác định bởi entry này. Là số âm nếu không xác định được</td>
+        </tr>
+        <tr>
+          <td><code>threads.[].stackTrace.[].methodName</code></td>
+          <td><code>String</code></td>
+          <td>Tên của method</td>
+        </tr>
+        <tr>
+          <td><code>threads.[].stackTrace.[].moduleName</code></td>
+          <td><code>String</code></td>
+          <td>Tên của module chứa execution point được xác định bởi entry này, nếu có. Chỉ có sẵn trên Java 9 hoặc mới hơn</td>
+        </tr>
+        <tr>
+          <td><code>threads.[].stackTrace.[].moduleVersion</code></td>
+          <td><code>String</code></td>
+          <td>Phiên bản của module chứa execution point được xác định bởi entry này, nếu có. Chỉ có sẵn trên Java 9 hoặc mới hơn</td>
+        </tr>
+        <tr>
+          <td><code>threads.[].stackTrace.[].nativeMethod</code></td>
+          <td><code>Boolean</code></td>
+          <td>Cho biết execution point có phải là native method hay không</td>
+        </tr>
+        <tr>
+          <td><code>threads.[].suspended</code></td>
+          <td><code>Boolean</code></td>
+          <td>Cho biết thread có đang bị suspended hay không</td>
+        </tr>
+        <tr>
+          <td><code>threads.[].threadId</code></td>
+          <td><code>Number</code></td>
+          <td>ID của thread</td>
+        </tr>
+        <tr>
+          <td><code>threads.[].threadName</code></td>
+          <td><code>String</code></td>
+          <td>Tên của thread</td>
+        </tr>
+        <tr>
+          <td><code>threads.[].threadState</code></td>
+          <td><code>String</code></td>
+          <td>Thread state (<code>NEW</code>, <code>RUNNABLE</code>, <code>BLOCKED</code>, <code>WAITING</code>, <code>TIMED_WAITING</code>, <code>TERMINATED</code>)</td>
+        </tr>
+        <tr>
+          <td><code>threads.[].waitedCount</code></td>
+          <td><code>Number</code></td>
+          <td>Tổng số lần thread đã chờ notification</td>
+        </tr>
+        <tr>
+          <td><code>threads.[].waitedTime</code></td>
+          <td><code>Number</code></td>
+          <td>Thời gian (mili-giây) thread đã ở trạng thái waiting. Bằng -1 nếu thread contention monitoring bị tắt</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <h3 id="json-example">Ví dụ Response JSON</h3>
+    <pre><code>{
+  "threads" : [ {
+    "threadName" : "Test worker",
+    "threadId" : 1,
+    "blockedTime" : -1,
+    "blockedCount" : 39,
+    "waitedTime" : -1,
+    "waitedCount" : 160,
+    "lockOwnerId" : -1,
+    "daemon" : false,
+    "inNative" : false,
+    "suspended" : false,
+    "threadState" : "RUNNABLE",
+    "priority" : 5,
+    "stackTrace" : [ {
+      "moduleName" : "java.management",
+      "moduleVersion" : "17.0.19",
+      "methodName" : "dumpThreads0",
+      "fileName" : "ThreadImpl.java",
+      "lineNumber" : -2,
+      "nativeMethod" : true,
+      "className" : "sun.management.ThreadImpl"
+    } ],
+    "lockedMonitors" : [ ],
+    "lockedSynchronizers" : [ ]
+  } ]
+}</code></pre>
+
+    <h2 id="retrieving-text">Lấy Thread Dump dưới dạng Text</h2>
+
+    <p>Để lấy thread dump dưới dạng text, gửi một <code>GET</code> request tới endpoint với header <code>Accept: text/plain</code>, như ví dụ curl sau:</p>
+
+    <h3>Request</h3>
+    <pre><code>$ curl 'http://localhost:8080/actuator/threaddump' -i -X GET \
+    -H 'Accept: text/plain'</code></pre>
+
+    <h3>Response</h3>
+    <pre><code>HTTP/1.1 200 OK
+Content-Type: text/plain;charset=UTF-8
+Content-Length: 26613</code></pre>
+
+    <h3 id="text-example">Ví dụ Response dạng Text</h3>
+    <pre><code>2026-04-23 13:48:19
+Full thread dump OpenJDK 64-Bit Server VM (17.0.19+11-LTS mixed mode, sharing):
+
+"Test worker" - Thread t@1
+   java.lang.Thread.State: RUNNABLE
+	at java.management@17.0.19/sun.management.ThreadImpl.dumpThreads0(Native Method)
+	at java.management@17.0.19/sun.management.ThreadImpl.dumpAllThreads(ThreadImpl.java:528)
+	at java.management@17.0.19/sun.management.ThreadImpl.dumpAllThreads(ThreadImpl.java:516)
+	at app//org.springframework.boot.actuate.management.ThreadDumpEndpoint.getFormattedThreadDump(ThreadDumpEndpoint.java:52)
+	at app//org.springframework.boot.actuate.management.ThreadDumpEndpoint.textThreadDump(ThreadDumpEndpoint.java:48)
+    ...
+
+"Reference Handler" - Thread t@2
+   java.lang.Thread.State: RUNNABLE
+	at java.base@17.0.19/java.lang.ref.Reference.waitForReferencePendingList(Native Method)
+	at java.base@17.0.19/java.lang.ref.Reference.processPendingReferences(Reference.java:253)
+	at java.base@17.0.19/java.lang.ref.Reference$ReferenceHandler.run(Reference.java:215)
+
+   Locked ownable synchronizers:
+	- None
+
+"Finalizer" - Thread t@3
+   java.lang.Thread.State: WAITING
+	at java.base@17.0.19/java.lang.Object.wait(Native Method)
+	- waiting on &lt;4d979f76&gt; (a java.lang.ref.ReferenceQueue$Lock)
+	at java.base@17.0.19/java.lang.ref.ReferenceQueue.remove(ReferenceQueue.java:155)
+	at java.base@17.0.19/java.lang.ref.ReferenceQueue.remove(ReferenceQueue.java:176)
+	at java.base@17.0.19/java.lang.ref.Finalizer$FinalizerThread.run(Finalizer.java:172)
+
+   Locked ownable synchronizers:
+	- None</code></pre>
+
+    <nav id="page-nav" class="page-nav" aria-label="Điều hướng trang"></nav>
+  </main>
+</div>
+
+<footer id="site-footer" class="site-footer"></footer>
+
+</body>
+</html>

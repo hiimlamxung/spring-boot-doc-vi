@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Spring Boot AntLib Module - Spring Boot 3.5.14 (Tiếng Việt)</title>
+<meta name="description" content="Bản dịch tiếng Việt của tài liệu Spring Boot 3.5.14 - Spring Boot AntLib Module">
+<link rel="stylesheet" href="../styles.css">
+<script src="../nav.js" defer></script>
+<script src="../app.js" defer></script>
+</head>
+<body data-page="build-tool-plugins/antlib.html">
+
+<header id="site-header" class="site-header"></header>
+
+<div class="layout">
+  <aside id="sidebar" class="sidebar" aria-label="Mục lục"></aside>
+
+  <main class="main">
+    <h1>Spring Boot AntLib Module</h1>
+
+    <p>Module Spring Boot AntLib cung cấp các hỗ trợ cơ bản cho Apache Ant, cho phép bạn tạo các file JAR có thể thực thi (executable JAR). Để sử dụng module, bạn cần khai báo thêm namespace <code>spring-boot</code> trong file <code>build.xml</code>, như được trình bày trong ví dụ sau:</p>
+
+<pre><code>&lt;project xmlns:ivy="antlib:org.apache.ivy.ant"
+	xmlns:spring-boot="antlib:org.springframework.boot.ant"
+	name="myapp" default="build"&gt;
+	...
+&lt;/project&gt;
+</code></pre>
+
+    <p>Bạn cần khởi chạy Ant với tùy chọn <code>-lib</code> trỏ đến file JAR <code>spring-boot-antlib</code>, như ví dụ sau:</p>
+
+<pre><code>$ ant -lib &lt;thư mục chứa spring-boot-antlib-3.5.14.jar&gt;
+</code></pre>
+
+    <div class="admonition tip">
+      <p>Phần <a href="../reference/using/build-systems.html#using.build-systems.ant">"Using Apache Ant with spring-boot-antlib"</a> trong tài liệu tham chiếu (reference) cung cấp một ví dụ đầy đủ hơn.</p>
+    </div>
+
+    <h2 id="antlib.tasks.exejar">Spring Boot Ant Task — exejar</h2>
+
+    <p>Khi đã khai báo namespace <code>spring-boot</code>, bạn có thể sử dụng task <code>exejar</code> như sau:</p>
+
+<pre><code>&lt;spring-boot:exejar destfile="target/my-application.jar"
+		classes="target/classes" start-class="com.example.MyApplication"&gt;
+	&lt;resources&gt;
+		&lt;fileset dir="src/main/resources" /&gt;
+	&lt;/resources&gt;
+	&lt;lib&gt;
+		&lt;fileset dir="lib" /&gt;
+	&lt;/lib&gt;
+&lt;/spring-boot:exejar&gt;
+</code></pre>
+
+    <p>Bảng sau mô tả các thuộc tính (attribute) có sẵn:</p>
+
+    <table>
+      <thead>
+        <tr>
+          <th>Attribute</th>
+          <th>Mô tả</th>
+          <th>Bắt buộc</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><code>destfile</code></td>
+          <td>File JAC đích sẽ được tạo ra</td>
+          <td>Có</td>
+        </tr>
+        <tr>
+          <td><code>classes</code></td>
+          <td>Thư mục gốc (root directory) chứa các file class Java</td>
+          <td>Có</td>
+        </tr>
+        <tr>
+          <td><code>start-class</code></td>
+          <td>Class chính (main application class) sẽ được chạy</td>
+          <td>Không (mặc định là class đầu tiên được tìm thấy có khai báo <code>public static void main(String[] args)</code>)</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <h3 id="antlib.tasks.exejar.nested-elements">Nested Elements</h3>
+
+    <p>Task <code>exejar</code> hỗ trợ một vài nested element (phần tử lồng nhau), được liệt kê trong bảng sau:</p>
+
+    <table>
+      <thead>
+        <tr>
+          <th>Element</th>
+          <th>Mô tả</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><code>resources</code></td>
+          <td>Một hoặc nhiều <a href="https://ant.apache.org/manual/Types/resources.html#collection">Resource Collection</a> mô tả các tập tin tài nguyên (resource) sẽ được thêm vào file JAR cuối cùng.</td>
+        </tr>
+        <tr>
+          <td><code>lib</code></td>
+          <td>Một hoặc nhiều <a href="https://ant.apache.org/manual/Types/resources.html#collection">Resource Collection</a> phải được thêm vào tập hợp các thư viện JAR tạo nên runtime classpath của ứng dụng.</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <h2 id="antlib.examples">Examples</h2>
+
+    <p>Phần này trình bày một số ví dụ về cách sử dụng Ant.</p>
+
+    <h3 id="antlib.examples.exejar.specifying-start-class">Chỉ định Start Class</h3>
+
+<pre><code>&lt;spring-boot:exejar destfile="target/my-application.jar"
+		classes="target/classes" start-class="com.example.MyApplication"&gt;
+	&lt;resources&gt;
+		&lt;fileset dir="src/main/resources" /&gt;
+	&lt;/resources&gt;
+	&lt;lib&gt;
+		&lt;fileset dir="lib" /&gt;
+	&lt;/lib&gt;
+&lt;/spring-boot:exejar&gt;
+</code></pre>
+
+    <h3 id="antlib.examples.exejar.detect-start-class">Tự động phát hiện Start Class</h3>
+
+    <p>Nếu bạn sử dụng quy ước chuẩn để đặt tên cho main class của mình, có thể bỏ qua thuộc tính <code>start-class</code>, như ví dụ sau:</p>
+
+<pre><code>&lt;exejar destfile="target/my-application.jar" classes="target/classes"&gt;
+	&lt;lib&gt;
+		&lt;fileset dir="lib" /&gt;
+	&lt;/lib&gt;
+&lt;/exejar&gt;
+</code></pre>
+
+    <h2 id="antlib.findmainclass">Spring Boot Ant Task — findmainclass</h2>
+
+    <p><code>spring-boot-antlib</code> cũng cung cấp task tiện ích <code>findmainclass</code> có thể được dùng để định vị một class có khai báo phương thức <code>main</code>. Bạn có thể sử dụng task này như sau:</p>
+
+<pre><code>&lt;findmainclass property="main-class" classesroot="target/classes" /&gt;
+</code></pre>
+
+    <p>Bảng sau mô tả các thuộc tính (attribute) có sẵn:</p>
+
+    <table>
+      <thead>
+        <tr>
+          <th>Attribute</th>
+          <th>Mô tả</th>
+          <th>Bắt buộc</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><code>classesroot</code></td>
+          <td>Thư mục gốc (root directory) chứa các file class Java</td>
+          <td>Có (trừ khi đã chỉ định <code>mainclass</code>)</td>
+        </tr>
+        <tr>
+          <td><code>mainclass</code></td>
+          <td>Có thể được dùng để bỏ qua bước tìm kiếm bằng cách chỉ định trực tiếp main class</td>
+          <td>Không</td>
+        </tr>
+        <tr>
+          <td><code>property</code></td>
+          <td>Ant property sẽ được dùng để lưu kết quả</td>
+          <td>Không (kết quả sẽ được ghi log nếu không khai báo)</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <h3 id="antlib.findmainclass.examples">Examples</h3>
+
+    <p>Phần này trình bày một số ví dụ về cách sử dụng task <code>findmainclass</code>.</p>
+
+    <h4 id="antlib.findmainclass.examples.find-and-log">Tìm và ghi log</h4>
+
+<pre><code>&lt;findmainclass classesroot="target/classes" /&gt;
+</code></pre>
+
+    <h4 id="antlib.findmainclass.examples.find-and-set">Tìm và gán property</h4>
+
+<pre><code>&lt;findmainclass classesroot="target/classes" property="main-class" /&gt;
+</code></pre>
+
+    <h4 id="antlib.findmainclass.examples.override-and-set">Ghi đè và gán property</h4>
+
+<pre><code>&lt;findmainclass mainclass="com.example.MainClass" property="main-class" /&gt;
+</code></pre>
+
+    <nav id="page-nav" class="page-nav" aria-label="Điều hướng trang"></nav>
+  </main>
+</div>
+
+<footer id="site-footer" class="site-footer"></footer>
+
+</body>
+</html>

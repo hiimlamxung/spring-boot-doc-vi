@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Executable Jar Restrictions - Spring Boot 3.5.14 (Tiếng Việt)</title>
+<meta name="description" content="Bản dịch tiếng Việt của tài liệu Spring Boot 3.5.14 - Executable Jar: Restrictions">
+<link rel="stylesheet" href="../../styles.css">
+<script src="../../nav.js" defer></script>
+<script src="../../app.js" defer></script>
+</head>
+<body data-page="specifications/executable-jar/restrictions.html">
+<header id="site-header" class="site-header"></header>
+<div class="layout">
+  <aside id="sidebar" class="sidebar" aria-label="Mục lục"></aside>
+  <main class="main">
+    <h1>Executable Jar Restrictions</h1>
+
+    <p>Khi làm việc với một ứng dụng được đóng gói bằng Spring Boot Loader (executable jar), có một số restrictions mà bạn cần lưu ý. Trang này ghi lại những hạn chế chính cần xem xét khi sử dụng các executable jar files.</p>
+
+    <h2 id="zip-entry-compression">ZIP entry compression</h2>
+    <p>Đối với một nested jar, <code>ZipEntry</code> phải được lưu bằng phương thức <code>ZipEntry.STORED</code>. Điều này là bắt buộc để cho phép seek trực tiếp đến nội dung riêng lẻ bên trong nested jar. Nội dung của chính nested jar file vẫn có thể được nén (compressed), cũng như bất kỳ entry nào khác trong outer jar.</p>
+
+    <div class="admonition admonition-note">
+      <p class="admonition-title">Ghi chú</p>
+      <p>Tham khảo: <a href="https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/util/zip/ZipEntry.html#STORED"><code>ZipEntry.STORED</code></a> trong tài liệu Java SE.</p>
+    </div>
+
+    <h2 id="system-classpath">System classpath</h2>
+    <p>Các ứng dụng được khởi chạy nên sử dụng <code>Thread.getContextClassLoader()</code> khi load các class (hầu hết các thư viện và framework đều làm điều này theo mặc định). Việc cố gắng load các class của nested jar bằng <code>ClassLoader.getSystemClassLoader()</code> sẽ thất bại.</p>
+
+    <p><code>java.util.Logging</code> luôn sử dụng system classloader; vì lý do này, bạn nên cân nhắc sử dụng một implementation logging khác.</p>
+
+    <div class="admonition admonition-warning">
+      <p class="admonition-title">Cảnh báo</p>
+      <p>Khi sử dụng nested jars, hãy ưu tiên các logging framework có hỗ trợ context classloader (ví dụ: Logback, Log4j2) thay vì <code>java.util.Logging</code>.</p>
+    </div>
+
+    <h2 id="signed-jars">Signed JAR files</h2>
+    <p>Spring Boot Loader không hỗ trợ signed jars ở dạng nested. Nếu bạn cần sử dụng các signed JAR, hãy đảm bảo chúng nằm trên system classpath thay vì được lồng (nested) bên trong executable jar của bạn.</p>
+
+    <h2 id="dieu-huong">Điều hướng</h2>
+    <ul>
+      <li>Trước: <a href="property-launcher.html">PropertiesLauncher Features</a></li>
+      <li>Tiếp theo: <a href="alternatives.html">Alternative Single Jar Solutions</a></li>
+      <li>Cha: <a href="index.html">The Executable Jar Format</a></li>
+    </ul>
+
+    <nav id="page-nav" class="page-nav" aria-label="Điều hướng trang"></nav>
+  </main>
+</div>
+<footer id="site-footer" class="site-footer"></footer>
+</body>
+</html>

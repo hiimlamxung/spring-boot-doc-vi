@@ -1,0 +1,319 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Ahead-of-Time Processing - Maven Plugin - Spring Boot 3.5.14 (Tiếng Việt)</title>
+<meta name="description" content="Bản dịch tiếng Việt của tài liệu Spring Boot 3.5.14 - Maven Plugin: AOT">
+<link rel="stylesheet" href="../../styles.css">
+<script src="../../nav.js" defer></script>
+<script src="../../app.js" defer></script>
+</head>
+<body data-page="build-tool-plugins/maven-plugin/aot.html">
+
+<header id="site-header" class="site-header"></header>
+
+<div class="layout">
+  <aside id="sidebar" class="sidebar" aria-label="Mục lục"></aside>
+
+  <main class="main">
+    <h1>Ahead-of-Time Processing</h1>
+
+    <p>Spring AOT (Ahead-of-Time) là một quy trình xử lý ở thời điểm build (build-time) nhằm phân tích ứng dụng của bạn và sinh ra một phiên bản đã được tối ưu hóa. Đây là bước <strong>bắt buộc</strong> để chạy một <code>ApplicationContext</code> của Spring trong native image.</p>
+
+    <p>Spring Boot Maven plugin cung cấp các goal để xử lý AOT trên cả mã nguồn của ứng dụng (application code) lẫn mã nguồn kiểm thử (test code).</p>
+
+    <h2 id="processing-applications">Xử lý ứng dụng (Processing Applications)</h2>
+
+    <h3 id="basic-configuration">Cấu hình cơ bản</h3>
+
+    <p>Thêm một execution cho goal <code>process-aot</code>:</p>
+
+    <pre><code class="language-xml">&lt;plugin&gt;
+    &lt;groupId&gt;org.springframework.boot&lt;/groupId&gt;
+    &lt;artifactId&gt;spring-boot-maven-plugin&lt;/artifactId&gt;
+    &lt;executions&gt;
+        &lt;execution&gt;
+            &lt;id&gt;process-aot&lt;/id&gt;
+            &lt;goals&gt;
+                &lt;goal&gt;process-aot&lt;/goal&gt;
+            &lt;/goals&gt;
+        &lt;/execution&gt;
+    &lt;/executions&gt;
+&lt;/plugin&gt;
+</code></pre>
+
+    <div class="admonition note">
+      <p><strong>Lưu ý quan trọng:</strong> Vì <code>BeanFactory</code> được chuẩn bị đầy đủ ở thời điểm build, nên các điều kiện (conditions) cũng được đánh giá tại thời điểm này. Điều này có một vài khác biệt tinh tế so với những gì bạn có thể đã quen. Để chọn bật (opt-in) hoặc tắt (opt-out) các tính năng cụ thể, bạn cần cấu hình môi trường (environment) được dùng tại thời điểm build. Goal <code>process-aot</code> chia sẻ các thuộc tính (properties) với <a href="run.html">goal run</a> cho mục đích này.</p>
+    </div>
+
+    <h3 id="using-the-native-profile">Sử dụng profile <code>native</code></h3>
+
+    <p>Nếu bạn dùng <code>spring-boot-starter-parent</code> làm parent của project, có sẵn một profile <code>native</code> giúp đơn giản hóa việc build native image.</p>
+
+    <h4 id="what-the-native-profile-configures">Profile <code>native</code> cấu hình những gì</h4>
+
+    <p>Đó là một profile của Maven, áp dụng các cấu hình sau đây khi được kích hoạt:</p>
+
+    <ul>
+      <li>Thực thi <code>process-aot</code> khi Spring Boot Maven Plugin được áp dụng.</li>
+      <li>Cấu hình phù hợp cho <a href="build-image.html">build-image</a> để tạo native image.</li>
+      <li>Các giá trị mặc định hợp lý cho <a href="https://graalvm.github.io/native-build-tools/0.10.6/maven-plugin.html">Native Build Tools Maven Plugin</a>, gồm:
+        <ul>
+          <li>Sử dụng classpath thô (raw classpath), không phải file jar đã được repackage.</li>
+          <li>Kiểm tra (validate) phiên bản GraalVM phù hợp.</li>
+          <li>Tải xuống reachability metadata của bên thứ ba (third-party reachability metadata).</li>
+        </ul>
+      </li>
+    </ul>
+
+    <h4 id="module-configuration">Cấu hình module</h4>
+
+    <p>Trong các module đại diện cho ứng dụng, bạn cần định nghĩa hai plugin sau:</p>
+
+    <pre><code class="language-xml">&lt;plugin&gt;
+    &lt;groupId&gt;org.graalvm.buildtools&lt;/groupId&gt;
+    &lt;artifactId&gt;native-maven-plugin&lt;/artifactId&gt;
+&lt;/plugin&gt;
+&lt;plugin&gt;
+    &lt;groupId&gt;org.springframework.boot&lt;/groupId&gt;
+    &lt;artifactId&gt;spring-boot-maven-plugin&lt;/artifactId&gt;
+&lt;/plugin&gt;
+</code></pre>
+
+    <h4 id="building-native-images">Build native image</h4>
+
+    <p>Bạn có thể build native image bằng Cloud Native Buildpacks hoặc Native Image Build Tools thông qua dòng lệnh.</p>
+
+    <div class="admonition note">
+      <p><strong>Lưu ý:</strong> Vì sử dụng classpath thô, native image sẽ không biết đến <code>MANIFEST.MF</code>. Nếu cần đọc nội dung manifest (ví dụ: lấy implementation version), bạn nên cấu hình <code>classesDirectory</code> để sử dụng file jar thông thường.</p>
+    </div>
+
+    <h4 id="multi-module-projects">Project đa module (Multi-Module Projects)</h4>
+
+    <p>Đối với project đa module, hãy tạo một bản tùy biến của profile <code>native</code> trong file POM gốc.</p>
+
+    <p><strong>Với Cloud Native Buildpacks:</strong></p>
+
+    <pre><code class="language-xml">&lt;profile&gt;
+    &lt;id&gt;native&lt;/id&gt;
+    &lt;build&gt;
+        &lt;pluginManagement&gt;
+            &lt;plugins&gt;
+                &lt;plugin&gt;
+                    &lt;groupId&gt;org.springframework.boot&lt;/groupId&gt;
+                    &lt;artifactId&gt;spring-boot-maven-plugin&lt;/artifactId&gt;
+                    &lt;executions&gt;
+                        &lt;execution&gt;
+                            &lt;id&gt;build-image&lt;/id&gt;
+                            &lt;goals&gt;
+                                &lt;goal&gt;build-image-no-fork&lt;/goal&gt;
+                            &lt;/goals&gt;
+                        &lt;/execution&gt;
+                    &lt;/executions&gt;
+                &lt;/plugin&gt;
+            &lt;/plugins&gt;
+        &lt;/pluginManagement&gt;
+    &lt;/build&gt;
+&lt;/profile&gt;
+</code></pre>
+
+    <p><strong>Với Native Build Tools:</strong></p>
+
+    <pre><code class="language-xml">&lt;profile&gt;
+    &lt;id&gt;native&lt;/id&gt;
+    &lt;build&gt;
+        &lt;pluginManagement&gt;
+            &lt;plugins&gt;
+                &lt;plugin&gt;
+                    &lt;groupId&gt;org.graalvm.buildtools&lt;/groupId&gt;
+                    &lt;artifactId&gt;native-maven-plugin&lt;/artifactId&gt;
+                    &lt;executions&gt;
+                        &lt;execution&gt;
+                            &lt;id&gt;build-image&lt;/id&gt;
+                            &lt;goals&gt;
+                                &lt;goal&gt;compile-no-fork&lt;/goal&gt;
+                            &lt;/goals&gt;
+                        &lt;/execution&gt;
+                    &lt;/executions&gt;
+                &lt;/plugin&gt;
+            &lt;/plugins&gt;
+        &lt;/pluginManagement&gt;
+    &lt;/build&gt;
+&lt;/profile&gt;
+</code></pre>
+
+    <p><strong>Lệnh build:</strong></p>
+
+    <pre><code class="language-bash">$ mvn package -Pnative
+</code></pre>
+
+    <h2 id="process-aot-goal">Goal <code>spring-boot:process-aot</code></h2>
+
+    <p><code>org.springframework.boot:spring-boot-maven-plugin:3.5.14</code></p>
+
+    <p>Gọi engine AOT trên ứng dụng (application).</p>
+
+    <h3 id="process-aot-required">Tham số bắt buộc</h3>
+
+    <table>
+      <thead>
+        <tr><th>Tên</th><th>Kiểu</th><th>Mặc định</th></tr>
+      </thead>
+      <tbody>
+        <tr><td><code>classesDirectory</code></td><td><code>File</code></td><td><code>${project.build.outputDirectory}</code></td></tr>
+        <tr><td><code>generatedClasses</code></td><td><code>File</code></td><td><code>${project.build.directory}/spring-aot/main/classes</code></td></tr>
+        <tr><td><code>generatedResources</code></td><td><code>File</code></td><td><code>${project.build.directory}/spring-aot/main/resources</code></td></tr>
+        <tr><td><code>generatedSources</code></td><td><code>File</code></td><td><code>${project.build.directory}/spring-aot/main/sources</code></td></tr>
+      </tbody>
+    </table>
+
+    <h3 id="process-aot-optional">Tham số tùy chọn</h3>
+
+    <table>
+      <thead>
+        <tr><th>Tên</th><th>Kiểu</th><th>Mặc định</th></tr>
+      </thead>
+      <tbody>
+        <tr><td><code>arguments</code></td><td><code>String[]</code></td><td>—</td></tr>
+        <tr><td><code>compilerArguments</code></td><td><code>String</code></td><td>—</td></tr>
+        <tr><td><code>excludeGroupIds</code></td><td><code>String</code></td><td>—</td></tr>
+        <tr><td><code>excludes</code></td><td><code>List</code></td><td>—</td></tr>
+        <tr><td><code>includes</code></td><td><code>List</code></td><td>—</td></tr>
+        <tr><td><code>jvmArguments</code></td><td><code>String</code></td><td>—</td></tr>
+        <tr><td><code>mainClass</code></td><td><code>String</code></td><td>—</td></tr>
+        <tr><td><code>profiles</code></td><td><code>String[]</code></td><td>—</td></tr>
+        <tr><td><code>skip</code></td><td><code>boolean</code></td><td><code>false</code></td></tr>
+        <tr><td><code>systemPropertyVariables</code></td><td><code>Map</code></td><td>—</td></tr>
+      </tbody>
+    </table>
+
+    <h3 id="process-aot-details">Chi tiết các tham số chính</h3>
+
+    <ul>
+      <li><strong><code>arguments</code></strong>: Các argument của ứng dụng được dùng cho quá trình xử lý AOT.</li>
+      <li><strong><code>classesDirectory</code></strong>: Thư mục chứa classes và resources.</li>
+      <li><strong><code>compilerArguments</code></strong>: Các argument cho quá trình AOT compile (khi truyền nhiều giá trị qua dòng lệnh, hãy bao bọc trong dấu ngoặc kép).</li>
+      <li><strong><code>generatedClasses</code> / <code>generatedResources</code> / <code>generatedSources</code></strong>: Các thư mục đầu ra cho artifact được sinh ra (generated source/classes/resources).</li>
+      <li><strong><code>jvmArguments</code></strong>: Các JVM argument dùng cho tiến trình AOT.</li>
+      <li><strong><code>mainClass</code></strong>: Main class cho AOT (sẽ được tự động phát hiện nếu không chỉ định).</li>
+      <li><strong><code>profiles</code></strong>: Các Spring profile được dùng trong xử lý AOT.</li>
+      <li><strong><code>skip</code></strong>: Bỏ qua việc thực thi (user property: <code>spring-boot.aot.skip</code>).</li>
+      <li><strong><code>systemPropertyVariables</code></strong>: Các JVM system property cho tiến trình AOT.</li>
+    </ul>
+
+    <h2 id="processing-tests">Xử lý kiểm thử (Processing Tests)</h2>
+
+    <p>Engine AOT có thể áp dụng cho các test JUnit 5 sử dụng Test Context Framework của Spring. Các test phù hợp sẽ được xử lý bởi AOT và được thực thi trong native image.</p>
+
+    <div class="admonition note">
+      <p><strong>Lưu ý:</strong> Các test sẽ không được xử lý khi bạn bỏ qua chúng bằng property <code>maven.test.skip</code>.</p>
+    </div>
+
+    <h3 id="nativetest-profile">Profile <code>nativeTest</code></h3>
+
+    <p><code>spring-boot-starter-parent</code> định nghĩa một profile <code>nativeTest</code> với các cấu hình sau:</p>
+
+    <ul>
+      <li>Thực thi <code>process-test-aot</code> khi Spring Boot Maven Plugin được áp dụng.</li>
+      <li>Thực thi các test thông qua Native Build Tools Maven Plugin với các giá trị mặc định hợp lý:
+        <ul>
+          <li>Sử dụng classpath thô (raw classpath).</li>
+          <li>Kiểm tra phiên bản GraalVM phù hợp.</li>
+          <li>Tải xuống third-party reachability metadata.</li>
+        </ul>
+      </li>
+    </ul>
+
+    <h3 id="setup">Thiết lập</h3>
+
+    <p>Trong các module đại diện cho ứng dụng, bạn cần định nghĩa hai plugin tương tự như đối với AOT của ứng dụng:</p>
+
+    <pre><code class="language-xml">&lt;plugin&gt;
+    &lt;groupId&gt;org.graalvm.buildtools&lt;/groupId&gt;
+    &lt;artifactId&gt;native-maven-plugin&lt;/artifactId&gt;
+&lt;/plugin&gt;
+&lt;plugin&gt;
+    &lt;groupId&gt;org.springframework.boot&lt;/groupId&gt;
+    &lt;artifactId&gt;spring-boot-maven-plugin&lt;/artifactId&gt;
+&lt;/plugin&gt;
+</code></pre>
+
+    <p><strong>Lệnh build và chạy test:</strong></p>
+
+    <pre><code class="language-bash">$ mvn test -PnativeTest
+</code></pre>
+
+    <h2 id="process-test-aot-goal">Goal <code>spring-boot:process-test-aot</code></h2>
+
+    <p><code>org.springframework.boot:spring-boot-maven-plugin:3.5.14</code></p>
+
+    <p>Gọi engine AOT trên test.</p>
+
+    <h3 id="process-test-aot-required">Tham số bắt buộc</h3>
+
+    <table>
+      <thead>
+        <tr><th>Tên</th><th>Kiểu</th><th>Mặc định</th></tr>
+      </thead>
+      <tbody>
+        <tr><td><code>classesDirectory</code></td><td><code>File</code></td><td><code>${project.build.outputDirectory}</code></td></tr>
+        <tr><td><code>generatedClasses</code></td><td><code>File</code></td><td><code>${project.build.directory}/spring-aot/main/classes</code></td></tr>
+        <tr><td><code>generatedResources</code></td><td><code>File</code></td><td><code>${project.build.directory}/spring-aot/test/resources</code></td></tr>
+        <tr><td><code>generatedSources</code></td><td><code>File</code></td><td><code>${project.build.directory}/spring-aot/test/sources</code></td></tr>
+        <tr><td><code>generatedTestClasses</code></td><td><code>File</code></td><td><code>${project.build.directory}/spring-aot/test/classes</code></td></tr>
+        <tr><td><code>testClassesDirectory</code></td><td><code>File</code></td><td><code>${project.build.testOutputDirectory}</code></td></tr>
+      </tbody>
+    </table>
+
+    <h3 id="process-test-aot-optional">Tham số tùy chọn</h3>
+
+    <table>
+      <thead>
+        <tr><th>Tên</th><th>Kiểu</th><th>Mặc định</th></tr>
+      </thead>
+      <tbody>
+        <tr><td><code>compilerArguments</code></td><td><code>String</code></td><td>—</td></tr>
+        <tr><td><code>excludeGroupIds</code></td><td><code>String</code></td><td>—</td></tr>
+        <tr><td><code>excludes</code></td><td><code>List</code></td><td>—</td></tr>
+        <tr><td><code>includes</code></td><td><code>List</code></td><td>—</td></tr>
+        <tr><td><code>jvmArguments</code></td><td><code>String</code></td><td>—</td></tr>
+        <tr><td><code>skip</code></td><td><code>boolean</code></td><td><code>false</code></td></tr>
+        <tr><td><code>systemPropertyVariables</code></td><td><code>Map</code></td><td>—</td></tr>
+      </tbody>
+    </table>
+
+    <h3 id="process-test-aot-details">Chi tiết các tham số chính</h3>
+
+    <ul>
+      <li><strong><code>classesDirectory</code></strong>: Classes và resources được dùng để thực thi test.</li>
+      <li><strong><code>testClassesDirectory</code></strong>: Test classes và resources.</li>
+      <li><strong><code>generatedTestClasses</code></strong>: Thư mục đầu ra cho các test class được sinh ra.</li>
+      <li><strong><code>generatedResources</code> / <code>generatedSources</code></strong>: Các thư mục đầu ra cho các test artifact được sinh ra.</li>
+      <li>Các tham số khác hoạt động tương tự như goal <code>process-aot</code> của ứng dụng.</li>
+    </ul>
+
+    <h2 id="important-notes">Lưu ý quan trọng</h2>
+
+    <ol>
+      <li><strong>Chuẩn bị BeanFactory:</strong> Cả tiến trình AOT của ứng dụng lẫn của test đều chuẩn bị đầy đủ <code>BeanFactory</code> ở thời điểm build, nghĩa là các condition được đánh giá tại thời điểm build chứ không phải runtime.</li>
+      <li><strong>Truy cập Manifest:</strong> Việc dùng classpath thô đồng nghĩa với việc native image sẽ không biết đến <code>MANIFEST.MF</code>. Để đọc nội dung manifest (ví dụ implementation version), hãy cấu hình <code>classesDirectory</code> sử dụng file jar thông thường.</li>
+      <li><strong>Cấu hình theo profile:</strong> Sử dụng Spring profile và biến môi trường để kiểm soát những tính năng nào sẽ được đưa vào trong quá trình xử lý AOT.</li>
+    </ol>
+
+    <h2 id="related-documentation">Tài liệu liên quan</h2>
+
+    <ul>
+      <li><a href="../../reference/packaging/native-image/index.html">GraalVM Native Images Support</a></li>
+      <li><a href="run.html">Chạy ứng dụng với Maven (Running Your Application with Maven)</a></li>
+      <li><a href="integration-tests.html">Chạy Integration Tests</a></li>
+    </ul>
+
+    <nav id="page-nav" class="page-nav" aria-label="Điều hướng trang"></nav>
+  </main>
+</div>
+
+<footer id="site-footer" class="site-footer"></footer>
+
+</body>
+</html>

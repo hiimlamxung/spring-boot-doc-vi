@@ -1,0 +1,397 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Metadata Format - Spring Boot 3.5.14 (Tiếng Việt)</title>
+<meta name="description" content="Bản dịch tiếng Việt của tài liệu Spring Boot 3.5.14 - Configuration Metadata: Format">
+<link rel="stylesheet" href="../../styles.css">
+<script src="../../nav.js" defer></script>
+<script src="../../app.js" defer></script>
+</head>
+<body data-page="specifications/configuration-metadata/format.html">
+<header id="site-header" class="site-header"></header>
+<div class="layout">
+  <aside id="sidebar" class="sidebar" aria-label="Mục lục"></aside>
+  <main class="main">
+    <h1>Metadata Format</h1>
+
+    <p>Các file configuration metadata được đặt bên trong các file jar tại đường dẫn <code>META-INF/spring-configuration-metadata.json</code>. Chúng sử dụng định dạng JSON với các item được phân loại dưới dạng "groups" hoặc "properties", các giá trị gợi ý bổ sung được phân loại dưới dạng "hints", và các item bị bỏ qua nằm dưới "ignored". Ví dụ sau cho thấy một file metadata điển hình:</p>
+
+    <pre><code class="language-json">{
+  "groups": [
+    {
+      "name": "server",
+      "type": "org.springframework.boot.autoconfigure.web.ServerProperties",
+      "sourceType": "org.springframework.boot.autoconfigure.web.ServerProperties"
+    },
+    {
+      "name": "spring.jpa.hibernate",
+      "type": "org.springframework.boot.autoconfigure.orm.jpa.JpaProperties$Hibernate",
+      "sourceType": "org.springframework.boot.autoconfigure.orm.jpa.JpaProperties",
+      "sourceMethod": "getHibernate()"
+    }
+  ],
+  "properties": [
+    {
+      "name": "server.port",
+      "type": "java.lang.Integer",
+      "sourceType": "org.springframework.boot.autoconfigure.web.ServerProperties"
+    },
+    {
+      "name": "server.address",
+      "type": "java.net.InetAddress",
+      "sourceType": "org.springframework.boot.autoconfigure.web.ServerProperties"
+    },
+    {
+      "name": "spring.jpa.hibernate.ddl-auto",
+      "type": "java.lang.String",
+      "description": "DDL mode. This is actually a shortcut for the \"hibernate.hbm2ddl.auto\" property.",
+      "sourceType": "org.springframework.boot.autoconfigure.orm.jpa.JpaProperties$Hibernate"
+    }
+  ],
+  "hints": [
+    {
+      "name": "spring.jpa.hibernate.ddl-auto",
+      "values": [
+        {
+          "value": "none",
+          "description": "Disable DDL handling."
+        },
+        {
+          "value": "validate",
+          "description": "Validate the schema, make no changes to the database."
+        },
+        {
+          "value": "update",
+          "description": "Update the schema if necessary."
+        },
+        {
+          "value": "create",
+          "description": "Create the schema and destroy previous data."
+        },
+        {
+          "value": "create-drop",
+          "description": "Create and then destroy the schema at the end of the session."
+        }
+      ]
+    }
+  ],
+  "ignored": {
+    "properties": [
+      {
+        "name": "server.ignored"
+      }
+    ]
+  }
+}</code></pre>
+
+    <p>Mỗi "property" là một item cấu hình mà người dùng chỉ định với một giá trị nhất định. Ví dụ, <code>server.port</code> và <code>server.address</code> có thể được chỉ định trong file <code>application.properties</code> như sau:</p>
+
+    <pre><code class="language-properties">server.port=9090
+server.address=127.0.0.1</code></pre>
+
+    <p>Hoặc trong định dạng YAML:</p>
+
+    <pre><code class="language-yaml">server:
+  port: 9090
+  address: 127.0.0.1</code></pre>
+
+    <p>Các "groups" là các item cấp cao hơn không tự chỉ định một giá trị, nhưng cung cấp ngữ cảnh nhóm cho các property. Ví dụ, các property <code>server.port</code> và <code>server.address</code> là một phần của nhóm <code>server</code>.</p>
+
+    <div class="admonition note">
+      <p><strong>Ghi chú:</strong> Không bắt buộc mỗi "property" phải có một "group". Một số property có thể tồn tại theo dạng độc lập.</p>
+    </div>
+
+    <p>Cuối cùng, "hints" là các thông tin bổ sung được sử dụng để hỗ trợ người dùng cấu hình một property nhất định. Ví dụ, khi một developer đang cấu hình property <code>spring.jpa.hibernate.ddl-auto</code>, một công cụ có thể sử dụng các hint để cung cấp một số gợi ý tự động hoàn thành (auto-completion) cho các giá trị <code>none</code>, <code>validate</code>, <code>update</code>, <code>create</code>, và <code>create-drop</code>.</p>
+
+    <h2 id="group-attributes">Group Attributes</h2>
+
+    <p>Mảng JSON cấp cao nhất <code>groups</code> chứa nhiều "group" object. Mỗi group object có thể có các thuộc tính được liệt kê trong bảng sau:</p>
+
+    <table>
+      <thead>
+        <tr>
+          <th>Tên</th>
+          <th>Kiểu</th>
+          <th>Mục đích</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><code>name</code></td>
+          <td>String</td>
+          <td>Tên đầy đủ của group. Thuộc tính này là bắt buộc.</td>
+        </tr>
+        <tr>
+          <td><code>type</code></td>
+          <td>String</td>
+          <td>Tên class kiểu dữ liệu của group. Ví dụ, nếu group dựa trên một class được annotate bằng <code>@ConfigurationProperties</code>, thuộc tính này sẽ chứa fully qualified name của class đó. Nếu nó dựa trên một method <code>@Bean</code>, thì đó sẽ là kiểu trả về của method đó. Nếu kiểu không xác định, thuộc tính này có thể được bỏ qua.</td>
+        </tr>
+        <tr>
+          <td><code>description</code></td>
+          <td>String</td>
+          <td>Một mô tả ngắn gọn về group có thể hiển thị cho người dùng. Nếu không có mô tả nào, có thể bỏ qua. Khuyến nghị các mô tả nên là các đoạn văn ngắn, với dòng đầu tiên cung cấp một bản tóm tắt súc tích. Dòng cuối cùng trong mô tả nên kết thúc bằng một dấu chấm (<code>.</code>).</td>
+        </tr>
+        <tr>
+          <td><code>sourceType</code></td>
+          <td>String</td>
+          <td>Tên class của source đã đóng góp group này. Ví dụ, nếu group dựa trên một method <code>@Bean</code> được annotate bằng <code>@ConfigurationProperties</code>, thuộc tính này sẽ chứa fully qualified name của class <code>@Configuration</code> chứa method đó. Nếu source type không xác định, thuộc tính này có thể được bỏ qua.</td>
+        </tr>
+        <tr>
+          <td><code>sourceMethod</code></td>
+          <td>String</td>
+          <td>Tên đầy đủ của method (bao gồm dấu ngoặc đơn và các kiểu tham số) đã đóng góp group này (ví dụ, tên của một method <code>@Bean</code> được annotate bằng <code>@ConfigurationProperties</code>). Nếu source method không xác định, có thể bỏ qua.</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <h2 id="property-attributes">Property Attributes</h2>
+
+    <p>Mảng JSON cấp cao nhất <code>properties</code> chứa nhiều "property" object. Mỗi property object có thể có các thuộc tính được liệt kê trong bảng sau:</p>
+
+    <table>
+      <thead>
+        <tr>
+          <th>Tên</th>
+          <th>Kiểu</th>
+          <th>Mục đích</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><code>name</code></td>
+          <td>String</td>
+          <td>Tên đầy đủ của property. Tên ở dạng chữ thường được phân tách bằng dấu chấm (ví dụ, <code>server.address</code>). Thuộc tính này là bắt buộc.</td>
+        </tr>
+        <tr>
+          <td><code>type</code></td>
+          <td>String</td>
+          <td>Chữ ký đầy đủ của kiểu dữ liệu của property (ví dụ, <code>String</code>) nhưng cũng có thể là một generic type đầy đủ (chẳng hạn <code>java.util.Map&lt;java.lang.String,com.example.MyEnum&gt;</code>). Bạn có thể sử dụng thuộc tính này để hướng dẫn người dùng về các kiểu giá trị mà họ có thể nhập. Để đảm bảo tính nhất quán, kiểu của một primitive được chỉ định bằng cách sử dụng wrapper tương ứng (ví dụ, <code>boolean</code> trở thành <code>Boolean</code>). Lưu ý rằng class này có thể là một kiểu phức tạp được chuyển đổi từ <code>String</code> khi các giá trị được bind. Nếu kiểu không xác định, có thể bỏ qua.</td>
+        </tr>
+        <tr>
+          <td><code>description</code></td>
+          <td>String</td>
+          <td>Một mô tả ngắn gọn về property có thể hiển thị cho người dùng. Nếu không có mô tả nào, có thể bỏ qua. Khuyến nghị các mô tả nên là các đoạn văn ngắn, với dòng đầu tiên cung cấp một bản tóm tắt súc tích. Dòng cuối cùng trong mô tả nên kết thúc bằng một dấu chấm (<code>.</code>).</td>
+        </tr>
+        <tr>
+          <td><code>sourceType</code></td>
+          <td>String</td>
+          <td>Tên class của source đã đóng góp property này. Ví dụ, nếu property đến từ một class được annotate bằng <code>@ConfigurationProperties</code>, thuộc tính này sẽ chứa fully qualified name của class đó. Nếu source type không xác định, có thể bỏ qua.</td>
+        </tr>
+        <tr>
+          <td><code>defaultValue</code></td>
+          <td>Object</td>
+          <td>Giá trị mặc định, được sử dụng nếu property không được chỉ định. Nếu kiểu của property là một mảng, nó có thể là một mảng các giá trị. Nếu giá trị mặc định không xác định, có thể bỏ qua.</td>
+        </tr>
+        <tr>
+          <td><code>deprecation</code></td>
+          <td>Deprecation</td>
+          <td>Chỉ định liệu property có bị deprecated hay không. Nếu trường này không bị deprecated hoặc nếu thông tin đó không xác định, có thể bỏ qua. Bảng tiếp theo cung cấp thêm chi tiết về thuộc tính <code>deprecation</code>.</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <p>Thuộc tính JSON <code>deprecation</code> chứa trong mỗi <code>properties</code> element có thể chứa các thuộc tính được liệt kê trong bảng sau:</p>
+
+    <table>
+      <thead>
+        <tr>
+          <th>Tên</th>
+          <th>Kiểu</th>
+          <th>Mục đích</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><code>level</code></td>
+          <td>String</td>
+          <td>Mức độ deprecation, có thể là <code>warning</code> (mặc định) hoặc <code>error</code>. Khi một property có deprecation level là <code>warning</code>, nó vẫn nên được bind trong environment. Tuy nhiên, khi nó có deprecation level là <code>error</code>, property không còn được quản lý và không được bind.</td>
+        </tr>
+        <tr>
+          <td><code>reason</code></td>
+          <td>String</td>
+          <td>Một mô tả ngắn gọn về lý do tại sao property bị deprecated. Nếu không có lý do nào, có thể bỏ qua. Khuyến nghị các mô tả nên là các đoạn văn ngắn, với dòng đầu tiên cung cấp một bản tóm tắt súc tích. Dòng cuối cùng trong mô tả nên kết thúc bằng một dấu chấm (<code>.</code>).</td>
+        </tr>
+        <tr>
+          <td><code>replacement</code></td>
+          <td>String</td>
+          <td>Tên đầy đủ của property <em>thay thế</em> property bị deprecated này. Nếu không có replacement cho property này, có thể bỏ qua.</td>
+        </tr>
+        <tr>
+          <td><code>since</code></td>
+          <td>String</td>
+          <td>Phiên bản mà property bắt đầu bị deprecated. Có thể bỏ qua.</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <div class="admonition note">
+      <p><strong>Ghi chú:</strong> Trước Spring Boot 1.3, một thuộc tính boolean <code>deprecated</code> đơn lẻ có thể được sử dụng thay cho element <code>deprecation</code>. Cách này vẫn được hỗ trợ theo dạng deprecated và không nên được sử dụng nữa. Nếu không có lý do và replacement nào, một <code>deprecation</code> object rỗng nên được thiết lập.</p>
+    </div>
+
+    <p>Deprecation cũng có thể được chỉ định một cách khai báo trong code bằng cách thêm annotation <code>@DeprecatedConfigurationProperty</code> vào getter expose property bị deprecated. Ví dụ, giả sử property <code>my.app.target</code> gây nhầm lẫn và được đổi tên thành <code>my.app.name</code>. Đoạn ví dụ sau cho thấy cách xử lý tình huống đó:</p>
+
+    <p><strong>Java</strong></p>
+
+    <pre><code class="language-java">import org.springframework.boot.context.properties.ConfigurationProperties;
+import org.springframework.boot.context.properties.DeprecatedConfigurationProperty;
+
+@ConfigurationProperties("my.app")
+public class MyProperties {
+
+	private String name;
+
+	public String getName() {
+		return this.name;
+	}
+
+	public void setName(String name) {
+		this.name = name;
+	}
+
+	@Deprecated
+	@DeprecatedConfigurationProperty(replacement = "my.app.name", since = "1.2.0")
+	public String getTarget() {
+		return this.name;
+	}
+
+	@Deprecated
+	public void setTarget(String target) {
+		this.name = target;
+	}
+
+}</code></pre>
+
+    <p><strong>Kotlin</strong></p>
+
+    <pre><code class="language-kotlin">import org.springframework.boot.context.properties.ConfigurationProperties
+import org.springframework.boot.context.properties.DeprecatedConfigurationProperty
+
+@ConfigurationProperties("my.app")
+class MyProperties(val name: String?) {
+
+	var target: String? = null
+		@Deprecated("") @DeprecatedConfigurationProperty(replacement = "my.app.name", since = "1.2.0") get
+		@Deprecated("") set
+
+}</code></pre>
+
+    <div class="admonition note">
+      <p><strong>Ghi chú:</strong> Không có cách nào để thiết lập <code>level</code>. <code>warning</code> luôn được giả định, vì code vẫn đang xử lý property.</p>
+    </div>
+
+    <p>Đoạn code phía trên đảm bảo rằng property bị deprecated vẫn hoạt động (delegate cho property <code>name</code> ở phía sau hậu trường). Một khi các method <code>getTarget</code> và <code>setTarget</code> có thể được loại bỏ khỏi public API của bạn, hint deprecation tự động trong metadata cũng sẽ biến mất. Nếu bạn muốn giữ một hint, việc thêm metadata thủ công với deprecation level là <code>error</code> sẽ đảm bảo rằng người dùng vẫn được thông báo về property đó. Làm như vậy đặc biệt hữu ích khi <code>replacement</code> được cung cấp.</p>
+
+    <h2 id="hint-attributes">Hint Attributes</h2>
+
+    <p>Mảng JSON cấp cao nhất <code>hints</code> chứa nhiều "hint" object. Mỗi hint object có thể có các thuộc tính được liệt kê trong bảng sau:</p>
+
+    <table>
+      <thead>
+        <tr>
+          <th>Tên</th>
+          <th>Kiểu</th>
+          <th>Mục đích</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><code>name</code></td>
+          <td>String</td>
+          <td>Tên đầy đủ của property mà hint này tham chiếu đến. Tên ở dạng chữ thường được phân tách bằng dấu chấm (chẳng hạn <code>spring.mvc.servlet.path</code>). Nếu property tham chiếu đến một map (chẳng hạn <code>system.contexts</code>), hint sẽ áp dụng cho <em>keys</em> của map (<code>system.contexts.keys</code>) hoặc <em>values</em> (<code>system.contexts.values</code>) của map. Thuộc tính này là bắt buộc.</td>
+        </tr>
+        <tr>
+          <td><code>values</code></td>
+          <td>ValueHint[]</td>
+          <td>Một danh sách các giá trị hợp lệ được định nghĩa bởi <code>ValueHint</code> object (xem bảng tiếp theo). Mỗi entry định nghĩa giá trị và có thể có một mô tả.</td>
+        </tr>
+        <tr>
+          <td><code>providers</code></td>
+          <td>ValueProvider[]</td>
+          <td>Một danh sách các provider được định nghĩa bởi <code>ValueProvider</code> object (xem bảng phía sau). Mỗi entry định nghĩa tên của provider và các tham số của nó, nếu có.</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <p>Thuộc tính JSON <code>values</code> chứa trong mỗi <code>hint</code> element có thể chứa các thuộc tính được liệt kê trong bảng sau:</p>
+
+    <table>
+      <thead>
+        <tr>
+          <th>Tên</th>
+          <th>Kiểu</th>
+          <th>Mục đích</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><code>value</code></td>
+          <td>Object</td>
+          <td>Một giá trị hợp lệ cho element mà hint tham chiếu đến. Nếu kiểu của property là một mảng, nó cũng có thể là một mảng các giá trị. Thuộc tính này là bắt buộc.</td>
+        </tr>
+        <tr>
+          <td><code>description</code></td>
+          <td>String</td>
+          <td>Một mô tả ngắn gọn về giá trị có thể hiển thị cho người dùng. Nếu không có mô tả nào, có thể bỏ qua. Khuyến nghị các mô tả nên là các đoạn văn ngắn, với dòng đầu tiên cung cấp một bản tóm tắt súc tích. Dòng cuối cùng trong mô tả nên kết thúc bằng một dấu chấm (<code>.</code>).</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <p>Thuộc tính JSON <code>providers</code> chứa trong mỗi <code>hint</code> element có thể chứa các thuộc tính được liệt kê trong bảng sau:</p>
+
+    <table>
+      <thead>
+        <tr>
+          <th>Tên</th>
+          <th>Kiểu</th>
+          <th>Mục đích</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><code>name</code></td>
+          <td>String</td>
+          <td>Tên của provider được sử dụng để cung cấp hỗ trợ nội dung bổ sung cho element mà hint tham chiếu đến.</td>
+        </tr>
+        <tr>
+          <td><code>parameters</code></td>
+          <td>JSON object</td>
+          <td>Bất kỳ tham số bổ sung nào mà provider hỗ trợ (kiểm tra tài liệu của provider để biết thêm chi tiết).</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <h2 id="ignored-attributes">Ignored Attributes</h2>
+
+    <p>Object JSON cấp cao nhất <code>ignored</code> có thể chứa các thuộc tính được liệt kê trong bảng sau:</p>
+
+    <table>
+      <thead>
+        <tr>
+          <th>Tên</th>
+          <th>Kiểu</th>
+          <th>Mục đích</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><code>properties</code></td>
+          <td>ItemIgnore[]</td>
+          <td>Một danh sách các property bị bỏ qua được định nghĩa bởi <code>ItemIgnore</code> object (xem bảng tiếp theo). Mỗi entry định nghĩa tên của property bị bỏ qua.</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <p>Mỗi <code>ItemIgnore</code> có các thuộc tính như <a href="#property-attributes">Property</a> (xem bảng phía trên). Thuộc tính <code>name</code> là bắt buộc.</p>
+
+    <h2 id="repeated-metadata-items">Repeated Metadata Items</h2>
+
+    <p>Các object có cùng tên "property" và "group" có thể xuất hiện nhiều lần trong một file metadata. Ví dụ, bạn có thể bind hai class riêng biệt vào cùng một prefix, mỗi class có thể có các tên property bị overlap. Mặc dù việc cùng một tên xuất hiện nhiều lần trong metadata không nên là điều phổ biến, các consumer của metadata nên cẩn thận để đảm bảo rằng họ hỗ trợ điều đó.</p>
+
+    <nav id="page-nav" class="page-nav" aria-label="Điều hướng trang"></nav>
+  </main>
+</div>
+<footer id="site-footer" class="site-footer"></footer>
+</body>
+</html>

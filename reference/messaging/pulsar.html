@@ -1,0 +1,417 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Apache Pulsar Support - Spring Boot 3.5.14 (Tiếng Việt)</title>
+<meta name="description" content="Bản dịch tiếng Việt của tài liệu Spring Boot 3.5.14 - Apache Pulsar Support">
+<link rel="stylesheet" href="../../styles.css">
+<script src="../../nav.js" defer></script>
+<script src="../../app.js" defer></script>
+</head>
+<body data-page="reference/messaging/pulsar.html">
+
+<header id="site-header" class="site-header"></header>
+
+<div class="layout">
+  <aside id="sidebar" class="sidebar" aria-label="Mục lục"></aside>
+
+  <main class="main">
+    <h1>Apache Pulsar Support</h1>
+
+    <p><a href="https://pulsar.apache.org/">Apache Pulsar</a> được hỗ trợ thông qua việc cung cấp auto-configuration cho dự án <a href="https://spring.io/projects/spring-pulsar">Spring for Apache Pulsar</a>.</p>
+
+    <p>Spring Boot sẽ tự động cấu hình và đăng ký các thành phần Spring for Apache Pulsar dạng cổ điển (imperative) khi <code>org.springframework.pulsar:spring-pulsar</code> có trên classpath. Tương tự cho các thành phần reactive khi <code>org.springframework.pulsar:spring-pulsar-reactive</code> có trên classpath.</p>
+
+    <p>Có hai starter là <code>spring-boot-starter-pulsar</code> và <code>spring-boot-starter-pulsar-reactive</code> giúp tập hợp các dependency một cách thuận tiện cho cách dùng imperative và reactive tương ứng.</p>
+
+    <h2 id="connecting">Connecting to Pulsar (Kết nối tới Pulsar)</h2>
+
+    <p>Khi bạn dùng Pulsar starter, Spring Boot sẽ tự động cấu hình và đăng ký một bean <code>PulsarClient</code>.</p>
+
+    <p>Mặc định, ứng dụng cố gắng kết nối tới một instance Pulsar cục bộ tại <code>pulsar://localhost:6650</code>. Bạn có thể điều chỉnh bằng cách đặt thuộc tính <code>spring.pulsar.client.service-url</code> sang giá trị khác.</p>
+
+    <div class="admonition note">
+      <div class="admonition-title">LƯU Ý</div>
+      <p>Giá trị phải là một URL <a href="https://pulsar.apache.org/docs/client-libraries-java/#connection-urls">Pulsar Protocol</a> hợp lệ.</p>
+    </div>
+
+    <p>Bạn có thể cấu hình client bằng cách chỉ định bất kỳ thuộc tính ứng dụng nào có tiền tố <code>spring.pulsar.client.*</code>.</p>
+
+    <p>Nếu bạn cần kiểm soát nhiều hơn việc cấu hình, hãy cân nhắc đăng ký một hoặc nhiều bean <code>PulsarClientBuilderCustomizer</code>.</p>
+
+    <h3 id="connecting-auth">Authentication (Xác thực)</h3>
+
+    <p>Để kết nối tới một Pulsar cluster yêu cầu xác thực, bạn cần chỉ định plugin xác thực được sử dụng bằng cách đặt <code>pluginClassName</code> và bất kỳ tham số nào mà plugin yêu cầu. Bạn có thể đặt các tham số dưới dạng map giữa tên tham số và giá trị tham số. Ví dụ sau minh họa cách cấu hình plugin <code>AuthenticationOAuth2</code>.</p>
+
+    <div class="code-block-wrapper">
+      <div class="code-tabs"><button class="code-tab active">Properties</button><button class="code-tab">YAML</button></div>
+      <div class="code-tab-content active"><pre><code>spring.pulsar.client.authentication.plugin-class-name=org.apache.pulsar.client.impl.auth.oauth2.AuthenticationOAuth2
+spring.pulsar.client.authentication.param.issuerUrl=https://auth.server.cloud/
+spring.pulsar.client.authentication.param.privateKey=file:///Users/some-key.json
+spring.pulsar.client.authentication.param.audience=urn:sn:acme:dev:my-instance</code></pre></div>
+      <div class="code-tab-content"><pre><code>spring:
+  pulsar:
+    client:
+      authentication:
+        plugin-class-name: org.apache.pulsar.client.impl.auth.oauth2.AuthenticationOAuth2
+        param:
+          issuerUrl: https://auth.server.cloud/
+          privateKey: file:///Users/some-key.json
+          audience: urn:sn:acme:dev:my-instance</code></pre></div>
+    </div>
+
+    <div class="admonition note">
+      <div class="admonition-title">LƯU Ý</div>
+      <p>Bạn cần đảm bảo rằng các tên được định nghĩa dưới <code>spring.pulsar.client.authentication.param.*</code> phải khớp chính xác với những gì plugin xác thực của bạn mong đợi (thường là camelCase). Spring Boot sẽ không thực hiện bất kỳ kiểu binding lỏng (relaxed binding) nào cho các mục này.</p>
+      <p>Ví dụ, nếu bạn muốn cấu hình issuer url cho plugin <code>AuthenticationOAuth2</code>, bạn phải dùng <code>spring.pulsar.client.authentication.param.issuerUrl</code>. Nếu bạn dùng các dạng khác như <code>issuerurl</code> hoặc <code>issuer-url</code>, cài đặt sẽ không được áp dụng cho plugin.</p>
+      <p>Việc thiếu relaxed binding cũng khiến cho việc dùng biến môi trường (environment variables) cho các tham số xác thực trở nên có vấn đề bởi vì tính phân biệt chữ hoa/thường (case sensitivity) bị mất trong quá trình chuyển đổi. Nếu bạn dùng biến môi trường cho các tham số, bạn sẽ cần làm theo <a href="https://docs.spring.io/spring-pulsar/docs/1.2.x/reference/reference/pulsar/pulsar-client.html#client-authentication-env-vars">các bước này</a> trong tài liệu tham khảo Spring for Apache Pulsar để nó hoạt động đúng.</p>
+    </div>
+
+    <h3 id="connecting-ssl">SSL</h3>
+
+    <p>Mặc định, các Pulsar client giao tiếp với các dịch vụ Pulsar dưới dạng văn bản thuần (plain text). Bạn có thể làm theo <a href="https://docs.spring.io/spring-pulsar/docs/1.2.x/reference/reference/pulsar/pulsar-client.html#tls-encryption">các bước này</a> trong tài liệu tham khảo Spring for Apache Pulsar để bật mã hóa TLS.</p>
+
+    <p>Để biết chi tiết đầy đủ về client và xác thực, xem <a href="https://docs.spring.io/spring-pulsar/docs/1.2.x/reference/reference/pulsar/pulsar-client.html">tài liệu tham khảo</a> của Spring for Apache Pulsar.</p>
+
+    <h2 id="connecting-reactive">Connecting to Pulsar Reactively (Kết nối tới Pulsar theo cách Reactive)</h2>
+
+    <p>Khi auto-configuration Reactive được kích hoạt, Spring Boot sẽ tự động cấu hình và đăng ký một bean <code>ReactivePulsarClient</code>.</p>
+
+    <p><code>ReactivePulsarClient</code> điều chỉnh (adapt) một instance của <code>PulsarClient</code> đã được mô tả trước đó. Vì vậy, hãy làm theo phần trước để cấu hình <code>PulsarClient</code> được sử dụng bởi <code>ReactivePulsarClient</code>.</p>
+
+    <h2 id="admin">Connecting to Pulsar Administration (Kết nối tới Pulsar Administration)</h2>
+
+    <p>Client <code>PulsarAdministration</code> của Spring for Apache Pulsar cũng được auto-configure.</p>
+
+    <p>Mặc định, ứng dụng cố gắng kết nối tới một instance Pulsar cục bộ tại <code>http://localhost:8080</code>. Bạn có thể điều chỉnh bằng cách đặt thuộc tính <code>spring.pulsar.admin.service-url</code> sang giá trị khác theo dạng <code>(http|https)://&lt;host&gt;:&lt;port&gt;</code>.</p>
+
+    <p>Nếu bạn cần kiểm soát nhiều hơn việc cấu hình, hãy cân nhắc đăng ký một hoặc nhiều bean <code>PulsarAdminBuilderCustomizer</code>.</p>
+
+    <h3 id="admin-auth">Authentication (Xác thực)</h3>
+
+    <p>Khi truy cập một Pulsar cluster yêu cầu xác thực, admin client cần cùng cấu hình bảo mật như Pulsar client thông thường. Bạn có thể dùng <a href="#connecting-auth">cấu hình xác thực</a> đã đề cập ở trên bằng cách thay <code>spring.pulsar.client.authentication</code> thành <code>spring.pulsar.admin.authentication</code>.</p>
+
+    <div class="admonition tip">
+      <div class="admonition-title">MẸO</div>
+      <p>Để tạo một topic khi khởi động, hãy thêm một bean kiểu <code>PulsarTopic</code>. Nếu topic đã tồn tại, bean sẽ bị bỏ qua.</p>
+    </div>
+
+    <h2 id="sending">Sending a Message (Gửi một Message)</h2>
+
+    <p><code>PulsarTemplate</code> của Spring được auto-configure, và bạn có thể dùng nó để gửi messages, như được minh họa trong ví dụ sau:</p>
+
+    <div class="code-block-wrapper">
+      <div class="code-tabs"><button class="code-tab active">Java</button><button class="code-tab">Kotlin</button></div>
+      <div class="code-tab-content active"><pre><code>import org.springframework.pulsar.core.PulsarTemplate;
+import org.springframework.stereotype.Component;
+
+@Component
+public class MyBean {
+
+	private final PulsarTemplate&lt;String&gt; pulsarTemplate;
+
+	public MyBean(PulsarTemplate&lt;String&gt; pulsarTemplate) {
+		this.pulsarTemplate = pulsarTemplate;
+	}
+
+	public void someMethod() {
+		this.pulsarTemplate.send("someTopic", "Hello");
+	}
+
+}</code></pre></div>
+      <div class="code-tab-content"><pre><code>import org.apache.pulsar.client.api.PulsarClientException
+import org.springframework.pulsar.core.PulsarTemplate
+import org.springframework.stereotype.Component
+
+@Component
+class MyBean(private val pulsarTemplate: PulsarTemplate&lt;String&gt;) {
+
+	@Throws(PulsarClientException::class)
+	fun someMethod() {
+		pulsarTemplate.send("someTopic", "Hello")
+	}
+
+}</code></pre></div>
+    </div>
+
+    <p><code>PulsarTemplate</code> dựa vào một <code>PulsarProducerFactory</code> để tạo Pulsar producer bên dưới. Auto-configuration của Spring Boot cũng cung cấp producer factory này, mặc định sẽ cache các producer mà nó tạo ra. Bạn có thể cấu hình producer factory và các thiết lập cache bằng cách chỉ định bất kỳ thuộc tính ứng dụng nào có tiền tố <code>spring.pulsar.producer.*</code> và <code>spring.pulsar.producer.cache.*</code>.</p>
+
+    <p>Nếu bạn cần kiểm soát nhiều hơn việc cấu hình producer factory, hãy cân nhắc đăng ký một hoặc nhiều bean <code>ProducerBuilderCustomizer</code>. Các customizer này được áp dụng cho tất cả các producer được tạo. Bạn cũng có thể truyền vào một <code>ProducerBuilderCustomizer</code> khi gửi message để chỉ ảnh hưởng đến producer hiện tại.</p>
+
+    <p>Nếu bạn cần kiểm soát nhiều hơn về message đang được gửi, bạn có thể truyền vào một <code>TypedMessageBuilderCustomizer</code> khi gửi message.</p>
+
+    <h2 id="sending-reactive">Sending a Message Reactively (Gửi một Message theo cách Reactive)</h2>
+
+    <p>Khi auto-configuration Reactive được kích hoạt, <code>ReactivePulsarTemplate</code> của Spring được auto-configure, và bạn có thể dùng nó để gửi messages, như được minh họa trong ví dụ sau:</p>
+
+    <div class="code-block-wrapper">
+      <div class="code-tabs"><button class="code-tab active">Java</button><button class="code-tab">Kotlin</button></div>
+      <div class="code-tab-content active"><pre><code>import org.springframework.pulsar.reactive.core.ReactivePulsarTemplate;
+import org.springframework.stereotype.Component;
+
+@Component
+public class MyBean {
+
+	private final ReactivePulsarTemplate&lt;String&gt; pulsarTemplate;
+
+	public MyBean(ReactivePulsarTemplate&lt;String&gt; pulsarTemplate) {
+		this.pulsarTemplate = pulsarTemplate;
+	}
+
+	public void someMethod() {
+		this.pulsarTemplate.send("someTopic", "Hello").subscribe();
+	}
+
+}</code></pre></div>
+      <div class="code-tab-content"><pre><code>import org.springframework.pulsar.reactive.core.ReactivePulsarTemplate
+import org.springframework.stereotype.Component
+
+@Component
+class MyBean(private val pulsarTemplate: ReactivePulsarTemplate&lt;String&gt;) {
+
+	fun someMethod() {
+		pulsarTemplate.send("someTopic", "Hello").subscribe()
+	}
+
+}</code></pre></div>
+    </div>
+
+    <p><code>ReactivePulsarTemplate</code> dựa vào một <code>ReactivePulsarSenderFactory</code> để thực sự tạo sender bên dưới. Auto-configuration của Spring Boot cũng cung cấp sender factory này, mặc định sẽ cache các producer mà nó tạo ra. Bạn có thể cấu hình sender factory và các thiết lập cache bằng cách chỉ định bất kỳ thuộc tính ứng dụng nào có tiền tố <code>spring.pulsar.producer.*</code> và <code>spring.pulsar.producer.cache.*</code>.</p>
+
+    <p>Nếu bạn cần kiểm soát nhiều hơn việc cấu hình sender factory, hãy cân nhắc đăng ký một hoặc nhiều bean <code>ReactiveMessageSenderBuilderCustomizer</code>. Các customizer này được áp dụng cho tất cả các sender được tạo. Bạn cũng có thể truyền vào một <code>ReactiveMessageSenderBuilderCustomizer</code> khi gửi message để chỉ ảnh hưởng đến sender hiện tại.</p>
+
+    <p>Nếu bạn cần kiểm soát nhiều hơn về message đang được gửi, bạn có thể truyền vào một <code>MessageSpecBuilderCustomizer</code> khi gửi message.</p>
+
+    <h2 id="receiving">Receiving a Message (Nhận một Message)</h2>
+
+    <p>Khi hạ tầng Apache Pulsar có sẵn, bất kỳ bean nào cũng có thể được chú thích với <code>@PulsarListener</code> để tạo một listener endpoint. Component sau tạo một listener endpoint trên topic <code>someTopic</code>:</p>
+
+    <div class="code-block-wrapper">
+      <div class="code-tabs"><button class="code-tab active">Java</button><button class="code-tab">Kotlin</button></div>
+      <div class="code-tab-content active"><pre><code>import org.springframework.pulsar.annotation.PulsarListener;
+import org.springframework.stereotype.Component;
+
+@Component
+public class MyBean {
+
+	@PulsarListener(topics = "someTopic")
+	public void processMessage(String content) {
+		// ...
+	}
+
+}</code></pre></div>
+      <div class="code-tab-content"><pre><code>import org.springframework.pulsar.annotation.PulsarListener
+import org.springframework.stereotype.Component
+
+@Component
+class MyBean {
+
+	@PulsarListener(topics = ["someTopic"])
+	fun processMessage(content: String?) {
+		// ...
+	}
+
+}</code></pre></div>
+    </div>
+
+    <p>Auto-configuration của Spring Boot cung cấp tất cả các thành phần cần thiết cho <code>PulsarListener</code>, chẳng hạn như <code>PulsarListenerContainerFactory</code> và consumer factory mà nó dùng để xây dựng các Pulsar consumer bên dưới. Bạn có thể cấu hình các thành phần này bằng cách chỉ định bất kỳ thuộc tính ứng dụng nào có tiền tố <code>spring.pulsar.listener.*</code> và <code>spring.pulsar.consumer.*</code>.</p>
+
+    <p>Nếu bạn cần kiểm soát nhiều hơn việc cấu hình consumer factory, hãy cân nhắc đăng ký một hoặc nhiều bean <code>ConsumerBuilderCustomizer</code>. Các customizer này được áp dụng cho tất cả các consumer được tạo bởi factory, và do đó cho tất cả các instance <code>@PulsarListener</code>. Bạn cũng có thể tùy chỉnh một listener đơn lẻ bằng cách đặt thuộc tính <code>consumerCustomizer</code> của annotation <code>@PulsarListener</code>.</p>
+
+    <p>Nếu bạn cần kiểm soát nhiều hơn việc cấu hình container factory thực tế, hãy cân nhắc đăng ký một hoặc nhiều bean <code>PulsarContainerFactoryCustomizer&lt;ConcurrentPulsarListenerContainerFactory&lt;?&gt;&gt;</code>.</p>
+
+    <h2 id="receiving-reactive">Receiving a Message Reactively (Nhận một Message theo cách Reactive)</h2>
+
+    <p>Khi hạ tầng Apache Pulsar có sẵn và auto-configuration Reactive được kích hoạt, bất kỳ bean nào cũng có thể được chú thích với <code>@ReactivePulsarListener</code> để tạo một reactive listener endpoint. Component sau tạo một reactive listener endpoint trên topic <code>someTopic</code>:</p>
+
+    <div class="code-block-wrapper">
+      <div class="code-tabs"><button class="code-tab active">Java</button><button class="code-tab">Kotlin</button></div>
+      <div class="code-tab-content active"><pre><code>import reactor.core.publisher.Mono;
+
+import org.springframework.pulsar.reactive.config.annotation.ReactivePulsarListener;
+import org.springframework.stereotype.Component;
+
+@Component
+public class MyBean {
+
+	@ReactivePulsarListener(topics = "someTopic")
+	public Mono&lt;Void&gt; processMessage(String content) {
+		// ...
+		return Mono.empty();
+	}
+
+}</code></pre></div>
+      <div class="code-tab-content"><pre><code>import org.springframework.pulsar.reactive.config.annotation.ReactivePulsarListener
+import org.springframework.stereotype.Component
+import reactor.core.publisher.Mono
+
+@Component
+class MyBean {
+
+	@ReactivePulsarListener(topics = ["someTopic"])
+	fun processMessage(content: String?): Mono&lt;Void&gt; {
+		// ...
+		return Mono.empty()
+	}
+
+}</code></pre></div>
+    </div>
+
+    <p>Auto-configuration của Spring Boot cung cấp tất cả các thành phần cần thiết cho <code>ReactivePulsarListener</code>, chẳng hạn như <code>ReactivePulsarListenerContainerFactory</code> và consumer factory mà nó dùng để xây dựng các reactive Pulsar consumer bên dưới. Bạn có thể cấu hình các thành phần này bằng cách chỉ định bất kỳ thuộc tính ứng dụng nào có tiền tố <code>spring.pulsar.listener.*</code> và <code>spring.pulsar.consumer.*</code>.</p>
+
+    <p>Nếu bạn cần kiểm soát nhiều hơn việc cấu hình consumer factory, hãy cân nhắc đăng ký một hoặc nhiều bean <code>ReactiveMessageConsumerBuilderCustomizer</code>. Các customizer này được áp dụng cho tất cả các consumer được tạo bởi factory, và do đó cho tất cả các instance <code>@ReactivePulsarListener</code>. Bạn cũng có thể tùy chỉnh một listener đơn lẻ bằng cách đặt thuộc tính <code>consumerCustomizer</code> của annotation <code>@ReactivePulsarListener</code>.</p>
+
+    <p>Nếu bạn cần kiểm soát nhiều hơn việc cấu hình container factory thực tế, hãy cân nhắc đăng ký một hoặc nhiều bean <code>PulsarContainerFactoryCustomizer&lt;DefaultReactivePulsarListenerContainerFactory&lt;?&gt;&gt;</code>.</p>
+
+    <h2 id="reading">Reading a Message (Đọc một Message)</h2>
+
+    <p>Pulsar reader interface cho phép các ứng dụng quản lý cursor một cách thủ công. Khi bạn dùng một reader để kết nối tới một topic, bạn cần chỉ định message nào reader bắt đầu đọc khi nó kết nối tới topic.</p>
+
+    <p>Khi hạ tầng Apache Pulsar có sẵn, bất kỳ bean nào cũng có thể được chú thích với <code>@PulsarReader</code> để consume messages bằng một reader. Component sau tạo một reader endpoint bắt đầu đọc messages từ đầu của topic <code>someTopic</code>:</p>
+
+    <div class="code-block-wrapper">
+      <div class="code-tabs"><button class="code-tab active">Java</button><button class="code-tab">Kotlin</button></div>
+      <div class="code-tab-content active"><pre><code>import org.springframework.pulsar.annotation.PulsarReader;
+import org.springframework.stereotype.Component;
+
+@Component
+public class MyBean {
+
+	@PulsarReader(topics = "someTopic", startMessageId = "earliest")
+	public void processMessage(String content) {
+		// ...
+	}
+
+}</code></pre></div>
+      <div class="code-tab-content"><pre><code>import org.springframework.pulsar.annotation.PulsarReader
+import org.springframework.stereotype.Component
+
+@Component
+class MyBean {
+
+	@PulsarReader(topics = ["someTopic"], startMessageId = "earliest")
+	fun processMessage(content: String?) {
+		// ...
+	}
+
+}</code></pre></div>
+    </div>
+
+    <p><code>@PulsarReader</code> dựa vào một <code>PulsarReaderFactory</code> để tạo Pulsar reader bên dưới. Auto-configuration của Spring Boot cung cấp reader factory này, có thể được tùy chỉnh bằng cách đặt bất kỳ thuộc tính ứng dụng nào có tiền tố <code>spring.pulsar.reader.*</code>.</p>
+
+    <p>Nếu bạn cần kiểm soát nhiều hơn việc cấu hình reader factory, hãy cân nhắc đăng ký một hoặc nhiều bean <code>ReaderBuilderCustomizer</code>. Các customizer này được áp dụng cho tất cả các reader được tạo bởi factory, và do đó cho tất cả các instance <code>@PulsarReader</code>. Bạn cũng có thể tùy chỉnh một listener đơn lẻ bằng cách đặt thuộc tính <code>readerCustomizer</code> của annotation <code>@PulsarReader</code>.</p>
+
+    <p>Nếu bạn cần kiểm soát nhiều hơn việc cấu hình container factory thực tế, hãy cân nhắc đăng ký một hoặc nhiều bean <code>PulsarContainerFactoryCustomizer&lt;DefaultPulsarReaderContainerFactory&lt;?&gt;&gt;</code>.</p>
+
+    <h2 id="reading-reactive">Reading a Message Reactively (Đọc một Message theo cách Reactive)</h2>
+
+    <p>Khi hạ tầng Apache Pulsar có sẵn và auto-configuration Reactive được kích hoạt, <code>ReactivePulsarReaderFactory</code> của Spring được cung cấp, và bạn có thể dùng nó để tạo một reader nhằm đọc messages theo phong cách reactive. Component sau tạo một reader sử dụng factory được cung cấp và đọc một message duy nhất từ 5 phút trước trên topic <code>someTopic</code>:</p>
+
+    <div class="code-block-wrapper">
+      <div class="code-tabs"><button class="code-tab active">Java</button><button class="code-tab">Kotlin</button></div>
+      <div class="code-tab-content active"><pre><code>import java.time.Instant;
+import java.util.List;
+
+import org.apache.pulsar.client.api.Message;
+import org.apache.pulsar.client.api.Schema;
+import org.apache.pulsar.reactive.client.api.StartAtSpec;
+import reactor.core.publisher.Mono;
+
+import org.springframework.pulsar.reactive.core.ReactiveMessageReaderBuilderCustomizer;
+import org.springframework.pulsar.reactive.core.ReactivePulsarReaderFactory;
+import org.springframework.stereotype.Component;
+
+@Component
+public class MyBean {
+
+	private final ReactivePulsarReaderFactory&lt;String&gt; pulsarReaderFactory;
+
+	public MyBean(ReactivePulsarReaderFactory&lt;String&gt; pulsarReaderFactory) {
+		this.pulsarReaderFactory = pulsarReaderFactory;
+	}
+
+	public void someMethod() {
+		ReactiveMessageReaderBuilderCustomizer&lt;String&gt; readerBuilderCustomizer = (readerBuilder) -&gt; readerBuilder
+			.topic("someTopic")
+			.startAtSpec(StartAtSpec.ofInstant(Instant.now().minusSeconds(5)));
+		Mono&lt;Message&lt;String&gt;&gt; message = this.pulsarReaderFactory
+			.createReader(Schema.STRING, List.of(readerBuilderCustomizer))
+			.readOne();
+		// ...
+	}
+
+}</code></pre></div>
+      <div class="code-tab-content"><pre><code>import org.apache.pulsar.client.api.Schema
+import org.apache.pulsar.reactive.client.api.ReactiveMessageReaderBuilder
+import org.apache.pulsar.reactive.client.api.StartAtSpec
+import org.springframework.pulsar.reactive.core.ReactiveMessageReaderBuilderCustomizer
+import org.springframework.pulsar.reactive.core.ReactivePulsarReaderFactory
+import org.springframework.stereotype.Component
+import java.time.Instant
+
+@Component
+class MyBean(private val pulsarReaderFactory: ReactivePulsarReaderFactory&lt;String&gt;) {
+
+	fun someMethod() {
+		val readerBuilderCustomizer = ReactiveMessageReaderBuilderCustomizer {
+			readerBuilder: ReactiveMessageReaderBuilder&lt;String&gt; -&gt;
+				readerBuilder
+					.topic("someTopic")
+					.startAtSpec(StartAtSpec.ofInstant(Instant.now().minusSeconds(5)))
+		}
+		val message = pulsarReaderFactory
+				.createReader(Schema.STRING, listOf(readerBuilderCustomizer))
+				.readOne()
+		// ...
+	}
+
+}</code></pre></div>
+    </div>
+
+    <p>Auto-configuration của Spring Boot cung cấp reader factory này, có thể được tùy chỉnh bằng cách đặt bất kỳ thuộc tính ứng dụng nào có tiền tố <code>spring.pulsar.reader.*</code>.</p>
+
+    <p>Nếu bạn cần kiểm soát nhiều hơn việc cấu hình reader factory, hãy cân nhắc truyền vào một hoặc nhiều instance <code>ReactiveMessageReaderBuilderCustomizer</code> khi dùng factory để tạo một reader.</p>
+
+    <p>Nếu bạn cần kiểm soát nhiều hơn việc cấu hình reader factory, hãy cân nhắc đăng ký một hoặc nhiều bean <code>ReactiveMessageReaderBuilderCustomizer</code>. Các customizer này được áp dụng cho tất cả các reader được tạo. Bạn cũng có thể truyền một hoặc nhiều <code>ReactiveMessageReaderBuilderCustomizer</code> khi tạo một reader để chỉ áp dụng các tùy chỉnh đó cho reader được tạo.</p>
+
+    <div class="admonition tip">
+      <div class="admonition-title">MẸO</div>
+      <p>Để biết thêm chi tiết về bất kỳ thành phần nào ở trên và khám phá các tính năng khả dụng khác, xem <a href="https://docs.spring.io/spring-pulsar/docs/1.2.x/reference">tài liệu tham khảo</a> của Spring for Apache Pulsar.</p>
+    </div>
+
+    <h2 id="transactions">Transaction Support (Hỗ trợ Transaction)</h2>
+
+    <p>Spring for Apache Pulsar hỗ trợ transactions khi sử dụng <code>PulsarTemplate</code> và <code>@PulsarListener</code>.</p>
+
+    <div class="admonition note">
+      <div class="admonition-title">LƯU Ý</div>
+      <p>Hiện tại transactions không được hỗ trợ khi dùng các biến thể reactive.</p>
+    </div>
+
+    <p>Đặt thuộc tính <code>spring.pulsar.transaction.enabled</code> thành <code>true</code> sẽ:</p>
+
+    <ul>
+      <li>Cấu hình một bean <code>PulsarTransactionManager</code></li>
+      <li>Bật hỗ trợ transaction cho <code>PulsarTemplate</code></li>
+      <li>Bật hỗ trợ transaction cho các phương thức <code>@PulsarListener</code></li>
+    </ul>
+
+    <p>Thuộc tính <code>transactional</code> của <code>@PulsarListener</code> có thể được dùng để tinh chỉnh khi nào transactions nên được sử dụng với listeners.</p>
+
+    <p>Để kiểm soát nhiều hơn các tính năng transaction của Spring for Apache Pulsar, bạn nên định nghĩa các bean <code>PulsarTemplate</code> và/hoặc <code>ConcurrentPulsarListenerContainerFactory</code> của riêng bạn. Bạn cũng có thể định nghĩa một bean <code>PulsarAwareTransactionManager</code> nếu <code>PulsarTransactionManager</code> được auto-configure mặc định không phù hợp.</p>
+
+    <h2 id="additional-properties">Additional Pulsar Properties (Các thuộc tính Pulsar bổ sung)</h2>
+
+    <p>Các thuộc tính được hỗ trợ bởi auto-configuration được hiển thị trong phần <a href="https://docs.spring.io/spring-boot/3.5/appendix/application-properties/index.html#appendix.application-properties.integration">Integration Properties</a> của Phụ lục. Lưu ý rằng, đối với phần lớn, các thuộc tính này (dạng hyphenated hoặc camelCase) ánh xạ trực tiếp tới các thuộc tính cấu hình Apache Pulsar. Xem tài liệu Apache Pulsar để biết chi tiết.</p>
+
+    <p>Chỉ một tập con (subset) các thuộc tính được Pulsar hỗ trợ là khả dụng trực tiếp thông qua class <code>PulsarProperties</code>. Nếu bạn muốn tinh chỉnh các thành phần được auto-configure với các thuộc tính bổ sung không được hỗ trợ trực tiếp, bạn có thể dùng customizer được hỗ trợ bởi mỗi thành phần đã đề cập ở trên.</p>
+
+    <nav id="page-nav" class="page-nav" aria-label="Điều hướng trang"></nav>
+  </main>
+</div>
+
+<footer id="site-footer" class="site-footer"></footer>
+
+</body>
+</html>

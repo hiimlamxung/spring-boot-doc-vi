@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Distributed Transactions With JTA - Spring Boot 3.5.14 (Tiếng Việt)</title>
+<meta name="description" content="Bản dịch tiếng Việt của tài liệu Spring Boot 3.5.14 - Distributed Transactions With JTA">
+<link rel="stylesheet" href="../../styles.css">
+<script src="../../nav.js" defer></script>
+<script src="../../app.js" defer></script>
+</head>
+<body data-page="reference/io/jta.html">
+
+<header id="site-header" class="site-header"></header>
+
+<div class="layout">
+  <aside id="sidebar" class="sidebar" aria-label="Mục lục"></aside>
+
+  <main class="main">
+    <h1>Distributed Transactions With JTA</h1>
+
+    <p>Spring Boot hỗ trợ distributed transaction JTA trên nhiều XA resource bằng cách sử dụng một transaction manager được lấy từ JNDI.</p>
+
+    <p>Khi phát hiện môi trường JTA, <code>JtaTransactionManager</code> của Spring sẽ được dùng để quản lý transaction. Các bean JMS, DataSource và JPA được auto-configure sẽ được nâng cấp để hỗ trợ XA transaction. Bạn có thể dùng các thành ngữ chuẩn của Spring, chẳng hạn như <code>@Transactional</code>, để tham gia vào một distributed transaction. Nếu bạn đang ở trong môi trường JTA mà vẫn muốn dùng local transaction, bạn có thể đặt thuộc tính <code>spring.jta.enabled</code> thành <code>false</code> để tắt phần auto-configuration cho JTA.</p>
+
+    <h2 id="io.jta.jakartaee">Sử dụng Jakarta EE Managed Transaction Manager</h2>
+    <p>Nếu bạn đóng gói ứng dụng Spring Boot dưới dạng file <code>war</code> hoặc <code>ear</code> rồi triển khai lên một application server Jakarta EE, bạn có thể dùng transaction manager tích hợp sẵn của application server đó. Spring Boot sẽ cố gắng auto-configure một transaction manager bằng cách tìm ở các vị trí JNDI thông dụng (<code>java:comp/UserTransaction</code>, <code>java:comp/TransactionManager</code>, v.v.). Khi sử dụng dịch vụ transaction được cung cấp bởi application server, thông thường bạn cũng muốn đảm bảo rằng tất cả các resource đều do server quản lý và được expose qua JNDI. Spring Boot sẽ cố gắng auto-configure JMS bằng cách tìm một <code>ConnectionFactory</code> tại đường dẫn JNDI (<code>java:/JmsXA</code> hoặc <code>java:/XAConnectionFactory</code>), và bạn có thể dùng <a href="../data/sql.html#data.sql.datasource.jndi">thuộc tính <code>spring.datasource.jndi-name</code></a> để cấu hình <code>DataSource</code>.</p>
+
+    <h2 id="io.jta.mixing-xa-and-non-xa-connections">Kết hợp Kết nối JMS XA và Non-XA</h2>
+    <p>Khi sử dụng JTA, bean <code>ConnectionFactory</code> JMS chính sẽ nhận biết XA và tham gia vào distributed transaction. Bạn có thể inject vào bean của mình mà không cần dùng <code>@Qualifier</code>:</p>
+
+    <h3>Java</h3>
+    <pre><code class="language-java">import jakarta.jms.ConnectionFactory;
+
+public class MyBean {
+
+	public MyBean(ConnectionFactory connectionFactory) {
+		// ...
+	}
+
+}</code></pre>
+
+    <h3>Kotlin</h3>
+    <pre><code class="language-kotlin">import jakarta.jms.ConnectionFactory
+
+class MyBean(connectionFactory: ConnectionFactory?)</code></pre>
+
+    <p>Trong một số tình huống, bạn có thể muốn xử lý một số message JMS bằng <code>ConnectionFactory</code> non-XA. Ví dụ, logic xử lý JMS của bạn có thể mất nhiều thời gian hơn timeout của XA.</p>
+
+    <p>Nếu bạn muốn dùng <code>ConnectionFactory</code> non-XA, bạn có thể dùng bean <code>nonXaJmsConnectionFactory</code>:</p>
+
+    <h3>Java</h3>
+    <pre><code class="language-java">import jakarta.jms.ConnectionFactory;
+
+import org.springframework.beans.factory.annotation.Qualifier;
+
+public class MyBean {
+
+	public MyBean(@Qualifier("nonXaJmsConnectionFactory") ConnectionFactory connectionFactory) {
+		// ...
+	}
+
+}</code></pre>
+
+    <h3>Kotlin</h3>
+    <pre><code class="language-kotlin">import jakarta.jms.ConnectionFactory
+import org.springframework.beans.factory.annotation.Qualifier
+
+class MyBean(@Qualifier("nonXaJmsConnectionFactory") connectionFactory: ConnectionFactory?)</code></pre>
+
+    <p>Để nhất quán, bean <code>jmsConnectionFactory</code> cũng được cung cấp thông qua bean alias <code>xaJmsConnectionFactory</code>:</p>
+
+    <h3>Java</h3>
+    <pre><code class="language-java">import jakarta.jms.ConnectionFactory;
+
+import org.springframework.beans.factory.annotation.Qualifier;
+
+public class MyBean {
+
+	public MyBean(@Qualifier("xaJmsConnectionFactory") ConnectionFactory connectionFactory) {
+		// ...
+	}
+
+}</code></pre>
+
+    <h3>Kotlin</h3>
+    <pre><code class="language-kotlin">import jakarta.jms.ConnectionFactory
+import org.springframework.beans.factory.annotation.Qualifier
+
+class MyBean(@Qualifier("xaJmsConnectionFactory") connectionFactory: ConnectionFactory?)</code></pre>
+
+    <h2 id="io.jta.supporting-embedded-transaction-manager">Hỗ trợ Embedded Transaction Manager</h2>
+    <p>Các interface <code>XAConnectionFactoryWrapper</code> và <code>XADataSourceWrapper</code> có thể được dùng để hỗ trợ các embedded transaction manager. Các interface này có nhiệm vụ wrap các bean <code>XAConnectionFactory</code> và <code>XADataSource</code> rồi expose chúng dưới dạng các bean <code>ConnectionFactory</code> và <code>DataSource</code> thông thường, các bean này sẽ tự động đăng ký vào distributed transaction. Phần auto-configuration cho DataSource và JMS sẽ dùng các biến thể JTA, miễn là bạn có một bean <code>JtaTransactionManager</code> và các bean XA wrapper phù hợp được đăng ký trong <code>ApplicationContext</code> của bạn.</p>
+
+    <nav id="page-nav" class="page-nav" aria-label="Điều hướng trang"></nav>
+  </main>
+</div>
+
+<footer id="site-footer" class="site-footer"></footer>
+
+</body>
+</html>

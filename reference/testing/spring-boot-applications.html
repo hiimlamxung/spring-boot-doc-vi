@@ -1,0 +1,2260 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Testing Spring Boot Applications - Spring Boot 3.5.14 (Tiếng Việt)</title>
+<meta name="description" content="Bản dịch tiếng Việt của tài liệu Spring Boot 3.5.14 - Testing Spring Boot Applications">
+<link rel="stylesheet" href="../../styles.css">
+<script src="../../nav.js" defer></script>
+<script src="../../app.js" defer></script>
+</head>
+<body data-page="reference/testing/spring-boot-applications.html">
+
+<header id="site-header" class="site-header"></header>
+
+<div class="layout">
+  <aside id="sidebar" class="sidebar" aria-label="Mục lục"></aside>
+
+  <main class="main">
+    <h1>Testing Spring Boot Applications</h1>
+
+    <p>Một ứng dụng Spring Boot là một <code>ApplicationContext</code> của Spring, vì vậy không có gì đặc biệt phải làm để test nó ngoài những gì bạn thường làm với một context Spring thông thường.</p>
+
+    <p>External properties, logging và các tính năng khác của Spring Boot chỉ được cài đặt vào context theo mặc định nếu bạn dùng <code>SpringApplication</code> để tạo ra nó.</p>
+
+    <p>Spring Boot cung cấp annotation <code>@SpringBootTest</code>, có thể được sử dụng như một thay thế cho annotation <code>@ContextConfiguration</code> tiêu chuẩn của <code>spring-test</code> khi bạn cần các tính năng của Spring Boot. Annotation này hoạt động bằng cách tạo <code>ApplicationContext</code> được sử dụng trong các test của bạn thông qua <code>SpringApplication</code>. Ngoài <code>@SpringBootTest</code>, một số annotation khác cũng được cung cấp để test các "slice" (lát cắt) cụ thể hơn của ứng dụng.</p>
+
+    <div class="admonition note">
+      <div class="admonition-title">LƯU Ý</div>
+      <p>Nếu bạn đang dùng JUnit 4, đừng quên thêm <code>@RunWith(SpringRunner.class)</code> vào test của bạn, nếu không các annotation sẽ bị bỏ qua. Nếu bạn đang dùng JUnit 5, không cần thêm <code>@ExtendWith(SpringExtension.class)</code> tương đương vì <code>@SpringBootTest</code> và các annotation <code>@…&#8203;Test</code> khác đã được đánh dấu sẵn với nó.</p>
+    </div>
+
+    <p>Theo mặc định, <code>@SpringBootTest</code> sẽ không khởi động một server. Bạn có thể dùng thuộc tính <code>webEnvironment</code> của <code>@SpringBootTest</code> để tinh chỉnh thêm cách các test chạy:</p>
+
+    <ul>
+      <li><code>MOCK</code>(Mặc định): Tải một <code>ApplicationContext</code> web và cung cấp một <em>mock web environment</em>. Embedded server không được khởi động khi sử dụng annotation này. Nếu môi trường web không có sẵn trên classpath, chế độ này sẽ tự động chuyển sang tạo một <code>ApplicationContext</code> không phải web. Có thể được sử dụng kết hợp với <code>@AutoConfigureMockMvc</code> hoặc <code>@AutoConfigureWebTestClient</code> để test ứng dụng web dựa trên mock.</li>
+      <li><code>RANDOM_PORT</code>: Tải một <code>WebServerApplicationContext</code> và cung cấp một môi trường web thật. Embedded server được khởi động và lắng nghe trên một cổng ngẫu nhiên.</li>
+      <li><code>DEFINED_PORT</code>: Tải một <code>WebServerApplicationContext</code> và cung cấp một môi trường web thật. Embedded server được khởi động và lắng nghe trên cổng đã định nghĩa (từ <code>application.properties</code> của bạn) hoặc trên cổng mặc định <code>8080</code>.</li>
+      <li><code>NONE</code>: Tải một <code>ApplicationContext</code> bằng cách sử dụng <code>SpringApplication</code> nhưng không cung cấp <em>bất kỳ</em> môi trường web nào (mock hoặc khác).</li>
+    </ul>
+
+    <div class="admonition note">
+      <div class="admonition-title">LƯU Ý</div>
+      <p>Nếu test của bạn có annotation <code>@Transactional</code>, theo mặc định nó sẽ rollback transaction ở cuối mỗi test method. Tuy nhiên, do việc sử dụng cách bố trí này với <code>RANDOM_PORT</code> hoặc <code>DEFINED_PORT</code> ngầm cung cấp một servlet environment thật, HTTP client và server chạy trên các thread riêng biệt, do đó là các transaction riêng biệt. Bất kỳ transaction nào được khởi tạo trên server đều không được rollback trong trường hợp này.</p>
+    </div>
+
+    <div class="admonition note">
+      <div class="admonition-title">LƯU Ý</div>
+      <p><code>@SpringBootTest</code> với <code>webEnvironment = WebEnvironment.RANDOM_PORT</code> cũng sẽ khởi động management server trên một cổng ngẫu nhiên riêng biệt nếu ứng dụng của bạn sử dụng cổng khác cho management server.</p>
+    </div>
+
+    <h2 id="testing.spring-boot-applications.detecting-web-app-type">Detecting Web Application Type</h2>
+
+    <p>Nếu Spring MVC có sẵn, một application context dựa trên MVC thông thường sẽ được cấu hình. Nếu bạn chỉ có Spring WebFlux, chúng tôi sẽ phát hiện điều đó và cấu hình một application context dựa trên WebFlux thay thế.</p>
+
+    <p>Nếu cả hai đều có mặt, Spring MVC sẽ được ưu tiên. Nếu bạn muốn test một ứng dụng web reactive trong tình huống này, bạn phải đặt thuộc tính <code>spring.main.web-application-type</code>:</p>
+
+    <div class="code-block-wrapper">
+      <div class="code-tabs"><button class="code-tab active">Java</button><button class="code-tab">Kotlin</button></div>
+      <div class="code-tab-content active"><pre><code>import org.springframework.boot.test.context.SpringBootTest;
+
+@SpringBootTest(properties = "spring.main.web-application-type=reactive")
+class MyWebFluxTests {
+
+    // ...
+
+}</code></pre></div>
+      <div class="code-tab-content"><pre><code>import org.springframework.boot.test.context.SpringBootTest
+
+@SpringBootTest(properties = ["spring.main.web-application-type=reactive"])
+class MyWebFluxTests {
+
+    // ...
+
+}</code></pre></div>
+    </div>
+
+    <h2 id="testing.spring-boot-applications.detecting-configuration">Detecting Test Configuration</h2>
+
+    <p>Nếu bạn quen thuộc với Spring Test Framework, bạn có thể đã quen với việc sử dụng <code>@ContextConfiguration(classes=…&#8203;)</code> để chỉ định <code>@Configuration</code> nào của Spring sẽ được tải. Hoặc bạn cũng có thể đã thường xuyên sử dụng các class <code>@Configuration</code> lồng nhau bên trong test của mình.</p>
+
+    <p>Khi test các ứng dụng Spring Boot, điều này thường không cần thiết. Các annotation <code>@*Test</code> của Spring Boot tự động tìm kiếm primary configuration của bạn bất cứ khi nào bạn không khai báo rõ ràng.</p>
+
+    <p>Thuật toán tìm kiếm hoạt động bằng cách đi lên từ package chứa test cho đến khi tìm thấy một class được đánh dấu bởi <code>@SpringBootApplication</code> hoặc <code>@SpringBootConfiguration</code>. Miễn là bạn đã cấu trúc code theo cách hợp lý, primary configuration thường sẽ được tìm thấy.</p>
+
+    <div class="admonition note">
+      <div class="admonition-title">LƯU Ý</div>
+      <p>Nếu bạn dùng một test annotation để test một slice cụ thể hơn của ứng dụng, bạn nên tránh thêm các cài đặt cấu hình dành riêng cho một khu vực cụ thể vào main method của application class.</p>
+      <p>Cấu hình component scan ngầm bên dưới của <code>@SpringBootApplication</code> định nghĩa các <code>exclude filter</code> được dùng để đảm bảo slicing hoạt động đúng như mong đợi. Nếu bạn đang sử dụng directive <code>@ComponentScan</code> rõ ràng trên class được đánh dấu bằng <code>@SpringBootApplication</code>, hãy lưu ý rằng các filter đó sẽ bị vô hiệu hóa. Nếu bạn đang sử dụng slicing, bạn nên định nghĩa lại chúng.</p>
+    </div>
+
+    <p>Nếu bạn muốn tùy chỉnh primary configuration, bạn có thể sử dụng một class <code>@TestConfiguration</code> lồng nhau. Không giống như class <code>@Configuration</code> lồng nhau (sẽ được dùng <em>thay cho</em> primary configuration của ứng dụng), một class <code>@TestConfiguration</code> lồng nhau được dùng <em>thêm vào</em> primary configuration của ứng dụng.</p>
+
+    <div class="admonition note">
+      <div class="admonition-title">LƯU Ý</div>
+      <p>Test framework của Spring lưu cache các application context giữa các test. Vì vậy, miễn là các test của bạn chia sẻ cùng cấu hình (bất kể nó được khám phá ra như thế nào), quá trình tải context có thể tốn thời gian chỉ xảy ra một lần.</p>
+    </div>
+
+    <h3 id="testing.spring-boot-applications.using-main">Using the Test Configuration Main Method</h3>
+
+    <p>Thông thường test configuration được khám phá bởi <code>@SpringBootTest</code> sẽ là <code>@SpringBootApplication</code> chính của bạn. Trong hầu hết các ứng dụng có cấu trúc tốt, configuration class này cũng sẽ bao gồm <code>main</code> method được dùng để khởi chạy ứng dụng.</p>
+
+    <p>Ví dụ, đây là một mẫu code rất phổ biến cho một ứng dụng Spring Boot điển hình:</p>
+
+    <div class="code-block-wrapper">
+      <div class="code-tabs"><button class="code-tab active">Java</button><button class="code-tab">Kotlin</button></div>
+      <div class="code-tab-content active"><pre><code>import org.springframework.boot.SpringApplication;
+import org.springframework.boot.autoconfigure.SpringBootApplication;
+
+@SpringBootApplication
+public class MyApplication {
+
+    public static void main(String[] args) {
+        SpringApplication.run(MyApplication.class, args);
+    }
+
+}</code></pre></div>
+      <div class="code-tab-content"><pre><code>import org.springframework.boot.autoconfigure.SpringBootApplication
+import org.springframework.boot.runApplication
+
+@SpringBootApplication
+class MyApplication
+
+fun main(args: Array&lt;String&gt;) {
+    runApplication&lt;MyApplication&gt;(*args)
+}</code></pre></div>
+    </div>
+
+    <p>Trong ví dụ ở trên, <code>main</code> method không làm gì khác ngoài việc ủy quyền cho <code>SpringApplication.run(Class, String...)</code>. Tuy nhiên, có thể có một <code>main</code> method phức tạp hơn áp dụng các tùy chỉnh trước khi gọi <code>SpringApplication.run(Class, String...)</code>.</p>
+
+    <p>Ví dụ, đây là một ứng dụng thay đổi banner mode và đặt thêm các profile:</p>
+
+    <div class="code-block-wrapper">
+      <div class="code-tabs"><button class="code-tab active">Java</button><button class="code-tab">Kotlin</button></div>
+      <div class="code-tab-content active"><pre><code>import org.springframework.boot.Banner;
+import org.springframework.boot.SpringApplication;
+import org.springframework.boot.autoconfigure.SpringBootApplication;
+
+@SpringBootApplication
+public class MyApplication {
+
+    public static void main(String[] args) {
+        SpringApplication application = new SpringApplication(MyApplication.class);
+        application.setBannerMode(Banner.Mode.OFF);
+        application.setAdditionalProfiles("myprofile");
+        application.run(args);
+    }
+
+}</code></pre></div>
+      <div class="code-tab-content"><pre><code>import org.springframework.boot.Banner
+import org.springframework.boot.autoconfigure.SpringBootApplication
+import org.springframework.boot.runApplication
+
+@SpringBootApplication
+class MyApplication
+
+fun main(args: Array&lt;String&gt;) {
+    runApplication&lt;MyApplication&gt;(*args) {
+        setBannerMode(Banner.Mode.OFF)
+        setAdditionalProfiles("myprofile")
+    }
+}</code></pre></div>
+    </div>
+
+    <p>Vì các tùy chỉnh trong <code>main</code> method có thể ảnh hưởng đến <code>ApplicationContext</code> kết quả, có thể bạn cũng muốn sử dụng <code>main</code> method để tạo <code>ApplicationContext</code> được sử dụng trong các test của mình. Theo mặc định, <code>@SpringBootTest</code> sẽ không gọi <code>main</code> method của bạn, mà thay vào đó class chính nó được sử dụng trực tiếp để tạo <code>ApplicationContext</code>.</p>
+
+    <p>Nếu bạn muốn thay đổi hành vi này, bạn có thể thay đổi thuộc tính <code>useMainMethod</code> của <code>@SpringBootTest</code> thành <code>SpringBootTest.UseMainMethod.ALWAYS</code> hoặc <code>SpringBootTest.UseMainMethod.WHEN_AVAILABLE</code>. Khi đặt là <code>ALWAYS</code>, test sẽ thất bại nếu không tìm thấy <code>main</code> method. Khi đặt là <code>WHEN_AVAILABLE</code>, <code>main</code> method sẽ được dùng nếu có sẵn, nếu không cơ chế tải tiêu chuẩn sẽ được sử dụng.</p>
+
+    <div class="code-block-wrapper">
+      <div class="code-tabs"><button class="code-tab active">Java</button><button class="code-tab">Kotlin</button></div>
+      <div class="code-tab-content active"><pre><code>import org.junit.jupiter.api.Test;
+
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.test.context.SpringBootTest.UseMainMethod;
+
+@SpringBootTest(useMainMethod = UseMainMethod.ALWAYS)
+class MyApplicationTests {
+
+    @Test
+    void exampleTest() {
+        // ...
+    }
+
+}</code></pre></div>
+      <div class="code-tab-content"><pre><code>import org.junit.jupiter.api.Test
+import org.springframework.boot.test.context.SpringBootTest
+import org.springframework.boot.test.context.SpringBootTest.UseMainMethod
+
+@SpringBootTest(useMainMethod = UseMainMethod.ALWAYS)
+class MyApplicationTests {
+
+    @Test
+    fun exampleTest() {
+        // ...
+    }
+
+}</code></pre></div>
+    </div>
+
+    <h2 id="testing.spring-boot-applications.excluding-configuration">Excluding Test Configuration</h2>
+
+    <p>Nếu ứng dụng của bạn sử dụng <em>component scanning</em> (ví dụ, nếu bạn dùng <code>@SpringBootApplication</code> hoặc <code>@ComponentScan</code>), bạn có thể thấy các top-level configuration class mà bạn tạo ra chỉ cho các test cụ thể lại vô tình được pick up ở mọi nơi.</p>
+
+    <p>Như chúng ta đã thấy ở phần trước, <code>@TestConfiguration</code> có thể được dùng trên một inner class của một test để tùy chỉnh primary configuration. <code>@TestConfiguration</code> cũng có thể được dùng trên một top-level class. Khi làm vậy, nó cho biết rằng class đó <em>không nên</em> được pick up bởi scanning. Sau đó bạn có thể import class đó một cách rõ ràng ở nơi nó được yêu cầu, như được hiển thị trong ví dụ sau:</p>
+
+    <div class="code-block-wrapper">
+      <div class="code-tabs"><button class="code-tab active">Java</button><button class="code-tab">Kotlin</button></div>
+      <div class="code-tab-content active"><pre><code>import org.junit.jupiter.api.Test;
+
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.context.annotation.Import;
+
+@SpringBootTest
+@Import(MyTestsConfiguration.class)
+class MyTests {
+
+    @Test
+    void exampleTest() {
+        // ...
+    }
+
+}</code></pre></div>
+      <div class="code-tab-content"><pre><code>import org.junit.jupiter.api.Test
+import org.springframework.boot.test.context.SpringBootTest
+import org.springframework.context.annotation.Import
+
+@SpringBootTest
+@Import(MyTestsConfiguration::class)
+class MyTests {
+
+    @Test
+    fun exampleTest() {
+        // ...
+    }
+
+}</code></pre></div>
+    </div>
+
+    <div class="admonition note">
+      <div class="admonition-title">LƯU Ý</div>
+      <p>Nếu bạn dùng trực tiếp <code>@ComponentScan</code> (nghĩa là không thông qua <code>@SpringBootApplication</code>) bạn cần đăng ký <code>TypeExcludeFilter</code> với nó. Xem <a href="https://docs.spring.io/spring-boot/3.5/api/java/org/springframework/boot/context/TypeExcludeFilter.html">tài liệu API</a> để biết chi tiết.</p>
+    </div>
+
+    <p>Một <code>@TestConfiguration</code> được import sẽ được xử lý sớm hơn một <code>@TestConfiguration</code> dạng inner-class và một <code>@TestConfiguration</code> được import sẽ được xử lý trước bất kỳ configuration nào được tìm thấy thông qua component scanning. Nói chung, sự khác biệt về thứ tự này không có hiệu ứng đáng chú ý nhưng đó là điều cần lưu ý nếu bạn đang dựa vào <em>bean overriding</em>.</p>
+
+    <h2 id="testing.spring-boot-applications.using-application-arguments">Using Application Arguments</h2>
+
+    <p>Nếu ứng dụng của bạn cần đối số (arguments), bạn có thể yêu cầu <code>@SpringBootTest</code> inject chúng bằng cách sử dụng thuộc tính <code>args</code>.</p>
+
+    <div class="code-block-wrapper">
+      <div class="code-tabs"><button class="code-tab active">Java</button><button class="code-tab">Kotlin</button></div>
+      <div class="code-tab-content active"><pre><code>import org.junit.jupiter.api.Test;
+
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.ApplicationArguments;
+import org.springframework.boot.test.context.SpringBootTest;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+@SpringBootTest(args = "--app.test=one")
+class MyApplicationArgumentTests {
+
+    @Test
+    void applicationArgumentsPopulated(@Autowired ApplicationArguments args) {
+        assertThat(args.getOptionNames()).containsOnly("app.test");
+        assertThat(args.getOptionValues("app.test")).containsOnly("one");
+    }
+
+}</code></pre></div>
+      <div class="code-tab-content"><pre><code>import org.junit.jupiter.api.Test
+import org.springframework.beans.factory.annotation.Autowired
+import org.springframework.boot.ApplicationArguments
+import org.springframework.boot.test.context.SpringBootTest
+import org.assertj.core.api.Assertions.assertThat
+
+@SpringBootTest(args = ["--app.test=one"])
+class MyApplicationArgumentTests {
+
+    @Test
+    fun applicationArgumentsPopulated(@Autowired args: ApplicationArguments) {
+        assertThat(args.optionNames).containsOnly("app.test")
+        assertThat(args.getOptionValues("app.test")).containsOnly("one")
+    }
+
+}</code></pre></div>
+    </div>
+
+    <h2 id="testing.spring-boot-applications.with-mock-environment">Testing With a Mock Environment</h2>
+
+    <p>Theo mặc định, <code>@SpringBootTest</code> không khởi động server mà thay vào đó thiết lập một <em>mock environment</em> để test các web endpoint.</p>
+
+    <p>Với Spring MVC, chúng ta có thể truy vấn các web endpoint bằng <code>MockMvc</code>. Có ba phương án tích hợp:</p>
+
+    <ol>
+      <li><code>MockMvc</code> thông thường sử dụng Hamcrest.</li>
+      <li><code>MockMvcTester</code> bao bọc <code>MockMvc</code> và sử dụng AssertJ.</li>
+      <li><code>WebTestClient</code> với <code>MockMvc</code> được cắm vào để xử lý các request như một server.</li>
+    </ol>
+
+    <p>Ví dụ sau đây cho thấy ba phương án có sẵn:</p>
+
+    <div class="code-block-wrapper">
+      <div class="code-tabs"><button class="code-tab active">Java</button><button class="code-tab">Kotlin</button></div>
+      <div class="code-tab-content active"><pre><code>import org.junit.jupiter.api.Test;
+
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.test.web.reactive.server.WebTestClient;
+import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.assertj.MockMvcTester;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+@SpringBootTest
+@AutoConfigureMockMvc
+class MyMockMvcTests {
+
+    @Test
+    void testWithMockMvc(@Autowired MockMvc mvc) throws Exception {
+        mvc.perform(get("/")).andExpect(status().isOk()).andExpect(content().string("Hello World"));
+    }
+
+    // Nếu AssertJ có trên classpath, bạn có thể dùng MockMvcTester
+    @Test
+    void testWithMockMvcTester(@Autowired MockMvcTester mvc) {
+        assertThat(mvc.get().uri("/")).hasStatusOk().hasBodyTextEqualTo("Hello World");
+    }
+
+    // Nếu Spring WebFlux có trên classpath, bạn có thể điều khiển các test MVC bằng WebTestClient
+    @Test
+    void testWithWebTestClient(@Autowired WebTestClient webClient) {
+        webClient
+            .get().uri("/")
+            .exchange()
+            .expectStatus().isOk()
+            .expectBody(String.class).isEqualTo("Hello World");
+    }
+
+}</code></pre></div>
+      <div class="code-tab-content"><pre><code>import org.junit.jupiter.api.Test
+import org.springframework.beans.factory.annotation.Autowired
+import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc
+import org.springframework.boot.test.context.SpringBootTest
+import org.springframework.test.web.reactive.server.WebTestClient
+import org.springframework.test.web.servlet.MockMvc
+import org.springframework.test.web.servlet.assertj.MockMvcTester
+import org.assertj.core.api.Assertions.assertThat
+import org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get
+import org.springframework.test.web.servlet.result.MockMvcResultMatchers.content
+import org.springframework.test.web.servlet.result.MockMvcResultMatchers.status
+
+@SpringBootTest
+@AutoConfigureMockMvc
+class MyMockMvcTests {
+
+    @Test
+    fun testWithMockMvc(@Autowired mvc: MockMvc) {
+        mvc.perform(get("/")).andExpect(status().isOk).andExpect(content().string("Hello World"))
+    }
+
+    @Test
+    fun testWithMockMvcTester(@Autowired mvc: MockMvcTester) {
+        assertThat(mvc.get().uri("/")).hasStatusOk().hasBodyTextEqualTo("Hello World")
+    }
+
+    @Test
+    fun testWithWebTestClient(@Autowired webClient: WebTestClient) {
+        webClient
+            .get().uri("/")
+            .exchange()
+            .expectStatus().isOk
+            .expectBody(String::class.java).isEqualTo("Hello World")
+    }
+
+}</code></pre></div>
+    </div>
+
+    <div class="admonition tip">
+      <div class="admonition-title">MẸO</div>
+      <p>Nếu bạn chỉ muốn tập trung vào web layer và không khởi động một <code>ApplicationContext</code> hoàn chỉnh, hãy cân nhắc sử dụng <code>@WebMvcTest</code> thay vào đó.</p>
+    </div>
+
+    <p>Với Spring WebFlux endpoint, bạn có thể sử dụng <code>WebTestClient</code> như được hiển thị trong ví dụ sau:</p>
+
+    <div class="code-block-wrapper">
+      <div class="code-tabs"><button class="code-tab active">Java</button><button class="code-tab">Kotlin</button></div>
+      <div class="code-tab-content active"><pre><code>import org.junit.jupiter.api.Test;
+
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.autoconfigure.web.reactive.AutoConfigureWebTestClient;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.test.web.reactive.server.WebTestClient;
+
+@SpringBootTest
+@AutoConfigureWebTestClient
+class MyMockWebTestClientTests {
+
+    @Test
+    void exampleTest(@Autowired WebTestClient webClient) {
+        webClient
+            .get().uri("/")
+            .exchange()
+            .expectStatus().isOk()
+            .expectBody(String.class).isEqualTo("Hello World");
+    }
+
+}</code></pre></div>
+      <div class="code-tab-content"><pre><code>import org.junit.jupiter.api.Test
+import org.springframework.beans.factory.annotation.Autowired
+import org.springframework.boot.test.autoconfigure.web.reactive.AutoConfigureWebTestClient
+import org.springframework.boot.test.context.SpringBootTest
+import org.springframework.test.web.reactive.server.WebTestClient
+
+@SpringBootTest
+@AutoConfigureWebTestClient
+class MyMockWebTestClientTests {
+
+    @Test
+    fun exampleTest(@Autowired webClient: WebTestClient) {
+        webClient
+            .get().uri("/")
+            .exchange()
+            .expectStatus().isOk
+            .expectBody(String::class.java).isEqualTo("Hello World")
+    }
+
+}</code></pre></div>
+    </div>
+
+    <div class="admonition tip">
+      <div class="admonition-title">MẸO</div>
+      <p>Test trong một mocked environment thường nhanh hơn so với chạy với một servlet container đầy đủ. Tuy nhiên, vì việc mock xảy ra ở tầng Spring MVC, code phụ thuộc vào hành vi cấp thấp của servlet container không thể được test trực tiếp với MockMvc.</p>
+      <p>Ví dụ, xử lý lỗi của Spring Boot dựa trên hỗ trợ "error page" được cung cấp bởi servlet container. Điều này có nghĩa là, mặc dù bạn có thể test xem MVC layer của mình có throw và xử lý exception như mong đợi hay không, bạn không thể test trực tiếp xem một custom error page cụ thể có được render hay không. Nếu bạn cần test các mối quan tâm cấp thấp này, bạn có thể khởi động một server chạy đầy đủ như được mô tả trong phần tiếp theo.</p>
+    </div>
+
+    <h2 id="testing.spring-boot-applications.with-running-server">Testing With a Running Server</h2>
+
+    <p>Nếu bạn cần khởi động một server chạy đầy đủ, chúng tôi khuyên bạn nên sử dụng các cổng ngẫu nhiên. Nếu bạn dùng <code>@SpringBootTest(webEnvironment=WebEnvironment.RANDOM_PORT)</code>, một cổng có sẵn sẽ được chọn ngẫu nhiên mỗi khi test của bạn chạy.</p>
+
+    <p>Annotation <code>@LocalServerPort</code> có thể được dùng để inject cổng thực tế đã sử dụng vào test của bạn. Để thuận tiện, các test cần thực hiện REST call tới server đã khởi động cũng có thể autowire một <code>WebTestClient</code>, để giải quyết các liên kết tương đối với server đang chạy và đi kèm với một API riêng để xác minh các response, như được hiển thị trong ví dụ sau:</p>
+
+    <div class="code-block-wrapper">
+      <div class="code-tabs"><button class="code-tab active">Java</button><button class="code-tab">Kotlin</button></div>
+      <div class="code-tab-content active"><pre><code>import org.junit.jupiter.api.Test;
+
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.test.context.SpringBootTest.WebEnvironment;
+import org.springframework.test.web.reactive.server.WebTestClient;
+
+@SpringBootTest(webEnvironment = WebEnvironment.RANDOM_PORT)
+class MyRandomPortWebTestClientTests {
+
+    @Test
+    void exampleTest(@Autowired WebTestClient webClient) {
+        webClient
+            .get().uri("/")
+            .exchange()
+            .expectStatus().isOk()
+            .expectBody(String.class).isEqualTo("Hello World");
+    }
+
+}</code></pre></div>
+      <div class="code-tab-content"><pre><code>import org.junit.jupiter.api.Test
+import org.springframework.beans.factory.annotation.Autowired
+import org.springframework.boot.test.context.SpringBootTest
+import org.springframework.boot.test.context.SpringBootTest.WebEnvironment
+import org.springframework.test.web.reactive.server.WebTestClient
+
+@SpringBootTest(webEnvironment = WebEnvironment.RANDOM_PORT)
+class MyRandomPortWebTestClientTests {
+
+    @Test
+    fun exampleTest(@Autowired webClient: WebTestClient) {
+        webClient
+            .get().uri("/")
+            .exchange()
+            .expectStatus().isOk
+            .expectBody(String::class.java).isEqualTo("Hello World")
+    }
+
+}</code></pre></div>
+    </div>
+
+    <div class="admonition tip">
+      <div class="admonition-title">MẸO</div>
+      <p><code>WebTestClient</code> cũng có thể được sử dụng với một mock environment, không cần một server đang chạy, bằng cách đánh dấu test class của bạn với <code>@AutoConfigureWebTestClient</code>.</p>
+    </div>
+
+    <p>Cài đặt này yêu cầu <code>spring-webflux</code> trên classpath. Nếu bạn không thể hoặc không muốn thêm webflux, Spring Boot cũng cung cấp tiện ích <code>TestRestTemplate</code>:</p>
+
+    <div class="code-block-wrapper">
+      <div class="code-tabs"><button class="code-tab active">Java</button><button class="code-tab">Kotlin</button></div>
+      <div class="code-tab-content active"><pre><code>import org.junit.jupiter.api.Test;
+
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.test.context.SpringBootTest.WebEnvironment;
+import org.springframework.boot.test.web.client.TestRestTemplate;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+@SpringBootTest(webEnvironment = WebEnvironment.RANDOM_PORT)
+class MyRandomPortTestRestTemplateTests {
+
+    @Test
+    void exampleTest(@Autowired TestRestTemplate restTemplate) {
+        String body = restTemplate.getForObject("/", String.class);
+        assertThat(body).isEqualTo("Hello World");
+    }
+
+}</code></pre></div>
+      <div class="code-tab-content"><pre><code>import org.junit.jupiter.api.Test
+import org.springframework.beans.factory.annotation.Autowired
+import org.springframework.boot.test.context.SpringBootTest
+import org.springframework.boot.test.context.SpringBootTest.WebEnvironment
+import org.springframework.boot.test.web.client.TestRestTemplate
+import org.assertj.core.api.Assertions.assertThat
+
+@SpringBootTest(webEnvironment = WebEnvironment.RANDOM_PORT)
+class MyRandomPortTestRestTemplateTests {
+
+    @Test
+    fun exampleTest(@Autowired restTemplate: TestRestTemplate) {
+        val body = restTemplate.getForObject("/", String::class.java)
+        assertThat(body).isEqualTo("Hello World")
+    }
+
+}</code></pre></div>
+    </div>
+
+    <h2 id="testing.spring-boot-applications.customizing-web-test-client">Customizing WebTestClient</h2>
+
+    <p>Để tùy chỉnh bean <code>WebTestClient</code>, hãy cấu hình một bean <code>WebTestClientBuilderCustomizer</code>. Bất kỳ bean nào như vậy sẽ được gọi với <code>WebTestClient.Builder</code> được dùng để tạo <code>WebTestClient</code>.</p>
+
+    <h2 id="testing.spring-boot-applications.jmx">Using JMX</h2>
+
+    <p>Vì test context framework cache context, JMX bị tắt theo mặc định để tránh các thành phần giống hệt nhau đăng ký trên cùng một domain. Nếu một test như vậy cần truy cập đến một <code>MBeanServer</code>, hãy cân nhắc đánh dấu nó là <em>dirty</em>:</p>
+
+    <div class="code-block-wrapper">
+      <div class="code-tabs"><button class="code-tab active">Java</button><button class="code-tab">Kotlin</button></div>
+      <div class="code-tab-content active"><pre><code>import javax.management.MBeanServer;
+
+import org.junit.jupiter.api.Test;
+
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.test.annotation.DirtiesContext;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+@SpringBootTest(properties = "spring.jmx.enabled=true")
+@DirtiesContext
+class MyJmxTests {
+
+    @Autowired
+    private MBeanServer mBeanServer;
+
+    @Test
+    void exampleTest() {
+        assertThat(this.mBeanServer.getDomains()).contains("java.lang");
+        // ...
+    }
+
+}</code></pre></div>
+      <div class="code-tab-content"><pre><code>import javax.management.MBeanServer
+import org.junit.jupiter.api.Test
+import org.springframework.beans.factory.annotation.Autowired
+import org.springframework.boot.test.context.SpringBootTest
+import org.springframework.test.annotation.DirtiesContext
+import org.assertj.core.api.Assertions.assertThat
+
+@SpringBootTest(properties = ["spring.jmx.enabled=true"])
+@DirtiesContext
+class MyJmxTests {
+
+    @Autowired
+    private lateinit var mBeanServer: MBeanServer
+
+    @Test
+    fun exampleTest() {
+        assertThat(this.mBeanServer.domains).contains("java.lang")
+        // ...
+    }
+
+}</code></pre></div>
+    </div>
+
+    <h2 id="testing.spring-boot-applications.observations">Using Observations</h2>
+
+    <p>Nếu bạn đánh dấu một sliced test với <code>@AutoConfigureObservability</code>, nó sẽ tự động cấu hình một <code>ObservationRegistry</code>.</p>
+
+    <h2 id="testing.spring-boot-applications.metrics">Using Metrics</h2>
+
+    <p>Bất kể classpath của bạn là gì, các meter registry, ngoại trừ loại in-memory, sẽ không được auto-configured khi sử dụng <code>@SpringBootTest</code>.</p>
+
+    <p>Nếu bạn cần xuất metrics tới một backend khác như một phần của integration test, hãy đánh dấu nó với <code>@AutoConfigureObservability</code>.</p>
+
+    <p>Nếu bạn đánh dấu một sliced test với <code>@AutoConfigureObservability</code>, nó sẽ tự động cấu hình một <code>MeterRegistry</code> in-memory. Việc xuất dữ liệu trong sliced test không được hỗ trợ với annotation <code>@AutoConfigureObservability</code>.</p>
+
+    <h2 id="testing.spring-boot-applications.tracing">Using Tracing</h2>
+
+    <p>Bất kể classpath của bạn là gì, các thành phần tracing có report dữ liệu sẽ không được auto-configured khi sử dụng <code>@SpringBootTest</code>.</p>
+
+    <p>Nếu bạn cần các thành phần đó như một phần của integration test, hãy đánh dấu test với <code>@AutoConfigureObservability</code>.</p>
+
+    <p>Nếu bạn đã tạo các thành phần report của riêng mình (ví dụ một <code>SpanExporter</code> hoặc <code>brave.handler.SpanHandler</code> tùy chỉnh) và bạn không muốn chúng hoạt động trong các test, bạn có thể dùng annotation <code>@ConditionalOnEnabledTracing</code> để vô hiệu hóa chúng.</p>
+
+    <p>Nếu bạn đánh dấu một sliced test với <code>@AutoConfigureObservability</code>, nó sẽ tự động cấu hình một <code>Tracer</code> no-op. Việc xuất dữ liệu trong sliced test không được hỗ trợ với annotation <code>@AutoConfigureObservability</code>.</p>
+
+    <h2 id="testing.spring-boot-applications.mocking-beans">Mocking and Spying Beans</h2>
+
+    <p>Khi chạy các test, đôi khi cần thiết phải mock một số thành phần nhất định trong application context của bạn. Ví dụ, bạn có thể có một facade trên một remote service không khả dụng trong quá trình phát triển. Mocking cũng có thể hữu ích khi bạn muốn mô phỏng các sự cố khó kích hoạt trong môi trường thật.</p>
+
+    <p>Spring Framework bao gồm một annotation <code>@MockitoBean</code> có thể được dùng để định nghĩa một Mockito mock cho một bean bên trong <code>ApplicationContext</code> của bạn. Ngoài ra, <code>@MockitoSpyBean</code> có thể được dùng để định nghĩa một Mockito spy. Tìm hiểu thêm về các tính năng này trong <a href="https://docs.spring.io/spring-framework/reference/6.2/testing/annotations/integration-spring/annotation-mockitobean.html">tài liệu Spring Framework</a>.</p>
+
+    <h2 id="testing.spring-boot-applications.autoconfigured-tests">Auto-configured Tests</h2>
+
+    <p>Auto-configuration của Spring Boot hoạt động tốt cho ứng dụng nhưng đôi khi có thể quá nhiều cho test. Thường thì sẽ hữu ích nếu chỉ tải các phần cấu hình cần thiết để test một "slice" (lát cắt) của ứng dụng. Ví dụ, bạn có thể muốn test rằng các Spring MVC controller đang map URL đúng cách mà không cần liên quan đến database call, hoặc bạn có thể muốn test các JPA entity mà không quan tâm đến web layer.</p>
+
+    <p>Module <code>spring-boot-test-autoconfigure</code> bao gồm một số annotation có thể được dùng để tự động cấu hình các "slice" như vậy. Mỗi annotation hoạt động theo cách tương tự, cung cấp một annotation <code>@…Test</code> để tải <code>ApplicationContext</code> và một hoặc nhiều annotation <code>@AutoConfigure…</code> có thể được dùng để tùy chỉnh các cài đặt auto-configuration.</p>
+
+    <div class="admonition note">
+      <div class="admonition-title">LƯU Ý</div>
+      <p>Mỗi slice giới hạn việc component scan cho các thành phần phù hợp và tải một tập hợp rất hạn chế các class auto-configuration. Nếu bạn cần loại trừ một trong số chúng, hầu hết các annotation <code>@…Test</code> đều cung cấp thuộc tính <code>excludeAutoConfiguration</code>. Hoặc bạn có thể dùng <code>@ImportAutoConfiguration#exclude</code>.</p>
+    </div>
+
+    <div class="admonition note">
+      <div class="admonition-title">LƯU Ý</div>
+      <p>Việc bao gồm nhiều "slice" bằng cách sử dụng nhiều annotation <code>@…Test</code> trong một test không được hỗ trợ. Nếu bạn cần nhiều "slice", hãy chọn một trong các annotation <code>@…Test</code> và bao gồm các annotation <code>@AutoConfigure…</code> của các "slice" khác bằng tay.</p>
+    </div>
+
+    <p>Cũng có thể sử dụng các annotation <code>@AutoConfigure…</code> với annotation <code>@SpringBootTest</code> tiêu chuẩn. Bạn có thể sử dụng kết hợp này nếu bạn không quan tâm đến việc "slice" ứng dụng của mình nhưng bạn muốn một số bean test đã được auto-configured.</p>
+
+    <h2 id="testing.spring-boot-applications.json-tests">Auto-configured JSON Tests</h2>
+
+    <p>Để test rằng việc serialization và deserialization JSON object đang hoạt động như mong đợi, bạn có thể dùng annotation <code>@JsonTest</code>. <code>@JsonTest</code> tự động cấu hình JSON mapper hỗ trợ có sẵn, có thể là một trong các thư viện sau:</p>
+
+    <ul>
+      <li>Jackson <code>ObjectMapper</code>, bất kỳ bean <code>@JsonComponent</code> nào và bất kỳ Jackson <code>Module</code> nào</li>
+      <li><code>Gson</code></li>
+      <li><code>Jsonb</code></li>
+    </ul>
+
+    <p>Danh sách các auto-configuration được bật bởi <code>@JsonTest</code> có thể được tìm thấy trong phần phụ lục.</p>
+
+    <div class="admonition tip">
+      <div class="admonition-title">MẸO</div>
+      <p>Nếu bạn cần cấu hình các phần tử của auto-configuration, bạn có thể dùng annotation <code>@AutoConfigureJsonTesters</code>.</p>
+    </div>
+
+    <p>Spring Boot bao gồm các helper dựa trên AssertJ làm việc với các thư viện JSONAssert và JsonPath để kiểm tra rằng JSON xuất hiện như mong đợi. Các class <code>JacksonTester</code>, <code>GsonTester</code>, <code>JsonbTester</code> và <code>BasicJsonTester</code> có thể được dùng cho Jackson, Gson, Jsonb và Strings tương ứng. Bất kỳ field helper nào trên test class đều có thể được <code>@Autowired</code> khi sử dụng <code>@JsonTest</code>. Một ví dụ về test class cho Jackson được hiển thị trong ví dụ sau:</p>
+
+    <div class="code-block-wrapper">
+      <div class="code-tabs"><button class="code-tab active">Java</button><button class="code-tab">Kotlin</button></div>
+      <div class="code-tab-content active"><pre><code>import org.junit.jupiter.api.Test;
+
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.autoconfigure.json.JsonTest;
+import org.springframework.boot.test.json.JacksonTester;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+@JsonTest
+class MyJsonTests {
+
+    @Autowired
+    private JacksonTester&lt;VehicleDetails&gt; json;
+
+    @Test
+    void serialize() throws Exception {
+        VehicleDetails details = new VehicleDetails("Honda", "Civic");
+        // Assert ngược với một file `.json` trong cùng package với test
+        assertThat(this.json.write(details)).isEqualToJson("expected.json");
+        // Hoặc dùng các assertion dựa trên JSON path
+        assertThat(this.json.write(details)).hasJsonPathStringValue("@.make");
+        assertThat(this.json.write(details)).extractingJsonPathStringValue("@.make").isEqualTo("Honda");
+    }
+
+    @Test
+    void deserialize() throws Exception {
+        String content = "{\"make\":\"Ford\",\"model\":\"Focus\"}";
+        assertThat(this.json.parse(content)).isEqualTo(new VehicleDetails("Ford", "Focus"));
+        assertThat(this.json.parseObject(content).getMake()).isEqualTo("Ford");
+    }
+
+}</code></pre></div>
+      <div class="code-tab-content"><pre><code>import org.junit.jupiter.api.Test
+import org.springframework.beans.factory.annotation.Autowired
+import org.springframework.boot.test.autoconfigure.json.JsonTest
+import org.springframework.boot.test.json.JacksonTester
+import org.assertj.core.api.Assertions.assertThat
+
+@JsonTest
+class MyJsonTests {
+
+    @Autowired
+    private lateinit var json: JacksonTester&lt;VehicleDetails&gt;
+
+    @Test
+    fun serialize() {
+        val details = VehicleDetails("Honda", "Civic")
+        assertThat(this.json.write(details)).isEqualToJson("expected.json")
+        assertThat(this.json.write(details)).hasJsonPathStringValue("@.make")
+        assertThat(this.json.write(details)).extractingJsonPathStringValue("@.make").isEqualTo("Honda")
+    }
+
+    @Test
+    fun deserialize() {
+        val content = """{"make":"Ford","model":"Focus"}"""
+        assertThat(this.json.parse(content)).isEqualTo(VehicleDetails("Ford", "Focus"))
+        assertThat(this.json.parseObject(content).make).isEqualTo("Ford")
+    }
+
+}</code></pre></div>
+    </div>
+
+    <div class="admonition note">
+      <div class="admonition-title">LƯU Ý</div>
+      <p>JSON helper class cũng có thể được dùng trực tiếp trong các unit test tiêu chuẩn. Để làm vậy, hãy gọi method <code>initFields</code> của helper trong method <code>@BeforeEach</code> của bạn nếu bạn không dùng <code>@JsonTest</code>.</p>
+    </div>
+
+    <p>Nếu bạn đang dùng các helper dựa trên AssertJ của Spring Boot để assert trên một giá trị số tại một JSON path nhất định, bạn có thể không sử dụng được <code>isEqualTo</code> tùy thuộc vào kiểu. Thay vào đó, bạn có thể dùng <code>satisfies</code> của AssertJ để khẳng định rằng giá trị khớp với điều kiện đã cho. Ví dụ, ví dụ sau khẳng định rằng giá trị thực tế gần với 0.15 với một offset 0.01.</p>
+
+    <div class="code-block-wrapper">
+      <div class="code-tabs"><button class="code-tab active">Java</button><button class="code-tab">Kotlin</button></div>
+      <div class="code-tab-content active"><pre><code>@Test
+void someTest() throws Exception {
+    SomeObject value = new SomeObject(0.152f);
+    assertThat(this.json.write(value)).extractingJsonPathNumberValue("@.test.numberValue")
+        .satisfies((number) -&gt; assertThat(number.floatValue()).isCloseTo(0.15f, within(0.01f)));
+}</code></pre></div>
+      <div class="code-tab-content"><pre><code>@Test
+fun someTest() {
+    val value = SomeObject(0.152f)
+    assertThat(this.json.write(value)).extractingJsonPathNumberValue("@.test.numberValue")
+        .satisfies(ThrowingConsumer { number -&gt; assertThat(number.toFloat()).isCloseTo(0.15f, within(0.01f)) })
+}</code></pre></div>
+    </div>
+
+    <h2 id="testing.spring-boot-applications.spring-mvc-tests">Auto-configured Spring MVC Tests</h2>
+
+    <p>Để test xem các Spring MVC controller có hoạt động như mong đợi hay không, hãy dùng annotation <code>@WebMvcTest</code>. <code>@WebMvcTest</code> tự động cấu hình hạ tầng Spring MVC và giới hạn các bean được scan tới <code>@Controller</code>, <code>@ControllerAdvice</code>, <code>@JsonComponent</code>, <code>Converter</code>, <code>GenericConverter</code>, <code>Filter</code>, <code>HandlerInterceptor</code>, <code>WebMvcConfigurer</code>, <code>WebMvcRegistrations</code> và <code>HandlerMethodArgumentResolver</code>. Các bean <code>@Component</code> và <code>@ConfigurationProperties</code> thông thường không được scan khi annotation <code>@WebMvcTest</code> được sử dụng. <code>@EnableConfigurationProperties</code> có thể được dùng để bao gồm các bean <code>@ConfigurationProperties</code>.</p>
+
+    <p>Danh sách các cài đặt auto-configuration được bật bởi <code>@WebMvcTest</code> có thể được tìm thấy trong phần phụ lục.</p>
+
+    <div class="admonition tip">
+      <div class="admonition-title">MẸO</div>
+      <p>Nếu bạn cần đăng ký thêm các thành phần, chẳng hạn như Jackson <code>Module</code>, bạn có thể import các configuration class bổ sung bằng cách sử dụng <code>@Import</code> trên test của mình.</p>
+    </div>
+
+    <p>Thường thì <code>@WebMvcTest</code> được giới hạn cho một controller duy nhất và được sử dụng kết hợp với <code>@MockitoBean</code> để cung cấp các implementation mock cho các collaborator cần thiết.</p>
+
+    <p><code>@WebMvcTest</code> cũng tự động cấu hình <code>MockMvc</code>. Mock MVC cung cấp một cách mạnh mẽ để test nhanh các MVC controller mà không cần khởi động một HTTP server đầy đủ. Nếu AssertJ có sẵn, hỗ trợ AssertJ được cung cấp bởi <code>MockMvcTester</code> cũng được auto-configured.</p>
+
+    <div class="admonition tip">
+      <div class="admonition-title">MẸO</div>
+      <p>Bạn cũng có thể auto-configure <code>MockMvc</code> và <code>MockMvcTester</code> trong một test không phải <code>@WebMvcTest</code> (chẳng hạn <code>@SpringBootTest</code>) bằng cách đánh dấu nó với <code>@AutoConfigureMockMvc</code>.</p>
+    </div>
+
+    <p>Ví dụ sau dùng <code>MockMvcTester</code>:</p>
+
+    <div class="code-block-wrapper">
+      <div class="code-tabs"><button class="code-tab active">Java</button><button class="code-tab">Kotlin</button></div>
+      <div class="code-tab-content active"><pre><code>import org.junit.jupiter.api.Test;
+
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
+import org.springframework.http.MediaType;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
+import org.springframework.test.web.servlet.assertj.MockMvcTester;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.BDDMockito.given;
+
+@WebMvcTest(UserVehicleController.class)
+class MyControllerTests {
+
+    @Autowired
+    private MockMvcTester mvc;
+
+    @MockitoBean
+    private UserVehicleService userVehicleService;
+
+    @Test
+    void testExample() {
+        given(this.userVehicleService.getVehicleDetails("sboot"))
+            .willReturn(new VehicleDetails("Honda", "Civic"));
+        assertThat(this.mvc.get().uri("/sboot/vehicle").accept(MediaType.TEXT_PLAIN))
+            .hasStatusOk()
+            .hasBodyTextEqualTo("Honda Civic");
+    }
+
+}</code></pre></div>
+      <div class="code-tab-content"><pre><code>import org.junit.jupiter.api.Test
+import org.springframework.beans.factory.annotation.Autowired
+import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest
+import org.springframework.http.MediaType
+import org.springframework.test.context.bean.override.mockito.MockitoBean
+import org.springframework.test.web.servlet.assertj.MockMvcTester
+import org.assertj.core.api.Assertions.assertThat
+import org.mockito.BDDMockito.given
+
+@WebMvcTest(UserVehicleController::class)
+class MyControllerTests(@Autowired val mvc: MockMvcTester) {
+
+    @MockitoBean
+    private lateinit var userVehicleService: UserVehicleService
+
+    @Test
+    fun testExample() {
+        given(this.userVehicleService.getVehicleDetails("sboot"))
+            .willReturn(VehicleDetails("Honda", "Civic"))
+        assertThat(mvc.get().uri("/sboot/vehicle").accept(MediaType.TEXT_PLAIN))
+            .hasStatusOk()
+            .hasBodyTextEqualTo("Honda Civic")
+    }
+
+}</code></pre></div>
+    </div>
+
+    <div class="admonition tip">
+      <div class="admonition-title">MẸO</div>
+      <p>Nếu bạn cần cấu hình các phần tử của auto-configuration (ví dụ, khi nào filter servlet nên được áp dụng), bạn có thể dùng các thuộc tính trong annotation <code>@AutoConfigureMockMvc</code>.</p>
+    </div>
+
+    <p>Nếu bạn dùng HtmlUnit và Selenium, auto-configuration cũng cung cấp một bean HtmlUnit <code>WebClient</code> và/hoặc một bean Selenium <code>WebDriver</code>. Ví dụ sau dùng HtmlUnit:</p>
+
+    <div class="code-block-wrapper">
+      <div class="code-tabs"><button class="code-tab active">Java</button><button class="code-tab">Kotlin</button></div>
+      <div class="code-tab-content active"><pre><code>import org.htmlunit.WebClient;
+import org.htmlunit.html.HtmlPage;
+import org.junit.jupiter.api.Test;
+
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.BDDMockito.given;
+
+@WebMvcTest(UserVehicleController.class)
+class MyHtmlUnitTests {
+
+    @Autowired
+    private WebClient webClient;
+
+    @MockitoBean
+    private UserVehicleService userVehicleService;
+
+    @Test
+    void testExample() throws Exception {
+        given(this.userVehicleService.getVehicleDetails("sboot")).willReturn(new VehicleDetails("Honda", "Civic"));
+        HtmlPage page = this.webClient.getPage("/sboot/vehicle.html");
+        assertThat(page.getBody().getTextContent()).isEqualTo("Honda Civic");
+    }
+
+}</code></pre></div>
+      <div class="code-tab-content"><pre><code>import org.htmlunit.WebClient
+import org.htmlunit.html.HtmlPage
+import org.junit.jupiter.api.Test
+import org.springframework.beans.factory.annotation.Autowired
+import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest
+import org.springframework.test.context.bean.override.mockito.MockitoBean
+import org.assertj.core.api.Assertions.assertThat
+import org.mockito.BDDMockito.given
+
+@WebMvcTest(UserVehicleController::class)
+class MyHtmlUnitTests(@Autowired val webClient: WebClient) {
+
+    @MockitoBean
+    private lateinit var userVehicleService: UserVehicleService
+
+    @Test
+    fun testExample() {
+        given(userVehicleService.getVehicleDetails("sboot")).willReturn(VehicleDetails("Honda", "Civic"))
+        val page: HtmlPage = webClient.getPage("/sboot/vehicle.html")
+        assertThat(page.body.textContent).isEqualTo("Honda Civic")
+    }
+
+}</code></pre></div>
+    </div>
+
+    <div class="admonition note">
+      <div class="admonition-title">LƯU Ý</div>
+      <p>Theo mặc định, Spring Boot đặt các bean <code>WebDriver</code> trong một "scope" đặc biệt để đảm bảo rằng driver thoát sau mỗi test và một instance mới được inject. Nếu bạn không muốn hành vi này, bạn có thể thêm <code>@Scope(ConfigurableBeanFactory.SCOPE_SINGLETON)</code> vào định nghĩa <code>@Bean</code> <code>WebDriver</code> của bạn.</p>
+      <p>Bean <code>webDriver</code> được tạo bởi Spring Boot sẽ thay thế bất kỳ bean <code>webDriver</code> nào do bạn định nghĩa. Nếu bạn định nghĩa bean <code>webDriver</code> của riêng mình, nó sẽ được dùng để inject vào một field <code>@Autowired WebDriver</code>.</p>
+    </div>
+
+    <div class="admonition warn">
+      <div class="admonition-title">CẢNH BÁO</div>
+      <p>Nếu bạn có Spring Security trên classpath, <code>@WebMvcTest</code> cũng sẽ scan các bean <code>WebSecurityConfigurer</code>. Thay vì vô hiệu hóa hoàn toàn security cho các test như vậy, bạn có thể dùng hỗ trợ test của Spring Security.</p>
+    </div>
+
+    <h2 id="testing.spring-boot-applications.spring-webflux-tests">Auto-configured Spring WebFlux Tests</h2>
+
+    <p>Để test xem các Spring WebFlux controller có hoạt động như mong đợi hay không, bạn có thể dùng annotation <code>@WebFluxTest</code>. <code>@WebFluxTest</code> tự động cấu hình hạ tầng Spring WebFlux và giới hạn các bean được scan tới <code>@Controller</code>, <code>@ControllerAdvice</code>, <code>@JsonComponent</code>, <code>Converter</code>, <code>GenericConverter</code> và <code>WebFluxConfigurer</code>. Các bean <code>@Component</code> và <code>@ConfigurationProperties</code> thông thường không được scan khi annotation <code>@WebFluxTest</code> được sử dụng. <code>@EnableConfigurationProperties</code> có thể được dùng để bao gồm các bean <code>@ConfigurationProperties</code>.</p>
+
+    <p>Danh sách các auto-configuration được bật bởi <code>@WebFluxTest</code> có thể được tìm thấy trong phần phụ lục.</p>
+
+    <div class="admonition tip">
+      <div class="admonition-title">MẸO</div>
+      <p>Nếu bạn cần đăng ký thêm các thành phần, chẳng hạn như Jackson <code>Module</code>, bạn có thể import các configuration class bổ sung bằng cách sử dụng <code>@Import</code> trên test của mình.</p>
+    </div>
+
+    <p>Thường thì, <code>@WebFluxTest</code> được giới hạn cho một controller duy nhất và được sử dụng kết hợp với annotation <code>@MockitoBean</code> để cung cấp các implementation mock cho các collaborator cần thiết.</p>
+
+    <p><code>@WebFluxTest</code> cũng tự động cấu hình <code>WebTestClient</code>, cung cấp một cách mạnh mẽ để test nhanh các WebFlux controller mà không cần khởi động một HTTP server đầy đủ.</p>
+
+    <div class="admonition tip">
+      <div class="admonition-title">MẸO</div>
+      <p>Bạn cũng có thể auto-configure <code>WebTestClient</code> trong một test không phải <code>@WebFluxTest</code> (chẳng hạn <code>@SpringBootTest</code>) bằng cách đánh dấu nó với <code>@AutoConfigureWebTestClient</code>.</p>
+    </div>
+
+    <p>Ví dụ sau hiển thị một class sử dụng cả <code>@WebFluxTest</code> và một <code>WebTestClient</code>:</p>
+
+    <div class="code-block-wrapper">
+      <div class="code-tabs"><button class="code-tab active">Java</button><button class="code-tab">Kotlin</button></div>
+      <div class="code-tab-content active"><pre><code>import org.junit.jupiter.api.Test;
+
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.autoconfigure.web.reactive.WebFluxTest;
+import org.springframework.http.MediaType;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
+import org.springframework.test.web.reactive.server.WebTestClient;
+
+import static org.mockito.BDDMockito.given;
+
+@WebFluxTest(UserVehicleController.class)
+class MyControllerTests {
+
+    @Autowired
+    private WebTestClient webClient;
+
+    @MockitoBean
+    private UserVehicleService userVehicleService;
+
+    @Test
+    void testExample() {
+        given(this.userVehicleService.getVehicleDetails("sboot"))
+            .willReturn(new VehicleDetails("Honda", "Civic"));
+        this.webClient.get().uri("/sboot/vehicle").accept(MediaType.TEXT_PLAIN).exchange()
+            .expectStatus().isOk()
+            .expectBody(String.class).isEqualTo("Honda Civic");
+    }
+
+}</code></pre></div>
+      <div class="code-tab-content"><pre><code>import org.junit.jupiter.api.Test
+import org.springframework.beans.factory.annotation.Autowired
+import org.springframework.boot.test.autoconfigure.web.reactive.WebFluxTest
+import org.springframework.http.MediaType
+import org.springframework.test.context.bean.override.mockito.MockitoBean
+import org.springframework.test.web.reactive.server.WebTestClient
+import org.mockito.BDDMockito.given
+
+@WebFluxTest(UserVehicleController::class)
+class MyControllerTests(@Autowired val webClient: WebTestClient) {
+
+    @MockitoBean
+    private lateinit var userVehicleService: UserVehicleService
+
+    @Test
+    fun testExample() {
+        given(userVehicleService.getVehicleDetails("sboot"))
+            .willReturn(VehicleDetails("Honda", "Civic"))
+        webClient.get().uri("/sboot/vehicle").accept(MediaType.TEXT_PLAIN).exchange()
+            .expectStatus().isOk
+            .expectBody(String::class.java).isEqualTo("Honda Civic")
+    }
+
+}</code></pre></div>
+    </div>
+
+    <div class="admonition tip">
+      <div class="admonition-title">MẸO</div>
+      <p>Cài đặt này chỉ được hỗ trợ bởi các ứng dụng WebFlux vì việc dùng <code>WebTestClient</code> trong một mocked web application chỉ hoạt động với WebFlux tại thời điểm này.</p>
+    </div>
+
+    <div class="admonition note">
+      <div class="admonition-title">LƯU Ý</div>
+      <p><code>@WebFluxTest</code> không thể phát hiện các route được đăng ký thông qua <em>functional web framework</em>. Để test các bean <code>RouterFunction</code> trong context, hãy cân nhắc tự import <code>RouterFunction</code> của bạn bằng cách dùng <code>@Import</code> hoặc bằng cách dùng <code>@SpringBootTest</code>.</p>
+    </div>
+
+    <div class="admonition note">
+      <div class="admonition-title">LƯU Ý</div>
+      <p><code>@WebFluxTest</code> không thể phát hiện custom security configuration được đăng ký dưới dạng <code>@Bean</code> kiểu <code>SecurityWebFilterChain</code>. Để bao gồm điều đó trong test của bạn, bạn sẽ cần import configuration đăng ký bean bằng cách dùng <code>@Import</code> hoặc bằng cách dùng <code>@SpringBootTest</code>.</p>
+    </div>
+
+    <h2 id="testing.spring-boot-applications.spring-graphql-tests">Auto-configured Spring GraphQL Tests</h2>
+
+    <p>Spring GraphQL cung cấp một module hỗ trợ test riêng; bạn sẽ cần thêm nó vào project của mình:</p>
+
+    <div class="code-block-wrapper">
+      <div class="code-tabs"><button class="code-tab active">Maven</button><button class="code-tab">Gradle</button></div>
+      <div class="code-tab-content active"><pre><code>&lt;dependencies&gt;
+    &lt;dependency&gt;
+        &lt;groupId&gt;org.springframework.graphql&lt;/groupId&gt;
+        &lt;artifactId&gt;spring-graphql-test&lt;/artifactId&gt;
+        &lt;scope&gt;test&lt;/scope&gt;
+    &lt;/dependency&gt;
+    &lt;!-- Trừ khi đã có sẵn trong scope compile --&gt;
+    &lt;dependency&gt;
+        &lt;groupId&gt;org.springframework.boot&lt;/groupId&gt;
+        &lt;artifactId&gt;spring-boot-starter-webflux&lt;/artifactId&gt;
+        &lt;scope&gt;test&lt;/scope&gt;
+    &lt;/dependency&gt;
+&lt;/dependencies&gt;</code></pre></div>
+      <div class="code-tab-content"><pre><code>dependencies {
+    testImplementation("org.springframework.graphql:spring-graphql-test")
+    // Trừ khi đã có sẵn trong configuration implementation
+    testImplementation("org.springframework.boot:spring-boot-starter-webflux")
+}</code></pre></div>
+    </div>
+
+    <p>Module test này ship kèm <code>GraphQlTester</code>. Có các biến thể <code>GraphQlTester</code> và Spring Boot sẽ auto-configure chúng tùy thuộc vào loại test:</p>
+
+    <ul>
+      <li><code>ExecutionGraphQlServiceTester</code> thực hiện các test ở phía server, không có client cũng như transport</li>
+      <li><code>HttpGraphQlTester</code> thực hiện các test với một client kết nối đến một server, có hoặc không có một live server</li>
+    </ul>
+
+    <p>Spring Boot giúp bạn test các Spring GraphQL Controller của mình với annotation <code>@GraphQlTest</code>. <code>@GraphQlTest</code> tự động cấu hình hạ tầng Spring GraphQL, không có bất kỳ transport hoặc server nào liên quan. Điều này giới hạn các bean được scan tới <code>@Controller</code>, <code>@ControllerAdvice</code>, <code>RuntimeWiringConfigurer</code>, <code>JsonComponent</code>, <code>Converter</code>, <code>GenericConverter</code>, <code>DataFetcherExceptionResolver</code>, <code>Instrumentation</code> và <code>GraphQlSourceBuilderCustomizer</code>. Các bean <code>@Component</code> và <code>@ConfigurationProperties</code> thông thường không được scan khi annotation <code>@GraphQlTest</code> được sử dụng. <code>@EnableConfigurationProperties</code> có thể được dùng để bao gồm các bean <code>@ConfigurationProperties</code>.</p>
+
+    <p>Danh sách các auto-configuration được bật bởi <code>@GraphQlTest</code> có thể được tìm thấy trong phần phụ lục.</p>
+
+    <p>Thường thì <code>@GraphQlTest</code> được giới hạn cho một bộ controller và được sử dụng kết hợp với annotation <code>@MockitoBean</code> để cung cấp các implementation mock cho các collaborator cần thiết.</p>
+
+    <div class="code-block-wrapper">
+      <div class="code-tabs"><button class="code-tab active">Java</button><button class="code-tab">Kotlin</button></div>
+      <div class="code-tab-content active"><pre><code>import org.junit.jupiter.api.Test;
+
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.docs.web.graphql.runtimewiring.GreetingController;
+import org.springframework.boot.test.autoconfigure.graphql.GraphQlTest;
+import org.springframework.graphql.test.tester.GraphQlTester;
+
+@GraphQlTest(GreetingController.class)
+class GreetingControllerTests {
+
+    @Autowired
+    private GraphQlTester graphQlTester;
+
+    @Test
+    void shouldGreetWithSpecificName() {
+        this.graphQlTester.document("{ greeting(name: \"Alice\") } ")
+            .execute()
+            .path("greeting")
+            .entity(String.class)
+            .isEqualTo("Hello, Alice!");
+    }
+
+    @Test
+    void shouldGreetWithDefaultName() {
+        this.graphQlTester.document("{ greeting } ")
+            .execute()
+            .path("greeting")
+            .entity(String.class)
+            .isEqualTo("Hello, Spring!");
+    }
+
+}</code></pre></div>
+      <div class="code-tab-content"><pre><code>import org.junit.jupiter.api.Test
+import org.springframework.beans.factory.annotation.Autowired
+import org.springframework.boot.test.autoconfigure.graphql.GraphQlTest
+import org.springframework.graphql.test.tester.GraphQlTester
+
+@GraphQlTest(GreetingController::class)
+class GreetingControllerTests {
+
+    @Autowired
+    lateinit var graphQlTester: GraphQlTester
+
+    @Test
+    fun shouldGreetWithSpecificName() {
+        graphQlTester.document("{ greeting(name: \"Alice\") } ")
+            .execute()
+            .path("greeting")
+            .entity(String::class.java)
+            .isEqualTo("Hello, Alice!")
+    }
+
+    @Test
+    fun shouldGreetWithDefaultName() {
+        graphQlTester.document("{ greeting } ")
+            .execute()
+            .path("greeting")
+            .entity(String::class.java)
+            .isEqualTo("Hello, Spring!")
+    }
+
+}</code></pre></div>
+    </div>
+
+    <p>Các test <code>@SpringBootTest</code> là các integration test đầy đủ và liên quan đến toàn bộ ứng dụng. Khi sử dụng cổng ngẫu nhiên hoặc đã định nghĩa, một live server được cấu hình và một bean <code>HttpGraphQlTester</code> được đóng góp tự động để bạn có thể dùng nó để test server của mình. Khi một MOCK environment được cấu hình, bạn cũng có thể yêu cầu một bean <code>HttpGraphQlTester</code> bằng cách đánh dấu test class của bạn với <code>@AutoConfigureHttpGraphQlTester</code>:</p>
+
+    <div class="code-block-wrapper">
+      <div class="code-tabs"><button class="code-tab active">Java</button><button class="code-tab">Kotlin</button></div>
+      <div class="code-tab-content active"><pre><code>import org.junit.jupiter.api.Test;
+
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.autoconfigure.graphql.tester.AutoConfigureHttpGraphQlTester;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.graphql.test.tester.HttpGraphQlTester;
+
+@AutoConfigureHttpGraphQlTester
+@SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.MOCK)
+class GraphQlIntegrationTests {
+
+    @Test
+    void shouldGreetWithSpecificName(@Autowired HttpGraphQlTester graphQlTester) {
+        HttpGraphQlTester authenticatedTester = graphQlTester.mutate()
+            .webTestClient((client) -&gt; client.defaultHeaders((headers) -&gt; headers.setBasicAuth("admin", "ilovespring")))
+            .build();
+        authenticatedTester.document("{ greeting(name: \"Alice\") } ")
+            .execute()
+            .path("greeting")
+            .entity(String.class)
+            .isEqualTo("Hello, Alice!");
+    }
+
+}</code></pre></div>
+      <div class="code-tab-content"><pre><code>import org.junit.jupiter.api.Test
+import org.springframework.beans.factory.annotation.Autowired
+import org.springframework.boot.test.autoconfigure.graphql.tester.AutoConfigureHttpGraphQlTester
+import org.springframework.boot.test.context.SpringBootTest
+import org.springframework.graphql.test.tester.HttpGraphQlTester
+
+@AutoConfigureHttpGraphQlTester
+@SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.MOCK)
+class GraphQlIntegrationTests {
+
+    @Test
+    fun shouldGreetWithSpecificName(@Autowired graphQlTester: HttpGraphQlTester) {
+        val authenticatedTester = graphQlTester.mutate()
+            .webTestClient { client -&gt; client.defaultHeaders { headers -&gt; headers.setBasicAuth("admin", "ilovespring") } }
+            .build()
+        authenticatedTester.document("{ greeting(name: \"Alice\") } ")
+            .execute()
+            .path("greeting")
+            .entity(String::class.java)
+            .isEqualTo("Hello, Alice!")
+    }
+
+}</code></pre></div>
+    </div>
+
+    <h2 id="testing.spring-boot-applications.autoconfigured-spring-data-cassandra">Auto-configured Data Cassandra Tests</h2>
+
+    <p>Bạn có thể dùng <code>@DataCassandraTest</code> để test các ứng dụng Cassandra. Theo mặc định, nó cấu hình một <code>CassandraTemplate</code>, scan các class <code>@Table</code> và cấu hình các Spring Data Cassandra repository. Các bean <code>@Component</code> và <code>@ConfigurationProperties</code> thông thường không được scan khi annotation <code>@DataCassandraTest</code> được sử dụng. <code>@EnableConfigurationProperties</code> có thể được dùng để bao gồm các bean <code>@ConfigurationProperties</code>.</p>
+
+    <p>Danh sách các cài đặt auto-configuration được bật bởi <code>@DataCassandraTest</code> có thể được tìm thấy trong phần phụ lục.</p>
+
+    <p>Ví dụ sau hiển thị một test điển hình cho ứng dụng Cassandra trong Spring Boot:</p>
+
+    <div class="code-block-wrapper">
+      <div class="code-tabs"><button class="code-tab active">Java</button><button class="code-tab">Kotlin</button></div>
+      <div class="code-tab-content active"><pre><code>import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.autoconfigure.data.cassandra.DataCassandraTest;
+import org.springframework.data.cassandra.core.CassandraTemplate;
+
+@DataCassandraTest
+class MyDataCassandraTests {
+
+    @Autowired
+    private CassandraTemplate cassandraTemplate;
+
+}</code></pre></div>
+      <div class="code-tab-content"><pre><code>import org.springframework.beans.factory.annotation.Autowired
+import org.springframework.boot.test.autoconfigure.data.cassandra.DataCassandraTest
+import org.springframework.data.cassandra.core.CassandraTemplate
+
+@DataCassandraTest
+class MyDataCassandraTests(@Autowired val cassandraTemplate: CassandraTemplate)</code></pre></div>
+    </div>
+
+    <h2 id="testing.spring-boot-applications.autoconfigured-spring-data-couchbase">Auto-configured Data Couchbase Tests</h2>
+
+    <p>Bạn có thể dùng <code>@DataCouchbaseTest</code> để test các ứng dụng Couchbase. Theo mặc định, nó cấu hình một <code>CouchbaseTemplate</code> hoặc <code>ReactiveCouchbaseTemplate</code>, scan các class <code>@Document</code> và cấu hình các Spring Data Couchbase repository. Các bean <code>@Component</code> và <code>@ConfigurationProperties</code> thông thường không được scan khi annotation <code>@DataCouchbaseTest</code> được sử dụng. <code>@EnableConfigurationProperties</code> có thể được dùng để bao gồm các bean <code>@ConfigurationProperties</code>.</p>
+
+    <p>Danh sách các cài đặt auto-configuration được bật bởi <code>@DataCouchbaseTest</code> có thể được tìm thấy trong phần phụ lục.</p>
+
+    <p>Ví dụ sau hiển thị một test điển hình cho ứng dụng Couchbase trong Spring Boot:</p>
+
+    <div class="code-block-wrapper">
+      <div class="code-tabs"><button class="code-tab active">Java</button><button class="code-tab">Kotlin</button></div>
+      <div class="code-tab-content active"><pre><code>import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.autoconfigure.data.couchbase.DataCouchbaseTest;
+import org.springframework.data.couchbase.core.CouchbaseTemplate;
+
+@DataCouchbaseTest
+class MyDataCouchbaseTests {
+
+    @Autowired
+    private CouchbaseTemplate couchbaseTemplate;
+
+}</code></pre></div>
+      <div class="code-tab-content"><pre><code>import org.springframework.beans.factory.annotation.Autowired
+import org.springframework.boot.test.autoconfigure.data.couchbase.DataCouchbaseTest
+import org.springframework.data.couchbase.core.CouchbaseTemplate
+
+@DataCouchbaseTest
+class MyDataCouchbaseTests(@Autowired val couchbaseTemplate: CouchbaseTemplate)</code></pre></div>
+    </div>
+
+    <h2 id="testing.spring-boot-applications.autoconfigured-spring-data-elasticsearch">Auto-configured Data Elasticsearch Tests</h2>
+
+    <p>Bạn có thể dùng <code>@DataElasticsearchTest</code> để test các ứng dụng Elasticsearch. Theo mặc định, nó cấu hình một <code>ElasticsearchRestTemplate</code>, scan các class <code>@Document</code> và cấu hình các Spring Data Elasticsearch repository. Các bean <code>@Component</code> và <code>@ConfigurationProperties</code> thông thường không được scan khi annotation <code>@DataElasticsearchTest</code> được sử dụng. <code>@EnableConfigurationProperties</code> có thể được dùng để bao gồm các bean <code>@ConfigurationProperties</code>.</p>
+
+    <p>Danh sách các cài đặt auto-configuration được bật bởi <code>@DataElasticsearchTest</code> có thể được tìm thấy trong phần phụ lục.</p>
+
+    <p>Ví dụ sau hiển thị một test điển hình cho ứng dụng Elasticsearch trong Spring Boot:</p>
+
+    <div class="code-block-wrapper">
+      <div class="code-tabs"><button class="code-tab active">Java</button><button class="code-tab">Kotlin</button></div>
+      <div class="code-tab-content active"><pre><code>import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.autoconfigure.data.elasticsearch.DataElasticsearchTest;
+import org.springframework.data.elasticsearch.core.ElasticsearchRestTemplate;
+
+@DataElasticsearchTest
+class MyDataElasticsearchTests {
+
+    @Autowired
+    private ElasticsearchRestTemplate elasticsearchTemplate;
+
+}</code></pre></div>
+      <div class="code-tab-content"><pre><code>import org.springframework.beans.factory.annotation.Autowired
+import org.springframework.boot.test.autoconfigure.data.elasticsearch.DataElasticsearchTest
+import org.springframework.data.elasticsearch.core.ElasticsearchRestTemplate
+
+@DataElasticsearchTest
+class MyDataElasticsearchTests(@Autowired val elasticsearchTemplate: ElasticsearchRestTemplate)</code></pre></div>
+    </div>
+
+    <h2 id="testing.spring-boot-applications.autoconfigured-spring-data-jpa">Auto-configured Data JPA Tests</h2>
+
+    <p>Bạn có thể dùng annotation <code>@DataJpaTest</code> để test các ứng dụng JPA. Theo mặc định, nó scan các class <code>@Entity</code> và cấu hình Spring Data JPA repository. Nếu một embedded database có sẵn trên classpath, nó cũng cấu hình một database. Các module SQL queries được logged theo mặc định bằng cách đặt thuộc tính <code>spring.jpa.show-sql</code> thành <code>true</code>. Điều này có thể bị vô hiệu hóa bằng cách dùng thuộc tính <code>showSql</code> của annotation.</p>
+
+    <p>Các bean <code>@Component</code> và <code>@ConfigurationProperties</code> thông thường không được scan khi annotation <code>@DataJpaTest</code> được sử dụng. <code>@EnableConfigurationProperties</code> có thể được dùng để bao gồm các bean <code>@ConfigurationProperties</code>.</p>
+
+    <p>Danh sách các cài đặt auto-configuration được bật bởi <code>@DataJpaTest</code> có thể được tìm thấy trong phần phụ lục.</p>
+
+    <p>Theo mặc định, các test data JPA là transactional và rollback ở cuối mỗi test. Xem <a href="https://docs.spring.io/spring-framework/reference/6.2/testing/testcontext-framework/tx.html">phần liên quan</a> trong tài liệu Spring Framework để biết thêm chi tiết. Nếu đó không phải là điều bạn muốn, bạn có thể vô hiệu hóa quản lý transaction cho một test hoặc cho toàn bộ class như sau:</p>
+
+    <div class="code-block-wrapper">
+      <div class="code-tabs"><button class="code-tab active">Java</button><button class="code-tab">Kotlin</button></div>
+      <div class="code-tab-content active"><pre><code>import org.springframework.boot.test.autoconfigure.orm.jpa.DataJpaTest;
+import org.springframework.transaction.annotation.Propagation;
+import org.springframework.transaction.annotation.Transactional;
+
+@DataJpaTest
+@Transactional(propagation = Propagation.NOT_SUPPORTED)
+class MyNonTransactionalTests {
+
+}</code></pre></div>
+      <div class="code-tab-content"><pre><code>import org.springframework.boot.test.autoconfigure.orm.jpa.DataJpaTest
+import org.springframework.transaction.annotation.Propagation
+import org.springframework.transaction.annotation.Transactional
+
+@DataJpaTest
+@Transactional(propagation = Propagation.NOT_SUPPORTED)
+class MyNonTransactionalTests</code></pre></div>
+    </div>
+
+    <p>Các test data JPA cũng có thể inject một bean <a href="https://docs.spring.io/spring-boot/3.5/api/java/org/springframework/boot/test/autoconfigure/orm/jpa/TestEntityManager.html"><code>TestEntityManager</code></a>, cung cấp một thay thế cho <code>EntityManager</code> tiêu chuẩn của JPA được thiết kế đặc biệt cho test.</p>
+
+    <div class="admonition tip">
+      <div class="admonition-title">MẸO</div>
+      <p><code>TestEntityManager</code> cũng có thể được auto-configured cho bất kỳ test nào dựa trên Spring chỉ bằng cách thêm <code>@AutoConfigureTestEntityManager</code>. Khi làm vậy, hãy đảm bảo rằng test của bạn đang chạy trong một transaction, ví dụ bằng cách thêm <code>@Transactional</code> trên test class hoặc method của bạn.</p>
+    </div>
+
+    <p>Một <code>JdbcTemplate</code> cũng có sẵn nếu bạn cần. Ví dụ sau hiển thị annotation <code>@DataJpaTest</code> được sử dụng:</p>
+
+    <div class="code-block-wrapper">
+      <div class="code-tabs"><button class="code-tab active">Java</button><button class="code-tab">Kotlin</button></div>
+      <div class="code-tab-content active"><pre><code>import org.junit.jupiter.api.Test;
+
+import org.springframework.boot.test.autoconfigure.orm.jpa.DataJpaTest;
+import org.springframework.boot.test.autoconfigure.orm.jpa.TestEntityManager;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+@DataJpaTest
+class MyRepositoryTests {
+
+    @Autowired
+    private TestEntityManager entityManager;
+
+    @Autowired
+    private UserRepository repository;
+
+    @Test
+    void testExample() {
+        this.entityManager.persist(new User("sboot", "1234"));
+        User user = this.repository.findByUsername("sboot");
+        assertThat(user.getUsername()).isEqualTo("sboot");
+        assertThat(user.getEmployeeNumber()).isEqualTo("1234");
+    }
+
+}</code></pre></div>
+      <div class="code-tab-content"><pre><code>import org.junit.jupiter.api.Test
+import org.springframework.beans.factory.annotation.Autowired
+import org.springframework.boot.test.autoconfigure.orm.jpa.DataJpaTest
+import org.springframework.boot.test.autoconfigure.orm.jpa.TestEntityManager
+import org.assertj.core.api.Assertions.assertThat
+
+@DataJpaTest
+class MyRepositoryTests(@Autowired val entityManager: TestEntityManager, @Autowired val repository: UserRepository) {
+
+    @Test
+    fun testExample() {
+        entityManager.persist(User("sboot", "1234"))
+        val user = repository.findByUsername("sboot")
+        assertThat(user.username).isEqualTo("sboot")
+        assertThat(user.employeeNumber).isEqualTo("1234")
+    }
+
+}</code></pre></div>
+    </div>
+
+    <p>In-memory embedded database thường hoạt động tốt cho các test, vì chúng nhanh và không yêu cầu cài đặt. Tuy nhiên, nếu bạn thích chạy các test trên một database thật, bạn có thể dùng annotation <code>@AutoConfigureTestDatabase</code>, như được hiển thị trong ví dụ sau:</p>
+
+    <div class="code-block-wrapper">
+      <div class="code-tabs"><button class="code-tab active">Java</button><button class="code-tab">Kotlin</button></div>
+      <div class="code-tab-content active"><pre><code>import org.springframework.boot.test.autoconfigure.jdbc.AutoConfigureTestDatabase;
+import org.springframework.boot.test.autoconfigure.orm.jpa.DataJpaTest;
+
+@DataJpaTest
+@AutoConfigureTestDatabase(replace = AutoConfigureTestDatabase.Replace.NONE)
+class MyRepositoryTests {
+
+}</code></pre></div>
+      <div class="code-tab-content"><pre><code>import org.springframework.boot.test.autoconfigure.jdbc.AutoConfigureTestDatabase
+import org.springframework.boot.test.autoconfigure.orm.jpa.DataJpaTest
+
+@DataJpaTest
+@AutoConfigureTestDatabase(replace = AutoConfigureTestDatabase.Replace.NONE)
+class MyRepositoryTests</code></pre></div>
+    </div>
+
+    <h2 id="testing.spring-boot-applications.autoconfigured-spring-data-jdbc">Auto-configured JDBC Tests</h2>
+
+    <p><code>@JdbcTest</code> tương tự như <code>@DataJpaTest</code> nhưng dành cho các test chỉ cần một <code>DataSource</code> và không sử dụng Spring Data JDBC. Theo mặc định, nó cấu hình một in-memory embedded database và một <code>JdbcTemplate</code>. Các bean <code>@Component</code> và <code>@ConfigurationProperties</code> thông thường không được scan khi annotation <code>@JdbcTest</code> được sử dụng. <code>@EnableConfigurationProperties</code> có thể được dùng để bao gồm các bean <code>@ConfigurationProperties</code>.</p>
+
+    <p>Danh sách các cài đặt auto-configuration được bật bởi <code>@JdbcTest</code> có thể được tìm thấy trong phần phụ lục.</p>
+
+    <p>Theo mặc định, các JDBC test là transactional và rollback ở cuối mỗi test. Xem <a href="https://docs.spring.io/spring-framework/reference/6.2/testing/testcontext-framework/tx.html">phần liên quan</a> trong tài liệu Spring Framework để biết thêm chi tiết. Nếu đó không phải là điều bạn muốn, bạn có thể vô hiệu hóa quản lý transaction cho một test hoặc cho toàn bộ class như sau:</p>
+
+    <div class="code-block-wrapper">
+      <div class="code-tabs"><button class="code-tab active">Java</button><button class="code-tab">Kotlin</button></div>
+      <div class="code-tab-content active"><pre><code>import org.springframework.boot.test.autoconfigure.jdbc.JdbcTest;
+import org.springframework.transaction.annotation.Propagation;
+import org.springframework.transaction.annotation.Transactional;
+
+@JdbcTest
+@Transactional(propagation = Propagation.NOT_SUPPORTED)
+class MyTransactionalTests {
+
+}</code></pre></div>
+      <div class="code-tab-content"><pre><code>import org.springframework.boot.test.autoconfigure.jdbc.JdbcTest
+import org.springframework.transaction.annotation.Propagation
+import org.springframework.transaction.annotation.Transactional
+
+@JdbcTest
+@Transactional(propagation = Propagation.NOT_SUPPORTED)
+class MyTransactionalTests</code></pre></div>
+    </div>
+
+    <p>Nếu bạn thích test của mình chạy trên một database thật, bạn có thể dùng annotation <code>@AutoConfigureTestDatabase</code> theo cách tương tự như đối với <code>@DataJpaTest</code>. (Xem "<a href="#testing.spring-boot-applications.autoconfigured-spring-data-jpa">Auto-configured Data JPA Tests</a>".)</p>
+
+    <h2 id="testing.spring-boot-applications.autoconfigured-spring-data-jdbc">Auto-configured Data JDBC Tests</h2>
+
+    <p><code>@DataJdbcTest</code> tương tự như <code>@JdbcTest</code> nhưng dành cho các test sử dụng Spring Data JDBC repository. Theo mặc định, nó cấu hình một in-memory embedded database, một <code>JdbcTemplate</code> và Spring Data JDBC repository. Các bean <code>@Component</code> và <code>@ConfigurationProperties</code> thông thường không được scan khi annotation <code>@DataJdbcTest</code> được sử dụng. <code>@EnableConfigurationProperties</code> có thể được dùng để bao gồm các bean <code>@ConfigurationProperties</code>.</p>
+
+    <p>Danh sách các cài đặt auto-configuration được bật bởi <code>@DataJdbcTest</code> có thể được tìm thấy trong phần phụ lục.</p>
+
+    <p>Theo mặc định, các test Data JDBC là transactional và rollback ở cuối mỗi test. Xem <a href="https://docs.spring.io/spring-framework/reference/6.2/testing/testcontext-framework/tx.html">phần liên quan</a> trong tài liệu Spring Framework để biết thêm chi tiết. Nếu đó không phải là điều bạn muốn, bạn có thể vô hiệu hóa quản lý transaction cho một test hoặc cho toàn bộ test class như được hiển thị trong <a href="#testing.spring-boot-applications.autoconfigured-spring-data-jdbc">ví dụ JDBC</a>.</p>
+
+    <p>Nếu bạn thích test của mình chạy trên một database thật, bạn có thể dùng annotation <code>@AutoConfigureTestDatabase</code> theo cách tương tự như đối với <code>@DataJpaTest</code>. (Xem "<a href="#testing.spring-boot-applications.autoconfigured-spring-data-jpa">Auto-configured Data JPA Tests</a>".)</p>
+
+    <h2 id="testing.spring-boot-applications.autoconfigured-spring-data-r2dbc">Auto-configured Data R2DBC Tests</h2>
+
+    <p><code>@DataR2dbcTest</code> tương tự như <code>@DataJdbcTest</code> nhưng dành cho các test sử dụng Spring Data R2DBC repository. Theo mặc định, nó cấu hình một <code>R2dbcEntityTemplate</code>, scan các class <code>@Table</code> và cấu hình Spring Data R2DBC repository. Các bean <code>@Component</code> và <code>@ConfigurationProperties</code> thông thường không được scan khi annotation <code>@DataR2dbcTest</code> được sử dụng. <code>@EnableConfigurationProperties</code> có thể được dùng để bao gồm các bean <code>@ConfigurationProperties</code>.</p>
+
+    <p>Danh sách các cài đặt auto-configuration được bật bởi <code>@DataR2dbcTest</code> có thể được tìm thấy trong phần phụ lục.</p>
+
+    <p>Theo mặc định, các test Data R2DBC không phải là transactional.</p>
+
+    <p>Nếu bạn thích test của mình chạy trên một database thật, bạn có thể dùng annotation <code>@AutoConfigureTestDatabase</code> theo cách tương tự như đối với <code>@DataJpaTest</code>. (Xem "<a href="#testing.spring-boot-applications.autoconfigured-spring-data-jpa">Auto-configured Data JPA Tests</a>".)</p>
+
+    <h2 id="testing.spring-boot-applications.autoconfigured-jooq">Auto-configured jOOQ Tests</h2>
+
+    <p>Bạn có thể dùng <code>@JooqTest</code> theo cách tương tự như <code>@JdbcTest</code> nhưng cho các test liên quan đến jOOQ. Vì jOOQ phụ thuộc nhiều vào schema cơ sở dữ liệu dựa trên Java tương ứng với database của production, <code>DataSource</code> hiện có được sử dụng. Nếu bạn muốn thay thế nó bằng một in-memory database, bạn có thể dùng <code>@AutoConfigureTestDatabase</code> để override các cài đặt đó. (Để biết thêm về việc sử dụng jOOQ với Spring Boot, xem "<a href="../data/sql.html#data.sql.jooq">Using jOOQ</a>".) Các bean <code>@Component</code> và <code>@ConfigurationProperties</code> thông thường không được scan khi annotation <code>@JooqTest</code> được sử dụng. <code>@EnableConfigurationProperties</code> có thể được dùng để bao gồm các bean <code>@ConfigurationProperties</code>.</p>
+
+    <p>Danh sách các cài đặt auto-configuration được bật bởi <code>@JooqTest</code> có thể được tìm thấy trong phần phụ lục.</p>
+
+    <p><code>@JooqTest</code> cấu hình một <code>DSLContext</code>. Ví dụ sau hiển thị annotation <code>@JooqTest</code> được sử dụng:</p>
+
+    <div class="code-block-wrapper">
+      <div class="code-tabs"><button class="code-tab active">Java</button><button class="code-tab">Kotlin</button></div>
+      <div class="code-tab-content active"><pre><code>import org.jooq.DSLContext;
+import org.junit.jupiter.api.Test;
+
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.autoconfigure.jooq.JooqTest;
+
+@JooqTest
+class MyJooqTests {
+
+    @Autowired
+    private DSLContext dslContext;
+
+}</code></pre></div>
+      <div class="code-tab-content"><pre><code>import org.jooq.DSLContext
+import org.springframework.beans.factory.annotation.Autowired
+import org.springframework.boot.test.autoconfigure.jooq.JooqTest
+
+@JooqTest
+class MyJooqTests(@Autowired val dslContext: DSLContext)</code></pre></div>
+    </div>
+
+    <p>Các test JOOQ là transactional và rollback ở cuối mỗi test theo mặc định. Nếu đó không phải là điều bạn muốn, bạn có thể vô hiệu hóa quản lý transaction cho một test hoặc cho toàn bộ test class như được hiển thị trong <a href="#testing.spring-boot-applications.autoconfigured-spring-data-jdbc">ví dụ JDBC</a>.</p>
+
+    <h2 id="testing.spring-boot-applications.autoconfigured-spring-data-mongodb">Auto-configured Data MongoDB Tests</h2>
+
+    <p>Bạn có thể dùng <code>@DataMongoTest</code> để test các ứng dụng MongoDB. Theo mặc định, nó cấu hình một <code>MongoTemplate</code>, scan các class <code>@Document</code> và cấu hình Spring Data MongoDB repository. Các bean <code>@Component</code> và <code>@ConfigurationProperties</code> thông thường không được scan khi annotation <code>@DataMongoTest</code> được sử dụng. <code>@EnableConfigurationProperties</code> có thể được dùng để bao gồm các bean <code>@ConfigurationProperties</code>.</p>
+
+    <p>Danh sách các cài đặt auto-configuration được bật bởi <code>@DataMongoTest</code> có thể được tìm thấy trong phần phụ lục.</p>
+
+    <p>Ví dụ sau hiển thị annotation <code>@DataMongoTest</code> được sử dụng:</p>
+
+    <div class="code-block-wrapper">
+      <div class="code-tabs"><button class="code-tab active">Java</button><button class="code-tab">Kotlin</button></div>
+      <div class="code-tab-content active"><pre><code>import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.autoconfigure.data.mongo.DataMongoTest;
+import org.springframework.data.mongodb.core.MongoTemplate;
+
+@DataMongoTest
+class MyDataMongoDbTests {
+
+    @Autowired
+    private MongoTemplate mongoTemplate;
+
+}</code></pre></div>
+      <div class="code-tab-content"><pre><code>import org.springframework.beans.factory.annotation.Autowired
+import org.springframework.boot.test.autoconfigure.data.mongo.DataMongoTest
+import org.springframework.data.mongodb.core.MongoTemplate
+
+@DataMongoTest
+class MyDataMongoDbTests(@Autowired val mongoTemplate: MongoTemplate)</code></pre></div>
+    </div>
+
+    <h2 id="testing.spring-boot-applications.autoconfigured-spring-data-neo4j">Auto-configured Data Neo4j Tests</h2>
+
+    <p>Bạn có thể dùng <code>@DataNeo4jTest</code> để test các ứng dụng Neo4j. Theo mặc định, nó scan các class <code>@Node</code> và cấu hình Spring Data Neo4j repository. Các bean <code>@Component</code> và <code>@ConfigurationProperties</code> thông thường không được scan khi annotation <code>@DataNeo4jTest</code> được sử dụng. <code>@EnableConfigurationProperties</code> có thể được dùng để bao gồm các bean <code>@ConfigurationProperties</code>.</p>
+
+    <p>Danh sách các cài đặt auto-configuration được bật bởi <code>@DataNeo4jTest</code> có thể được tìm thấy trong phần phụ lục.</p>
+
+    <p>Ví dụ sau hiển thị một test điển hình cho ứng dụng Neo4j trong Spring Boot:</p>
+
+    <div class="code-block-wrapper">
+      <div class="code-tabs"><button class="code-tab active">Java</button><button class="code-tab">Kotlin</button></div>
+      <div class="code-tab-content active"><pre><code>import org.springframework.boot.test.autoconfigure.data.neo4j.DataNeo4jTest;
+
+@DataNeo4jTest
+class MyDataNeo4jTests {
+
+    // ...
+
+}</code></pre></div>
+      <div class="code-tab-content"><pre><code>import org.springframework.boot.test.autoconfigure.data.neo4j.DataNeo4jTest
+
+@DataNeo4jTest
+class MyDataNeo4jTests {
+
+    // ...
+
+}</code></pre></div>
+    </div>
+
+    <p>Các test data Neo4j là transactional và rollback ở cuối mỗi test theo mặc định. Nếu đó không phải là điều bạn muốn, bạn có thể vô hiệu hóa quản lý transaction cho một test hoặc cho toàn bộ class như sau:</p>
+
+    <div class="code-block-wrapper">
+      <div class="code-tabs"><button class="code-tab active">Java</button><button class="code-tab">Kotlin</button></div>
+      <div class="code-tab-content active"><pre><code>import org.springframework.boot.test.autoconfigure.data.neo4j.DataNeo4jTest;
+import org.springframework.transaction.annotation.Propagation;
+import org.springframework.transaction.annotation.Transactional;
+
+@DataNeo4jTest
+@Transactional(propagation = Propagation.NOT_SUPPORTED)
+class MyDataNeo4jTests {
+
+}</code></pre></div>
+      <div class="code-tab-content"><pre><code>import org.springframework.boot.test.autoconfigure.data.neo4j.DataNeo4jTest
+import org.springframework.transaction.annotation.Propagation
+import org.springframework.transaction.annotation.Transactional
+
+@DataNeo4jTest
+@Transactional(propagation = Propagation.NOT_SUPPORTED)
+class MyDataNeo4jTests</code></pre></div>
+    </div>
+
+    <div class="admonition note">
+      <div class="admonition-title">LƯU Ý</div>
+      <p>Các transactional test không được hỗ trợ với reactive access. Nếu bạn đang dùng phong cách này, bạn phải cấu hình test <code>@DataNeo4jTest</code> như được mô tả ở trên.</p>
+    </div>
+
+    <h2 id="testing.spring-boot-applications.autoconfigured-spring-data-redis">Auto-configured Data Redis Tests</h2>
+
+    <p>Bạn có thể dùng <code>@DataRedisTest</code> để test các ứng dụng Redis. Theo mặc định, nó scan các class <code>@RedisHash</code> và cấu hình Spring Data Redis repository. Các bean <code>@Component</code> và <code>@ConfigurationProperties</code> thông thường không được scan khi annotation <code>@DataRedisTest</code> được sử dụng. <code>@EnableConfigurationProperties</code> có thể được dùng để bao gồm các bean <code>@ConfigurationProperties</code>.</p>
+
+    <p>Danh sách các cài đặt auto-configuration được bật bởi <code>@DataRedisTest</code> có thể được tìm thấy trong phần phụ lục.</p>
+
+    <p>Ví dụ sau hiển thị annotation <code>@DataRedisTest</code> được sử dụng:</p>
+
+    <div class="code-block-wrapper">
+      <div class="code-tabs"><button class="code-tab active">Java</button><button class="code-tab">Kotlin</button></div>
+      <div class="code-tab-content active"><pre><code>import org.springframework.boot.test.autoconfigure.data.redis.DataRedisTest;
+
+@DataRedisTest
+class MyDataRedisTests {
+
+    // ...
+
+}</code></pre></div>
+      <div class="code-tab-content"><pre><code>import org.springframework.boot.test.autoconfigure.data.redis.DataRedisTest
+
+@DataRedisTest
+class MyDataRedisTests {
+
+    // ...
+
+}</code></pre></div>
+    </div>
+
+    <h2 id="testing.spring-boot-applications.autoconfigured-spring-data-ldap">Auto-configured Data LDAP Tests</h2>
+
+    <p>Bạn có thể dùng <code>@DataLdapTest</code> để test các ứng dụng LDAP. Theo mặc định, nó cấu hình một <code>LdapTemplate</code> trong-memory (nếu có sẵn), scan các class <code>@Entry</code> và cấu hình Spring Data LDAP repository. Các bean <code>@Component</code> và <code>@ConfigurationProperties</code> thông thường không được scan khi annotation <code>@DataLdapTest</code> được sử dụng. <code>@EnableConfigurationProperties</code> có thể được dùng để bao gồm các bean <code>@ConfigurationProperties</code>.</p>
+
+    <p>Danh sách các cài đặt auto-configuration được bật bởi <code>@DataLdapTest</code> có thể được tìm thấy trong phần phụ lục.</p>
+
+    <p>Ví dụ sau hiển thị annotation <code>@DataLdapTest</code> được sử dụng:</p>
+
+    <div class="code-block-wrapper">
+      <div class="code-tabs"><button class="code-tab active">Java</button><button class="code-tab">Kotlin</button></div>
+      <div class="code-tab-content active"><pre><code>import org.springframework.boot.test.autoconfigure.data.ldap.DataLdapTest;
+import org.springframework.ldap.core.LdapTemplate;
+
+@DataLdapTest
+class MyDataLdapTests {
+
+    @Autowired
+    private LdapTemplate ldapTemplate;
+
+    // ...
+
+}</code></pre></div>
+      <div class="code-tab-content"><pre><code>import org.springframework.beans.factory.annotation.Autowired
+import org.springframework.boot.test.autoconfigure.data.ldap.DataLdapTest
+import org.springframework.ldap.core.LdapTemplate
+
+@DataLdapTest
+class MyDataLdapTests(@Autowired val ldapTemplate: LdapTemplate) {
+
+    // ...
+
+}</code></pre></div>
+    </div>
+
+    <p>In-memory embedded LDAP thường hoạt động tốt cho các test, vì chúng nhanh và không yêu cầu cài đặt. Tuy nhiên, nếu bạn thích chạy các test trên một LDAP server thật, bạn nên loại trừ auto-configuration của embedded LDAP, như được hiển thị trong ví dụ sau:</p>
+
+    <div class="code-block-wrapper">
+      <div class="code-tabs"><button class="code-tab active">Java</button><button class="code-tab">Kotlin</button></div>
+      <div class="code-tab-content active"><pre><code>import org.springframework.boot.autoconfigure.ldap.embedded.EmbeddedLdapAutoConfiguration;
+import org.springframework.boot.test.autoconfigure.data.ldap.DataLdapTest;
+
+@DataLdapTest(excludeAutoConfiguration = EmbeddedLdapAutoConfiguration.class)
+class MyDataLdapTests {
+
+    // ...
+
+}</code></pre></div>
+      <div class="code-tab-content"><pre><code>import org.springframework.boot.autoconfigure.ldap.embedded.EmbeddedLdapAutoConfiguration
+import org.springframework.boot.test.autoconfigure.data.ldap.DataLdapTest
+
+@DataLdapTest(excludeAutoConfiguration = [EmbeddedLdapAutoConfiguration::class])
+class MyDataLdapTests {
+
+    // ...
+
+}</code></pre></div>
+    </div>
+
+    <h2 id="testing.spring-boot-applications.autoconfigured-rest-client">Auto-configured REST Clients</h2>
+
+    <p>Bạn có thể dùng annotation <code>@RestClientTest</code> để test các REST client. Theo mặc định, nó tự động cấu hình Jackson, GSON và Jsonb support, cấu hình một <code>RestTemplateBuilder</code>, một <code>RestClient.Builder</code> và thêm hỗ trợ cho <code>MockRestServiceServer</code>. Các bean <code>@Component</code> và <code>@ConfigurationProperties</code> thông thường không được scan khi annotation <code>@RestClientTest</code> được sử dụng. <code>@EnableConfigurationProperties</code> có thể được dùng để bao gồm các bean <code>@ConfigurationProperties</code>.</p>
+
+    <p>Danh sách các cài đặt auto-configuration được bật bởi <code>@RestClientTest</code> có thể được tìm thấy trong phần phụ lục.</p>
+
+    <p>Bean(s) cụ thể mà bạn muốn test nên được chỉ định bằng cách sử dụng các thuộc tính <code>value</code> hoặc <code>components</code> của <code>@RestClientTest</code>:</p>
+
+    <div class="code-block-wrapper">
+      <div class="code-tabs"><button class="code-tab active">Java</button><button class="code-tab">Kotlin</button></div>
+      <div class="code-tab-content active"><pre><code>import org.junit.jupiter.api.Test;
+
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.autoconfigure.web.client.RestClientTest;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
+import org.springframework.test.web.client.MockRestServiceServer;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.springframework.test.web.client.match.MockRestRequestMatchers.requestTo;
+import static org.springframework.test.web.client.response.MockRestResponseCreators.withStatus;
+
+@RestClientTest(RemoteVehicleDetailsService.class)
+class MyRestClientTests {
+
+    @Autowired
+    private RemoteVehicleDetailsService service;
+
+    @Autowired
+    private MockRestServiceServer server;
+
+    @Test
+    void getVehicleDetailsWhenResultIsSuccessShouldReturnDetails() {
+        this.server.expect(requestTo("/greet/details"))
+            .andRespond(withStatus(HttpStatus.OK).contentType(MediaType.TEXT_PLAIN).body("hello"));
+        String greeting = this.service.callRestService();
+        assertThat(greeting).isEqualTo("hello");
+    }
+
+}</code></pre></div>
+      <div class="code-tab-content"><pre><code>import org.junit.jupiter.api.Test
+import org.springframework.beans.factory.annotation.Autowired
+import org.springframework.boot.test.autoconfigure.web.client.RestClientTest
+import org.springframework.http.HttpStatus
+import org.springframework.http.MediaType
+import org.springframework.test.web.client.MockRestServiceServer
+import org.assertj.core.api.Assertions.assertThat
+import org.springframework.test.web.client.match.MockRestRequestMatchers.requestTo
+import org.springframework.test.web.client.response.MockRestResponseCreators.withStatus
+
+@RestClientTest(RemoteVehicleDetailsService::class)
+class MyRestClientTests(@Autowired val service: RemoteVehicleDetailsService, @Autowired val server: MockRestServiceServer) {
+
+    @Test
+    fun getVehicleDetailsWhenResultIsSuccessShouldReturnDetails() {
+        server.expect(requestTo("/greet/details"))
+            .andRespond(withStatus(HttpStatus.OK).contentType(MediaType.TEXT_PLAIN).body("hello"))
+        val greeting = service.callRestService()
+        assertThat(greeting).isEqualTo("hello")
+    }
+
+}</code></pre></div>
+    </div>
+
+    <h2 id="testing.spring-boot-applications.autoconfigured-spring-restdocs">Auto-configured Spring REST Docs Tests</h2>
+
+    <p>Bạn có thể dùng annotation <code>@AutoConfigureRestDocs</code> để dùng <a href="https://docs.spring.io/spring-restdocs/docs/current/reference/htmlsingle/">Spring REST Docs</a> trong các test của bạn với Mock MVC, REST Assured hoặc WebTestClient. Nó loại bỏ nhu cầu cấu hình thủ công JUnit extension trong REST Docs.</p>
+
+    <p><code>@AutoConfigureRestDocs</code> có thể được dùng để override output directory mặc định (<code>target/generated-snippets</code> nếu bạn đang dùng Maven hoặc <code>build/generated-snippets</code> nếu bạn đang dùng Gradle). Nó cũng có thể được dùng để cấu hình host, scheme và port xuất hiện trong bất kỳ documented URI nào.</p>
+
+    <h3 id="testing.spring-boot-applications.autoconfigured-spring-restdocs.with-mock-mvc">Auto-configured Spring REST Docs Tests With Mock MVC</h3>
+
+    <p><code>@AutoConfigureRestDocs</code> tùy chỉnh bean <code>MockMvc</code> để dùng REST Docs khi test các ứng dụng dựa trên servlet. Bạn có thể inject nó vào test của mình bằng cách sử dụng <code>@Autowired</code> và dùng nó trong test của bạn như bạn thường làm khi sử dụng Mock MVC và REST Docs, như được hiển thị trong ví dụ sau:</p>
+
+    <div class="code-block-wrapper">
+      <div class="code-tabs"><button class="code-tab active">Java</button><button class="code-tab">Kotlin</button></div>
+      <div class="code-tab-content active"><pre><code>import org.junit.jupiter.api.Test;
+
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.autoconfigure.restdocs.AutoConfigureRestDocs;
+import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
+import org.springframework.test.web.servlet.MockMvc;
+
+import static org.springframework.restdocs.mockmvc.MockMvcRestDocumentation.document;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+@WebMvcTest(UserController.class)
+@AutoConfigureRestDocs
+class MyUserDocumentationTests {
+
+    @Autowired
+    private MockMvc mvc;
+
+    @Test
+    void listUsers() throws Exception {
+        this.mvc.perform(get("/users").accept(MediaType.TEXT_PLAIN))
+            .andExpect(status().isOk())
+            .andDo(document("list-users"));
+    }
+
+}</code></pre></div>
+      <div class="code-tab-content"><pre><code>import org.junit.jupiter.api.Test
+import org.springframework.beans.factory.annotation.Autowired
+import org.springframework.boot.test.autoconfigure.restdocs.AutoConfigureRestDocs
+import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest
+import org.springframework.http.MediaType
+import org.springframework.restdocs.mockmvc.MockMvcRestDocumentation.document
+import org.springframework.test.web.servlet.MockMvc
+import org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get
+import org.springframework.test.web.servlet.result.MockMvcResultMatchers.status
+
+@WebMvcTest(UserController::class)
+@AutoConfigureRestDocs
+class MyUserDocumentationTests(@Autowired val mvc: MockMvc) {
+
+    @Test
+    fun listUsers() {
+        mvc.perform(get("/users").accept(MediaType.TEXT_PLAIN))
+            .andExpect(status().isOk)
+            .andDo(document("list-users"))
+    }
+
+}</code></pre></div>
+    </div>
+
+    <p>Nếu bạn yêu cầu kiểm soát nhiều hơn cấu hình REST Docs ngoài những gì được cung cấp bởi các thuộc tính của <code>@AutoConfigureRestDocs</code>, bạn có thể dùng một bean <code>RestDocsMockMvcConfigurationCustomizer</code>, như được hiển thị trong ví dụ sau:</p>
+
+    <div class="code-block-wrapper">
+      <div class="code-tabs"><button class="code-tab active">Java</button><button class="code-tab">Kotlin</button></div>
+      <div class="code-tab-content active"><pre><code>import org.springframework.boot.test.autoconfigure.restdocs.RestDocsMockMvcConfigurationCustomizer;
+import org.springframework.boot.test.context.TestConfiguration;
+import org.springframework.context.annotation.Bean;
+import org.springframework.restdocs.templates.TemplateFormats;
+
+@TestConfiguration(proxyBeanMethods = false)
+public class MyRestDocsConfiguration {
+
+    @Bean
+    public RestDocsMockMvcConfigurationCustomizer restDocsMockMvcConfigurationCustomizer() {
+        return (configurer) -&gt; configurer.snippets().withTemplateFormat(TemplateFormats.markdown());
+    }
+
+}</code></pre></div>
+      <div class="code-tab-content"><pre><code>import org.springframework.boot.test.autoconfigure.restdocs.RestDocsMockMvcConfigurationCustomizer
+import org.springframework.boot.test.context.TestConfiguration
+import org.springframework.context.annotation.Bean
+import org.springframework.restdocs.templates.TemplateFormats
+
+@TestConfiguration(proxyBeanMethods = false)
+class MyRestDocsConfiguration {
+
+    @Bean
+    fun restDocsMockMvcConfigurationCustomizer(): RestDocsMockMvcConfigurationCustomizer {
+        return RestDocsMockMvcConfigurationCustomizer { configurer -&gt; configurer.snippets().withTemplateFormat(TemplateFormats.markdown()) }
+    }
+
+}</code></pre></div>
+    </div>
+
+    <p>Nếu bạn muốn tận dụng hỗ trợ tham số hóa URI của Spring REST Docs, bạn có thể cung cấp một bean <code>RestDocumentationResultHandler</code>. Auto-configuration gọi <code>alwaysDo</code> với handler này, do đó dẫn đến mỗi <code>MockMvc</code> call tự động generating các snippet mặc định. Ví dụ sau hiển thị một <code>RestDocumentationResultHandler</code> đang được định nghĩa:</p>
+
+    <div class="code-block-wrapper">
+      <div class="code-tabs"><button class="code-tab active">Java</button><button class="code-tab">Kotlin</button></div>
+      <div class="code-tab-content active"><pre><code>import org.springframework.boot.test.context.TestConfiguration;
+import org.springframework.context.annotation.Bean;
+import org.springframework.restdocs.mockmvc.MockMvcRestDocumentation;
+import org.springframework.restdocs.mockmvc.RestDocumentationResultHandler;
+
+@TestConfiguration(proxyBeanMethods = false)
+public class MyResultHandlerConfiguration {
+
+    @Bean
+    public RestDocumentationResultHandler restDocumentation() {
+        return MockMvcRestDocumentation.document("{method-name}");
+    }
+
+}</code></pre></div>
+      <div class="code-tab-content"><pre><code>import org.springframework.boot.test.context.TestConfiguration
+import org.springframework.context.annotation.Bean
+import org.springframework.restdocs.mockmvc.MockMvcRestDocumentation
+import org.springframework.restdocs.mockmvc.RestDocumentationResultHandler
+
+@TestConfiguration(proxyBeanMethods = false)
+class MyResultHandlerConfiguration {
+
+    @Bean
+    fun restDocumentation(): RestDocumentationResultHandler {
+        return MockMvcRestDocumentation.document("{method-name}")
+    }
+
+}</code></pre></div>
+    </div>
+
+    <h3 id="testing.spring-boot-applications.autoconfigured-spring-restdocs.with-web-test-client">Auto-configured Spring REST Docs Tests With WebTestClient</h3>
+
+    <p><code>@AutoConfigureRestDocs</code> cũng có thể được dùng với <code>WebTestClient</code> khi test các ứng dụng reactive. Bạn có thể inject nó vào test của mình bằng cách sử dụng <code>@Autowired</code> và dùng nó trong test của bạn như bạn thường làm khi dùng <code>@WebFluxTest</code> và REST Docs, như được hiển thị trong ví dụ sau:</p>
+
+    <div class="code-block-wrapper">
+      <div class="code-tabs"><button class="code-tab active">Java</button><button class="code-tab">Kotlin</button></div>
+      <div class="code-tab-content active"><pre><code>import org.junit.jupiter.api.Test;
+
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.autoconfigure.restdocs.AutoConfigureRestDocs;
+import org.springframework.boot.test.autoconfigure.web.reactive.WebFluxTest;
+import org.springframework.test.web.reactive.server.WebTestClient;
+
+import static org.springframework.restdocs.webtestclient.WebTestClientRestDocumentation.document;
+
+@WebFluxTest
+@AutoConfigureRestDocs
+class MyUsersDocumentationTests {
+
+    @Autowired
+    private WebTestClient webTestClient;
+
+    @Test
+    void listUsers() {
+        this.webTestClient
+            .get().uri("/")
+            .exchange()
+            .expectStatus()
+            .isOk()
+            .expectBody()
+            .consumeWith(document("list-users"));
+    }
+
+}</code></pre></div>
+      <div class="code-tab-content"><pre><code>import org.junit.jupiter.api.Test
+import org.springframework.beans.factory.annotation.Autowired
+import org.springframework.boot.test.autoconfigure.restdocs.AutoConfigureRestDocs
+import org.springframework.boot.test.autoconfigure.web.reactive.WebFluxTest
+import org.springframework.restdocs.webtestclient.WebTestClientRestDocumentation.document
+import org.springframework.test.web.reactive.server.WebTestClient
+
+@WebFluxTest
+@AutoConfigureRestDocs
+class MyUsersDocumentationTests(@Autowired val webTestClient: WebTestClient) {
+
+    @Test
+    fun listUsers() {
+        webTestClient
+            .get().uri("/")
+            .exchange()
+            .expectStatus()
+            .isOk
+            .expectBody()
+            .consumeWith(document("list-users"))
+    }
+
+}</code></pre></div>
+    </div>
+
+    <p>Nếu bạn yêu cầu kiểm soát nhiều hơn cấu hình REST Docs ngoài những gì được cung cấp bởi các thuộc tính của <code>@AutoConfigureRestDocs</code>, bạn có thể dùng một bean <code>RestDocsWebTestClientConfigurationCustomizer</code>, như được hiển thị trong ví dụ sau:</p>
+
+    <div class="code-block-wrapper">
+      <div class="code-tabs"><button class="code-tab active">Java</button><button class="code-tab">Kotlin</button></div>
+      <div class="code-tab-content active"><pre><code>import org.springframework.boot.test.autoconfigure.restdocs.RestDocsWebTestClientConfigurationCustomizer;
+import org.springframework.boot.test.context.TestConfiguration;
+import org.springframework.context.annotation.Bean;
+import org.springframework.restdocs.templates.TemplateFormats;
+
+@TestConfiguration(proxyBeanMethods = false)
+public class MyRestDocsConfiguration {
+
+    @Bean
+    public RestDocsWebTestClientConfigurationCustomizer restDocsWebTestClientConfigurationCustomizer() {
+        return (configurer) -&gt; configurer.snippets().withTemplateFormat(TemplateFormats.markdown());
+    }
+
+}</code></pre></div>
+      <div class="code-tab-content"><pre><code>import org.springframework.boot.test.autoconfigure.restdocs.RestDocsWebTestClientConfigurationCustomizer
+import org.springframework.boot.test.context.TestConfiguration
+import org.springframework.context.annotation.Bean
+import org.springframework.restdocs.templates.TemplateFormats
+
+@TestConfiguration(proxyBeanMethods = false)
+class MyRestDocsConfiguration {
+
+    @Bean
+    fun restDocsWebTestClientConfigurationCustomizer(): RestDocsWebTestClientConfigurationCustomizer {
+        return RestDocsWebTestClientConfigurationCustomizer { configurer -&gt; configurer.snippets().withTemplateFormat(TemplateFormats.markdown()) }
+    }
+
+}</code></pre></div>
+    </div>
+
+    <p>Nếu bạn muốn tận dụng functionality của Spring REST Docs trong một <code>WebTestClient</code>, bạn có thể inject một <code>WebTestClientBuilderCustomizer</code> được tham số hóa với <code>WebTestClient.Builder</code> và customize nó như được hiển thị trong ví dụ sau:</p>
+
+    <div class="code-block-wrapper">
+      <div class="code-tabs"><button class="code-tab active">Java</button><button class="code-tab">Kotlin</button></div>
+      <div class="code-tab-content active"><pre><code>import org.springframework.boot.test.context.TestConfiguration;
+import org.springframework.boot.test.web.reactive.server.WebTestClientBuilderCustomizer;
+import org.springframework.context.annotation.Bean;
+
+import static org.springframework.restdocs.webtestclient.WebTestClientRestDocumentation.documentationConfiguration;
+
+@TestConfiguration(proxyBeanMethods = false)
+public class MyWebTestClientBuilderCustomizerConfiguration {
+
+    @Bean
+    public WebTestClientBuilderCustomizer testDocumentation(RestDocumentationContextProvider contextProvider) {
+        return (builder) -&gt; builder.entityExchangeResultConsumer(documentationConfiguration(contextProvider).build());
+    }
+
+}</code></pre></div>
+      <div class="code-tab-content"><pre><code>import org.springframework.boot.test.context.TestConfiguration
+import org.springframework.boot.test.web.reactive.server.WebTestClientBuilderCustomizer
+import org.springframework.context.annotation.Bean
+import org.springframework.restdocs.RestDocumentationContextProvider
+import org.springframework.restdocs.webtestclient.WebTestClientRestDocumentation.documentationConfiguration
+
+@TestConfiguration(proxyBeanMethods = false)
+class MyWebTestClientBuilderCustomizerConfiguration {
+
+    @Bean
+    fun testDocumentation(contextProvider: RestDocumentationContextProvider): WebTestClientBuilderCustomizer {
+        return WebTestClientBuilderCustomizer { builder -&gt; builder.entityExchangeResultConsumer(documentationConfiguration(contextProvider).build()) }
+    }
+
+}</code></pre></div>
+    </div>
+
+    <h3 id="testing.spring-boot-applications.autoconfigured-spring-restdocs.with-rest-assured">Auto-configured Spring REST Docs Tests With REST Assured</h3>
+
+    <p><code>@AutoConfigureRestDocs</code> làm cho một bean <code>RequestSpecification</code> được cấu hình sẵn để dùng REST Docs có sẵn cho các test của bạn. Bạn có thể inject nó vào test của mình bằng cách sử dụng <code>@Autowired</code> và dùng nó trong test của bạn như bạn thường làm khi dùng REST Assured và REST Docs, như được hiển thị trong ví dụ sau:</p>
+
+    <div class="code-block-wrapper">
+      <div class="code-tabs"><button class="code-tab active">Java</button><button class="code-tab">Kotlin</button></div>
+      <div class="code-tab-content active"><pre><code>import io.restassured.specification.RequestSpecification;
+import org.junit.jupiter.api.Test;
+
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.autoconfigure.restdocs.AutoConfigureRestDocs;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.test.context.SpringBootTest.WebEnvironment;
+import org.springframework.boot.test.web.server.LocalServerPort;
+
+import static io.restassured.RestAssured.given;
+import static org.hamcrest.Matchers.is;
+import static org.springframework.restdocs.restassured.RestAssuredRestDocumentation.document;
+
+@SpringBootTest(webEnvironment = WebEnvironment.RANDOM_PORT)
+@AutoConfigureRestDocs
+class MyUserDocumentationTests {
+
+    @Test
+    void listUsers(@Autowired RequestSpecification documentationSpec, @LocalServerPort int port) {
+        given(documentationSpec)
+            .filter(document("list-users"))
+            .when()
+            .port(port)
+            .get("/")
+            .then()
+            .assertThat()
+            .statusCode(is(200));
+    }
+
+}</code></pre></div>
+      <div class="code-tab-content"><pre><code>import io.restassured.RestAssured.given
+import io.restassured.specification.RequestSpecification
+import org.hamcrest.Matchers.`is`
+import org.junit.jupiter.api.Test
+import org.springframework.beans.factory.annotation.Autowired
+import org.springframework.boot.test.autoconfigure.restdocs.AutoConfigureRestDocs
+import org.springframework.boot.test.context.SpringBootTest
+import org.springframework.boot.test.context.SpringBootTest.WebEnvironment
+import org.springframework.boot.test.web.server.LocalServerPort
+import org.springframework.restdocs.restassured.RestAssuredRestDocumentation.document
+
+@SpringBootTest(webEnvironment = WebEnvironment.RANDOM_PORT)
+@AutoConfigureRestDocs
+class MyUserDocumentationTests {
+
+    @Test
+    fun listUsers(@Autowired documentationSpec: RequestSpecification, @LocalServerPort port: Int) {
+        given(documentationSpec)
+            .filter(document("list-users"))
+            .`when`()
+            .port(port)
+            .get("/")
+            .then()
+            .assertThat()
+            .statusCode(`is`(200))
+    }
+
+}</code></pre></div>
+    </div>
+
+    <p>Nếu bạn yêu cầu kiểm soát nhiều hơn cấu hình REST Docs ngoài những gì được cung cấp bởi các thuộc tính của <code>@AutoConfigureRestDocs</code>, có thể dùng một bean <code>RestDocsRestAssuredConfigurationCustomizer</code>, như được hiển thị trong ví dụ sau:</p>
+
+    <div class="code-block-wrapper">
+      <div class="code-tabs"><button class="code-tab active">Java</button><button class="code-tab">Kotlin</button></div>
+      <div class="code-tab-content active"><pre><code>import org.springframework.boot.test.autoconfigure.restdocs.RestDocsRestAssuredConfigurationCustomizer;
+import org.springframework.boot.test.context.TestConfiguration;
+import org.springframework.context.annotation.Bean;
+import org.springframework.restdocs.templates.TemplateFormats;
+
+@TestConfiguration(proxyBeanMethods = false)
+public class MyRestDocsConfiguration {
+
+    @Bean
+    public RestDocsRestAssuredConfigurationCustomizer restAssuredRestDocsConfigurationCustomizer() {
+        return (configurer) -&gt; configurer.snippets().withTemplateFormat(TemplateFormats.markdown());
+    }
+
+}</code></pre></div>
+      <div class="code-tab-content"><pre><code>import org.springframework.boot.test.autoconfigure.restdocs.RestDocsRestAssuredConfigurationCustomizer
+import org.springframework.boot.test.context.TestConfiguration
+import org.springframework.context.annotation.Bean
+import org.springframework.restdocs.templates.TemplateFormats
+
+@TestConfiguration(proxyBeanMethods = false)
+class MyRestDocsConfiguration {
+
+    @Bean
+    fun restAssuredRestDocsConfigurationCustomizer(): RestDocsRestAssuredConfigurationCustomizer {
+        return RestDocsRestAssuredConfigurationCustomizer { configurer -&gt; configurer.snippets().withTemplateFormat(TemplateFormats.markdown()) }
+    }
+
+}</code></pre></div>
+    </div>
+
+    <h2 id="testing.spring-boot-applications.autoconfigured-webservices">Auto-configured Spring Web Services Tests</h2>
+
+    <h3 id="testing.spring-boot-applications.autoconfigured-webservices.client">Auto-configured Spring Web Services Client Tests</h3>
+
+    <p>Bạn có thể dùng <code>@WebServiceClientTest</code> để test các ứng dụng sử dụng các call được cung cấp bởi project Spring Web Services. Theo mặc định, nó cấu hình một bean <code>WebServiceTemplate</code> mock, cấu hình các <code>Marshaller</code> và <code>Unmarshaller</code> phù hợp, và thêm hỗ trợ cho <code>MockWebServiceServer</code>. Các bean <code>@Component</code> và <code>@ConfigurationProperties</code> thông thường không được scan khi annotation <code>@WebServiceClientTest</code> được sử dụng. <code>@EnableConfigurationProperties</code> có thể được dùng để bao gồm các bean <code>@ConfigurationProperties</code>.</p>
+
+    <p>Danh sách các cài đặt auto-configuration được bật bởi <code>@WebServiceClientTest</code> có thể được tìm thấy trong phần phụ lục.</p>
+
+    <p>Ví dụ sau hiển thị annotation <code>@WebServiceClientTest</code> được sử dụng:</p>
+
+    <div class="code-block-wrapper">
+      <div class="code-tabs"><button class="code-tab active">Java</button><button class="code-tab">Kotlin</button></div>
+      <div class="code-tab-content active"><pre><code>import org.junit.jupiter.api.Test;
+
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.autoconfigure.webservices.client.WebServiceClientTest;
+import org.springframework.ws.test.client.MockWebServiceServer;
+import org.springframework.xml.transform.StringSource;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.springframework.ws.test.client.RequestMatchers.payload;
+import static org.springframework.ws.test.client.ResponseCreators.withPayload;
+
+@WebServiceClientTest(SomeWebService.class)
+class MyWebServiceClientTests {
+
+    @Autowired
+    private MockWebServiceServer server;
+
+    @Autowired
+    private SomeWebService someWebService;
+
+    @Test
+    void mockServerCall() {
+        this.server
+            .expect(payload(new StringSource("&lt;request/&gt;")))
+            .andRespond(withPayload(new StringSource("&lt;response&gt;&lt;status&gt;200&lt;/status&gt;&lt;/response&gt;")));
+        assertThat(this.someWebService.test()).extracting(Response::getStatus).isEqualTo(200);
+    }
+
+}</code></pre></div>
+      <div class="code-tab-content"><pre><code>import org.junit.jupiter.api.Test
+import org.springframework.beans.factory.annotation.Autowired
+import org.springframework.boot.test.autoconfigure.webservices.client.WebServiceClientTest
+import org.springframework.ws.test.client.MockWebServiceServer
+import org.springframework.ws.test.client.RequestMatchers.payload
+import org.springframework.ws.test.client.ResponseCreators.withPayload
+import org.springframework.xml.transform.StringSource
+import org.assertj.core.api.Assertions.assertThat
+
+@WebServiceClientTest(SomeWebService::class)
+class MyWebServiceClientTests(@Autowired val server: MockWebServiceServer, @Autowired val someWebService: SomeWebService) {
+
+    @Test
+    fun mockServerCall() {
+        server
+            .expect(payload(StringSource("&lt;request/&gt;")))
+            .andRespond(withPayload(StringSource("&lt;response&gt;&lt;status&gt;200&lt;/status&gt;&lt;/response&gt;")))
+        assertThat(someWebService.test()).extracting(Response::status).isEqualTo(200)
+    }
+
+}</code></pre></div>
+    </div>
+
+    <h3 id="testing.spring-boot-applications.autoconfigured-webservices.server">Auto-configured Spring Web Services Server Tests</h3>
+
+    <p>Bạn có thể dùng <code>@WebServiceServerTest</code> để test các ứng dụng sử dụng các call được cung cấp bởi project Spring Web Services. Theo mặc định, nó cấu hình một bean <code>MockWebServiceClient</code> có thể được dùng để gọi endpoint web service của bạn. Các bean <code>@Component</code> và <code>@ConfigurationProperties</code> thông thường không được scan khi annotation <code>@WebServiceServerTest</code> được sử dụng. <code>@EnableConfigurationProperties</code> có thể được dùng để bao gồm các bean <code>@ConfigurationProperties</code>.</p>
+
+    <p>Danh sách các cài đặt auto-configuration được bật bởi <code>@WebServiceServerTest</code> có thể được tìm thấy trong phần phụ lục.</p>
+
+    <p>Ví dụ sau hiển thị annotation <code>@WebServiceServerTest</code> được sử dụng:</p>
+
+    <div class="code-block-wrapper">
+      <div class="code-tabs"><button class="code-tab active">Java</button><button class="code-tab">Kotlin</button></div>
+      <div class="code-tab-content active"><pre><code>import org.junit.jupiter.api.Test;
+
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.autoconfigure.webservices.server.WebServiceServerTest;
+import org.springframework.ws.test.server.MockWebServiceClient;
+import org.springframework.xml.transform.StringSource;
+
+import static org.springframework.ws.test.server.RequestCreators.withPayload;
+import static org.springframework.ws.test.server.ResponseMatchers.payload;
+
+@WebServiceServerTest(ExampleEndpoint.class)
+class MyWebServiceServerTests {
+
+    @Autowired
+    private MockWebServiceClient client;
+
+    @Test
+    void mockServerCall() {
+        this.client
+            .sendRequest(withPayload(new StringSource("&lt;ExampleRequest xmlns=\"https://example.org\"/&gt;")))
+            .andExpect(payload(new StringSource("&lt;ExampleResponse xmlns=\"https://example.org\"/&gt;")));
+    }
+
+}</code></pre></div>
+      <div class="code-tab-content"><pre><code>import org.junit.jupiter.api.Test
+import org.springframework.beans.factory.annotation.Autowired
+import org.springframework.boot.test.autoconfigure.webservices.server.WebServiceServerTest
+import org.springframework.ws.test.server.MockWebServiceClient
+import org.springframework.ws.test.server.RequestCreators.withPayload
+import org.springframework.ws.test.server.ResponseMatchers.payload
+import org.springframework.xml.transform.StringSource
+
+@WebServiceServerTest(ExampleEndpoint::class)
+class MyWebServiceServerTests(@Autowired val client: MockWebServiceClient) {
+
+    @Test
+    fun mockServerCall() {
+        client
+            .sendRequest(withPayload(StringSource("&lt;ExampleRequest xmlns=\"https://example.org\"/&gt;")))
+            .andExpect(payload(StringSource("&lt;ExampleResponse xmlns=\"https://example.org\"/&gt;")))
+    }
+
+}</code></pre></div>
+    </div>
+
+    <h2 id="testing.spring-boot-applications.additional-autoconfiguration-and-slicing">Additional Auto-configuration and Slicing</h2>
+
+    <p>Mỗi slice cung cấp một hoặc nhiều annotation <code>@AutoConfigure…</code> cho phép tinh chỉnh các phần của các test. Để tránh phải thêm tất cả các annotation đó vào mỗi test, bạn có thể tạo một annotation <code>@…Test</code> tùy chỉnh kết hợp các annotation cần thiết.</p>
+
+    <p>Hơn nữa, bạn có thể cần thêm auto-configuration không có sẵn theo mặc định. Để xử lý các trường hợp đó, bạn có thể tạo một annotation <code>@AutoConfigure…</code> tùy chỉnh hoặc một annotation tổng hợp.</p>
+
+    <p>Ví dụ, bạn có thể dùng <code>@AutoConfigureCache</code> kết hợp với <code>@DataJpaTest</code>:</p>
+
+    <div class="code-block-wrapper">
+      <div class="code-tabs"><button class="code-tab active">Java</button><button class="code-tab">Kotlin</button></div>
+      <div class="code-tab-content active"><pre><code>import org.springframework.boot.test.autoconfigure.core.AutoConfigureCache;
+import org.springframework.boot.test.autoconfigure.orm.jpa.DataJpaTest;
+
+@DataJpaTest
+@AutoConfigureCache
+class MyJpaWithCacheTests {
+
+    // ...
+
+}</code></pre></div>
+      <div class="code-tab-content"><pre><code>import org.springframework.boot.test.autoconfigure.core.AutoConfigureCache
+import org.springframework.boot.test.autoconfigure.orm.jpa.DataJpaTest
+
+@DataJpaTest
+@AutoConfigureCache
+class MyJpaWithCacheTests {
+
+    // ...
+
+}</code></pre></div>
+    </div>
+
+    <div class="admonition note">
+      <div class="admonition-title">LƯU Ý</div>
+      <p>Hãy nhớ rằng các annotation <code>@…Test</code> đã được cấu hình sẵn theo các slice của ứng dụng. Vì vậy, sẽ ý nghĩa hơn khi tạo cấu hình bổ sung trong các form annotation <code>@AutoConfigure…</code> riêng lẻ thay vì một loại slice mới.</p>
+    </div>
+
+    <h2 id="testing.spring-boot-applications.user-configuration-and-slicing">User Configuration and Slicing</h2>
+
+    <p>Nếu bạn cấu trúc <a href="https://docs.spring.io/spring-boot/3.5/reference/using/structuring-your-code.html">code của mình một cách hợp lý</a>, class <code>@SpringBootApplication</code> của bạn được dùng <a href="#testing.spring-boot-applications.detecting-configuration">làm cấu hình mặc định</a> cho các test của bạn.</p>
+
+    <p>Khi đó, điều quan trọng là không làm rối nó với các cài đặt cụ thể cho một khu vực cụ thể của ứng dụng.</p>
+
+    <p>Giả sử bạn đang dùng Spring Batch và bạn dựa vào auto-configuration cho nó. Bạn có thể định nghĩa <code>@SpringBootApplication</code> của mình như sau:</p>
+
+    <div class="code-block-wrapper">
+      <div class="code-tabs"><button class="code-tab active">Java</button><button class="code-tab">Kotlin</button></div>
+      <div class="code-tab-content active"><pre><code>import org.springframework.batch.core.configuration.annotation.EnableBatchProcessing;
+import org.springframework.boot.SpringApplication;
+import org.springframework.boot.autoconfigure.SpringBootApplication;
+
+@SpringBootApplication
+@EnableBatchProcessing
+public class MyApplication {
+
+    // ...
+
+}</code></pre></div>
+      <div class="code-tab-content"><pre><code>import org.springframework.batch.core.configuration.annotation.EnableBatchProcessing
+import org.springframework.boot.autoconfigure.SpringBootApplication
+
+@SpringBootApplication
+@EnableBatchProcessing
+class MyApplication {
+
+    // ...
+
+}</code></pre></div>
+    </div>
+
+    <p>Vì class này là configuration source cho test, bất kỳ slice test nào thực sự sẽ cố gắng khởi động Spring Batch, điều mà chắc chắn không phải là điều bạn muốn làm. Một giải pháp được đề xuất là di chuyển kích hoạt cụ thể cho khu vực đó sang một class <code>@Configuration</code> riêng biệt cùng cấp với ứng dụng của bạn, như được hiển thị trong ví dụ sau:</p>
+
+    <div class="code-block-wrapper">
+      <div class="code-tabs"><button class="code-tab active">Java</button><button class="code-tab">Kotlin</button></div>
+      <div class="code-tab-content active"><pre><code>import org.springframework.batch.core.configuration.annotation.EnableBatchProcessing;
+import org.springframework.context.annotation.Configuration;
+
+@Configuration(proxyBeanMethods = false)
+@EnableBatchProcessing
+public class MyBatchConfiguration {
+
+    // ...
+
+}</code></pre></div>
+      <div class="code-tab-content"><pre><code>import org.springframework.batch.core.configuration.annotation.EnableBatchProcessing
+import org.springframework.context.annotation.Configuration
+
+@Configuration(proxyBeanMethods = false)
+@EnableBatchProcessing
+class MyBatchConfiguration {
+
+    // ...
+
+}</code></pre></div>
+    </div>
+
+    <div class="admonition note">
+      <div class="admonition-title">LƯU Ý</div>
+      <p>Tùy thuộc vào sự phức tạp của ứng dụng của bạn, bạn có thể có một class <code>@Configuration</code> duy nhất cho các tùy chỉnh của mình hoặc một class trên mỗi domain. Cách tiếp cận sau cho phép bạn bật một trong số chúng trong một test, nếu cần, với annotation <code>@Import</code>. Xem <a href="https://docs.spring.io/spring-boot/3.5/reference/features/developing-auto-configuration.html#features.developing-auto-configuration.testing">phần này</a> để tìm hiểu thêm về cách bạn có thể chọn lọc bật auto-configuration trong các test slice.</p>
+    </div>
+
+    <p>Test slice loại trừ các class khỏi <code>@Configuration</code> được scan. Ví dụ, đối với <code>@WebMvcTest</code>, các class sau bị loại trừ: <code>@Controller</code>, <code>@ControllerAdvice</code>, <code>@JsonComponent</code>, <code>Converter</code>, <code>GenericConverter</code>, <code>Filter</code>, <code>HandlerInterceptor</code>, <code>WebMvcConfigurer</code>, <code>WebMvcRegistrations</code> và <code>HandlerMethodArgumentResolver</code>.</p>
+
+    <p>Nói cách khác, một slice <code>@WebMvcTest</code>-annotated test class không được phát hiện bởi component scanning thường được mong đợi. Tuy nhiên, nếu bạn dùng class scanning một cách rõ ràng (qua <code>@SpringBootApplication</code>’s <code>scanBasePackageClasses</code> hoặc tương đương), <code>filterType = FilterType.CUSTOM</code> filter mà <code>@WebMvcTest</code> đã đăng ký không được áp dụng. Trong trường hợp này, một <code>@TestConfiguration</code> class trong một test slice không bị phát hiện trừ khi được tham chiếu trực tiếp.</p>
+
+    <h2 id="testing.spring-boot-applications.spock">Using Spock to Test Spring Boot Applications</h2>
+
+    <p>Spock 2.2 trở lên có thể được dùng để test một ứng dụng Spring Boot. Để làm vậy, hãy thêm một dependency trên một <code>-groovy-4.0</code> version của Spock vào dependency của ứng dụng của bạn. Spock 2.2 trở lên sử dụng JUnit 5 làm engine test mặc định. Spock có thể được dùng để test một ứng dụng Spring Boot theo nhiều cách. Tham khảo <a href="https://spockframework.org/spock/docs/2.2/modules.html#_spring_module">tài liệu Spock</a> để biết chi tiết.</p>
+
+    <div class="admonition note">
+      <div class="admonition-title">LƯU Ý</div>
+      <p>Mặc dù dependency management của Spring Boot có thể được dùng cho <code>spock-core</code>, dependency management của Spring Boot không áp dụng cho <code>spock-spring</code> để đảm bảo các test có thể được dùng với cả phiên bản của <code>spock-core</code> mà bạn chọn.</p>
+    </div>
+
+    <nav id="page-nav" class="page-nav" aria-label="Điều hướng trang"></nav>
+  </main>
+</div>
+
+<footer id="site-footer" class="site-footer"></footer>
+
+</body>
+</html>

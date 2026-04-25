@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Nâng cấp Spring Boot (Upgrading) - Spring Boot 3.5.x (Tiếng Việt)</title>
+<meta name="description" content="Bản dịch tiếng Việt của tài liệu Spring Boot 3.5.x - Nâng cấp Spring Boot">
+<link rel="stylesheet" href="styles.css">
+<script src="nav.js" defer></script>
+<script src="app.js" defer></script>
+</head>
+<body data-page="upgrading.html">
+
+<header id="site-header" class="site-header"></header>
+
+<div class="layout">
+  <aside id="sidebar" class="sidebar" aria-label="Mục lục"></aside>
+
+  <main class="main">
+    <h1>Nâng cấp Spring Boot</h1>
+
+    <p>
+      Hướng dẫn cách nâng cấp từ các phiên bản Spring Boot trước đó được cung cấp trên
+      <a href="https://github.com/spring-projects/spring-boot/wiki" target="_blank" rel="noopener">wiki</a>
+      của dự án. Hãy theo các liên kết trong mục
+      <a href="https://github.com/spring-projects/spring-boot/wiki#release-notes" target="_blank" rel="noopener">release notes</a>
+      để tìm phiên bản bạn muốn nâng cấp lên.
+    </p>
+
+    <p>
+      Hướng dẫn nâng cấp luôn là mục đầu tiên trong release notes. Nếu bạn đang ở phiên bản
+      cách hiện tại nhiều hơn một bản phát hành, hãy đảm bảo bạn cũng xem lại release notes
+      của các phiên bản mà bạn đã nhảy qua.
+    </p>
+
+    <hr>
+
+    <h2>Nâng cấp từ 1.x (Upgrading From 1.x)</h2>
+
+    <p>
+      Nếu bạn đang nâng cấp từ bản phát hành <code>1.x</code> của Spring Boot, hãy xem
+      <a href="https://github.com/spring-projects/spring-boot/wiki/Spring-Boot-2.0-Migration-Guide" target="_blank" rel="noopener">migration guide</a>
+      trên wiki dự án — tài liệu này cung cấp hướng dẫn nâng cấp chi tiết để chuyển sang
+      Spring Boot 2.x. Đồng thời cũng hãy xem
+      <a href="https://github.com/spring-projects/spring-boot/wiki" target="_blank" rel="noopener">release notes</a>
+      để biết danh sách các tính năng "mới và đáng chú ý" của từng bản phát hành.
+    </p>
+
+    <hr>
+
+    <h2>Nâng cấp từ 2.x (Upgrading From 2.x)</h2>
+
+    <p>
+      Nếu bạn đang nâng cấp từ bản phát hành <code>2.x</code> của Spring Boot, hãy xem
+      <a href="https://github.com/spring-projects/spring-boot/wiki/Spring-Boot-3.0-Migration-Guide" target="_blank" rel="noopener">migration guide</a>
+      trên wiki dự án — tài liệu này cung cấp hướng dẫn nâng cấp chi tiết. Đồng thời cũng hãy xem
+      <a href="https://github.com/spring-projects/spring-boot/wiki" target="_blank" rel="noopener">release notes</a>
+      để biết danh sách các tính năng "mới và đáng chú ý" của từng bản phát hành.
+    </p>
+
+    <hr>
+
+    <h2>Nâng cấp lên một Feature Release mới (Upgrading to a New Feature Release)</h2>
+
+    <p>
+      Khi nâng cấp lên một feature release mới, một số property có thể đã bị đổi tên hoặc
+      bị loại bỏ. Spring Boot cung cấp một cách để phân tích environment của ứng dụng và
+      in ra thông tin chẩn đoán (diagnostics) lúc khởi động, đồng thời cũng tạm thời
+      <em>migrate</em> các property tại runtime giúp bạn. Để bật tính năng đó, hãy thêm
+      dependency sau vào dự án của bạn:
+    </p>
+
+<pre><code>&lt;dependency&gt;
+	&lt;groupId&gt;org.springframework.boot&lt;/groupId&gt;
+	&lt;artifactId&gt;spring-boot-properties-migrator&lt;/artifactId&gt;
+	&lt;scope&gt;runtime&lt;/scope&gt;
+&lt;/dependency&gt;
+</code></pre>
+
+    <p>
+      Các property được thêm vào environment muộn — chẳng hạn khi sử dụng
+      <a href="https://docs.spring.io/spring-framework/docs/6.2.x/javadoc-api/org/springframework/context/annotation/PropertySource.html" target="_blank" rel="noopener"><code>@PropertySource</code></a>
+      — sẽ không được tính đến.
+    </p>
+
+    <p>
+      Sau khi bạn hoàn tất việc migrate, hãy nhớ loại bỏ module này khỏi danh sách
+      dependency của dự án.
+    </p>
+
+    <hr>
+
+    <h2>Nâng cấp Spring Boot CLI (Upgrading the Spring Boot CLI)</h2>
+
+    <p>
+      Để nâng cấp một bản cài đặt CLI hiện có, hãy dùng lệnh package manager phù hợp
+      (ví dụ: <code>brew upgrade</code>). Nếu bạn đã cài đặt CLI thủ công, hãy làm theo
+      <a href="installing.html#getting-started.installing.cli.manual-installation">hướng dẫn chuẩn (standard instructions)</a>,
+      và nhớ cập nhật biến môi trường <code>PATH</code> để loại bỏ mọi tham chiếu cũ hơn.
+    </p>
+
+    <nav id="page-nav" class="page-nav" aria-label="Điều hướng trang"></nav>
+  </main>
+</div>
+
+<footer id="site-footer" class="site-footer"></footer>
+
+</body>
+</html>

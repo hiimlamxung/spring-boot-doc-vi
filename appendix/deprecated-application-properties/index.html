@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Deprecated Application Properties - Spring Boot 3.5.14 (Tiếng Việt)</title>
+<meta name="description" content="Bản dịch tiếng Việt của tài liệu Spring Boot 3.5.14 - Deprecated Application Properties">
+<link rel="stylesheet" href="../../styles.css">
+<script src="../../nav.js" defer></script>
+<script src="../../app.js" defer></script>
+</head>
+<body data-page="appendix/deprecated-application-properties/index.html">
+<header id="site-header" class="site-header"></header>
+<div class="layout">
+  <aside id="sidebar" class="sidebar" aria-label="Mục lục"></aside>
+  <main class="main">
+    <h1>Deprecated Application Properties</h1>
+
+    <p>Các property đã <em>deprecated</em> dưới đây có thể được khai báo trong file <code>application.properties</code>, file <code>application.yaml</code>, hoặc dưới dạng tham số dòng lệnh (command line switches). Hỗ trợ cho các property này sẽ bị loại bỏ trong các bản phát hành tương lai và bạn nên di chuyển (migrate) khỏi chúng.</p>
+
+    <p>Spring Boot bao gồm một công cụ hữu ích là <code>spring-boot-properties-migrator</code> để giúp bạn migrate khỏi các property đã deprecated. Để sử dụng công cụ migrator, hãy thêm dependency sau vào project của bạn:</p>
+
+    <h3>Maven</h3>
+    <pre><code>&lt;dependency&gt;
+    &lt;groupId&gt;org.springframework.boot&lt;/groupId&gt;
+    &lt;artifactId&gt;spring-boot-properties-migrator&lt;/artifactId&gt;
+    &lt;scope&gt;runtime&lt;/scope&gt;
+&lt;/dependency&gt;</code></pre>
+
+    <h3>Gradle</h3>
+    <pre><code>runtimeOnly("org.springframework.boot:spring-boot-properties-migrator")</code></pre>
+
+    <p>Sau khi thêm dependency vào project, công cụ này sẽ không chỉ phân tích environment của ứng dụng và in chẩn đoán (diagnostics) lúc khởi động, mà còn tạm thời migrate các property tại runtime cho bạn.</p>
+
+    <p><strong>Lưu ý:</strong> Hãy nhớ gỡ bỏ dependency này khi bạn đã hoàn tất quá trình migration.</p>
+
+    <h2 id="deprecated-actuator-properties">Deprecated Actuator Properties</h2>
+    <table>
+      <thead>
+        <tr><th>Key</th><th>Replacement</th><th>Reason</th></tr>
+      </thead>
+      <tbody>
+        <tr><td><code>management.endpoint.auditevents.enabled</code></td><td><code>management.endpoint.auditevents.access</code></td><td>Default value: <code>true</code></td></tr>
+        <tr><td><code>management.endpoint.beans.enabled</code></td><td><code>management.endpoint.beans.access</code></td><td>Default value: <code>true</code></td></tr>
+        <tr><td><code>management.endpoint.caches.enabled</code></td><td><code>management.endpoint.caches.access</code></td><td>Default value: <code>true</code></td></tr>
+        <tr><td><code>management.endpoint.conditions.enabled</code></td><td><code>management.endpoint.conditions.access</code></td><td>Default value: <code>true</code></td></tr>
+        <tr><td><code>management.endpoint.configprops.enabled</code></td><td><code>management.endpoint.configprops.access</code></td><td>Default value: <code>true</code></td></tr>
+        <tr><td><code>management.endpoint.env.enabled</code></td><td><code>management.endpoint.env.access</code></td><td>Default value: <code>true</code></td></tr>
+        <tr><td><code>management.endpoint.flyway.enabled</code></td><td><code>management.endpoint.flyway.access</code></td><td>Default value: <code>true</code></td></tr>
+        <tr><td><code>management.endpoint.health.enabled</code></td><td><code>management.endpoint.health.access</code></td><td>Default value: <code>true</code></td></tr>
+        <tr><td><code>management.endpoint.heapdump.enabled</code></td><td><code>management.endpoint.heapdump.access</code></td><td>Default value: <code>false</code></td></tr>
+        <tr><td><code>management.endpoint.httpexchanges.enabled</code></td><td><code>management.endpoint.httpexchanges.access</code></td><td>Default value: <code>true</code></td></tr>
+        <tr><td><code>management.endpoint.info.enabled</code></td><td><code>management.endpoint.info.access</code></td><td>Default value: <code>true</code></td></tr>
+        <tr><td><code>management.endpoint.integrationgraph.enabled</code></td><td><code>management.endpoint.integrationgraph.access</code></td><td>Default value: <code>true</code></td></tr>
+        <tr><td><code>management.endpoint.liquibase.enabled</code></td><td><code>management.endpoint.liquibase.access</code></td><td>Default value: <code>true</code></td></tr>
+        <tr><td><code>management.endpoint.logfile.enabled</code></td><td><code>management.endpoint.logfile.access</code></td><td>Default value: <code>true</code></td></tr>
+        <tr><td><code>management.endpoint.loggers.enabled</code></td><td><code>management.endpoint.loggers.access</code></td><td>Default value: <code>true</code></td></tr>
+        <tr><td><code>management.endpoint.mappings.enabled</code></td><td><code>management.endpoint.mappings.access</code></td><td>Default value: <code>true</code></td></tr>
+        <tr><td><code>management.endpoint.metrics.enabled</code></td><td><code>management.endpoint.metrics.access</code></td><td>Default value: <code>true</code></td></tr>
+        <tr><td><code>management.endpoint.prometheus.enabled</code></td><td><code>management.endpoint.prometheus.access</code></td><td>Default value: <code>true</code></td></tr>
+        <tr><td><code>management.endpoint.quartz.enabled</code></td><td><code>management.endpoint.quartz.access</code></td><td>Default value: <code>true</code></td></tr>
+        <tr><td><code>management.endpoint.sbom.enabled</code></td><td><code>management.endpoint.sbom.access</code></td><td>Default value: <code>true</code></td></tr>
+        <tr><td><code>management.endpoint.scheduledtasks.enabled</code></td><td><code>management.endpoint.scheduledtasks.access</code></td><td>Default value: <code>true</code></td></tr>
+        <tr><td><code>management.endpoint.sessions.enabled</code></td><td><code>management.endpoint.sessions.access</code></td><td>Default value: <code>true</code></td></tr>
+        <tr><td><code>management.endpoint.shutdown.enabled</code></td><td><code>management.endpoint.shutdown.access</code></td><td>Default value: <code>false</code></td></tr>
+        <tr><td><code>management.endpoint.startup.enabled</code></td><td><code>management.endpoint.startup.access</code></td><td>Default value: <code>true</code></td></tr>
+        <tr><td><code>management.endpoint.threaddump.enabled</code></td><td><code>management.endpoint.threaddump.access</code></td><td>Default value: <code>true</code></td></tr>
+        <tr><td><code>management.endpoints.enabled-by-default</code></td><td><code>management.endpoints.access.default</code></td><td>&mdash;</td></tr>
+        <tr><td><code>management.health.probes.enabled</code></td><td><code>management.endpoint.health.probes.enabled</code></td><td>Default value: <code>false</code></td></tr>
+        <tr><td><code>management.signalfx.metrics.export.access-token</code></td><td>&mdash;</td><td>Deprecated in Micrometer 1.15.0</td></tr>
+        <tr><td><code>management.signalfx.metrics.export.batch-size</code></td><td>&mdash;</td><td>Deprecated in Micrometer 1.15.0 (default: <code>10000</code>)</td></tr>
+        <tr><td><code>management.signalfx.metrics.export.connect-timeout</code></td><td>&mdash;</td><td>Deprecated in Micrometer 1.15.0 (default: <code>1s</code>)</td></tr>
+        <tr><td><code>management.signalfx.metrics.export.enabled</code></td><td>&mdash;</td><td>Deprecated in Micrometer 1.15.0 (default: <code>true</code>)</td></tr>
+        <tr><td><code>management.signalfx.metrics.export.published-histogram-type</code></td><td>&mdash;</td><td>Deprecated in Micrometer 1.15.0 (default: <code>default</code>)</td></tr>
+        <tr><td><code>management.signalfx.metrics.export.read-timeout</code></td><td>&mdash;</td><td>Deprecated in Micrometer 1.15.0 (default: <code>10s</code>)</td></tr>
+        <tr><td><code>management.signalfx.metrics.export.source</code></td><td>&mdash;</td><td>Deprecated in Micrometer 1.15.0</td></tr>
+        <tr><td><code>management.signalfx.metrics.export.step</code></td><td>&mdash;</td><td>Deprecated in Micrometer 1.15.0 (default: <code>10s</code>)</td></tr>
+        <tr><td><code>management.signalfx.metrics.export.uri</code></td><td>&mdash;</td><td>Deprecated in Micrometer 1.15.0 (default: <code>https://ingest.signalfx.com</code>)</td></tr>
+      </tbody>
+    </table>
+
+    <h2 id="deprecated-core-properties">Deprecated Core Properties</h2>
+    <table>
+      <thead>
+        <tr><th>Key</th><th>Replacement</th><th>Reason</th></tr>
+      </thead>
+      <tbody>
+        <tr><td><code>logging.file.clean-history-on-start</code></td><td><code>logging.logback.rollingpolicy.clean-history-on-start</code></td><td>Default value: <code>false</code></td></tr>
+        <tr><td><code>logging.file.max-history</code></td><td><code>logging.logback.rollingpolicy.max-history</code></td><td>Default value: <code>7</code></td></tr>
+        <tr><td><code>logging.file.max-size</code></td><td><code>logging.logback.rollingpolicy.max-file-size</code></td><td>Default value: <code>10MB</code></td></tr>
+        <tr><td><code>logging.file.total-size-cap</code></td><td><code>logging.logback.rollingpolicy.total-size-cap</code></td><td>Default value: <code>0B</code></td></tr>
+        <tr><td><code>logging.pattern.rolling-file-name</code></td><td><code>logging.logback.rollingpolicy.file-name-pattern</code></td><td>Default value: <code>${LOG_FILE}.%d{yyyy-MM-dd}.%i.gz</code></td></tr>
+        <tr><td><code>spring.main.show-banner</code></td><td><code>spring.main.banner-mode</code></td><td>Default value: <code>true</code></td></tr>
+        <tr><td><code>spring.main.web-environment</code></td><td><code>spring.main.web-application-type</code></td><td>&mdash;</td></tr>
+        <tr><td><code>spring.reactor.stacktrace-mode.enabled</code></td><td><code>spring.reactor.debug-agent.enabled</code></td><td>Default value: <code>false</code></td></tr>
+      </tbody>
+    </table>
+
+    <h2 id="deprecated-data-migration-properties">Deprecated Data Migration Properties</h2>
+    <table>
+      <thead>
+        <tr><th>Key</th><th>Replacement</th><th>Reason</th></tr>
+      </thead>
+      <tbody>
+        <tr><td><code>spring.flyway.clean-on-validation-error</code></td><td>&mdash;</td><td>Deprecated in Flyway 10.18 and removed in Flyway 11.0 (default: <code>false</code>)</td></tr>
+        <tr><td><code>spring.flyway.oracle-kerberos-cache-file</code></td><td><code>spring.flyway.oracle.kerberos-cache-file</code></td><td>&mdash;</td></tr>
+        <tr><td><code>spring.flyway.oracle-sqlplus</code></td><td><code>spring.flyway.oracle.sqlplus</code></td><td>&mdash;</td></tr>
+        <tr><td><code>spring.flyway.oracle-sqlplus-warn</code></td><td><code>spring.flyway.oracle.sqlplus-warn</code></td><td>&mdash;</td></tr>
+        <tr><td><code>spring.flyway.oracle-wallet-location</code></td><td><code>spring.flyway.oracle.wallet-location</code></td><td>&mdash;</td></tr>
+        <tr><td><code>spring.flyway.sql-server-kerberos-login-file</code></td><td><code>spring.flyway.sqlserver.kerberos-login-file</code></td><td>&mdash;</td></tr>
+        <tr><td><code>spring.sql.init.enabled</code></td><td><code>spring.sql.init.mode</code></td><td>Default value: <code>true</code></td></tr>
+      </tbody>
+    </table>
+
+    <h2 id="deprecated-data-properties">Deprecated Data Properties</h2>
+    <table>
+      <thead>
+        <tr><th>Key</th><th>Replacement</th><th>Reason</th></tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>
+            <code>spring.datasource.dbcp2.default-query-timeout</code><br>
+            <code>spring.datasource.dbcp2.enable-auto-commit-on-return</code><br>
+            <code>spring.datasource.dbcp2.max-conn-lifetime-millis</code><br>
+            <code>spring.datasource.dbcp2.max-wait-millis</code><br>
+            <code>spring.datasource.dbcp2.min-evictable-idle-time-millis</code><br>
+            <code>spring.datasource.dbcp2.remove-abandoned-timeout</code><br>
+            <code>spring.datasource.dbcp2.soft-min-evictable-idle-time-millis</code><br>
+            <code>spring.datasource.dbcp2.time-between-eviction-runs-millis</code><br>
+            <code>spring.datasource.dbcp2.validation-query-timeout</code>
+          </td>
+          <td>&mdash;</td>
+          <td>&mdash;</td>
+        </tr>
+        <tr><td><code>spring.datasource.oracleucp.connection-wait-timeout</code></td><td>&mdash;</td><td>&mdash;</td></tr>
+      </tbody>
+    </table>
+
+    <h2 id="deprecated-integration-properties">Deprecated Integration Properties</h2>
+    <table>
+      <thead>
+        <tr><th>Key</th><th>Replacement</th><th>Reason</th></tr>
+      </thead>
+      <tbody>
+        <tr><td><code>spring.activemq.pool.maximum-active-session-per-connection</code></td><td><code>spring.activemq.pool.max-sessions-per-connection</code></td><td>&mdash;</td></tr>
+        <tr><td><code>spring.artemis.pool.maximum-active-session-per-connection</code></td><td><code>spring.artemis.pool.max-sessions-per-connection</code></td><td>&mdash;</td></tr>
+        <tr><td><code>spring.jms.listener.acknowledge-mode</code></td><td><code>spring.jms.listener.session.acknowledge-mode</code></td><td>&mdash;</td></tr>
+        <tr><td><code>spring.jms.listener.concurrency</code></td><td><code>spring.jms.listener.min-concurrency</code></td><td>&mdash;</td></tr>
+        <tr><td><code>spring.kafka.retry.topic.delay</code></td><td><code>spring.kafka.retry.topic.backoff.delay</code></td><td>&mdash;</td></tr>
+        <tr><td><code>spring.kafka.retry.topic.max-delay</code></td><td><code>spring.kafka.retry.topic.backoff.max-delay</code></td><td>&mdash;</td></tr>
+        <tr><td><code>spring.kafka.retry.topic.multiplier</code></td><td><code>spring.kafka.retry.topic.backoff.multiplier</code></td><td>&mdash;</td></tr>
+        <tr><td><code>spring.kafka.retry.topic.random-back-off</code></td><td><code>spring.kafka.retry.topic.backoff.random</code></td><td>&mdash;</td></tr>
+      </tbody>
+    </table>
+
+    <h2 id="deprecated-json-properties">Deprecated JSON Properties</h2>
+    <table>
+      <thead>
+        <tr><th>Key</th><th>Replacement</th><th>Reason</th></tr>
+      </thead>
+      <tbody>
+        <tr><td><code>spring.gson.lenient</code></td><td><code>spring.gson.strictness</code></td><td>&mdash;</td></tr>
+      </tbody>
+    </table>
+
+    <h2 id="deprecated-server-properties">Deprecated Server Properties</h2>
+    <table>
+      <thead>
+        <tr><th>Key</th><th>Replacement</th><th>Reason</th></tr>
+      </thead>
+      <tbody>
+        <tr><td><code>server.undertow.allow-encoded-slash</code></td><td><code>server.undertow.decode-slash</code></td><td>Default value: <code>false</code></td></tr>
+      </tbody>
+    </table>
+
+    <h2 id="deprecated-templating-properties">Deprecated Templating Properties</h2>
+    <table>
+      <thead>
+        <tr><th>Key</th><th>Replacement</th><th>Reason</th></tr>
+      </thead>
+      <tbody>
+        <tr><td><code>spring.groovy.template.configuration.auto-escape</code></td><td><code>spring.groovy.template.auto-escape</code></td><td>&mdash;</td></tr>
+        <tr><td><code>spring.groovy.template.configuration.auto-indent</code></td><td><code>spring.groovy.template.auto-indent</code></td><td>&mdash;</td></tr>
+        <tr><td><code>spring.groovy.template.configuration.auto-indent-string</code></td><td><code>spring.groovy.template.auto-indent-string</code></td><td>&mdash;</td></tr>
+        <tr><td><code>spring.groovy.template.configuration.auto-new-line</code></td><td><code>spring.groovy.template.auto-new-line</code></td><td>&mdash;</td></tr>
+        <tr><td><code>spring.groovy.template.configuration.base-template-class</code></td><td><code>spring.groovy.template.base-template-class</code></td><td>&mdash;</td></tr>
+        <tr><td><code>spring.groovy.template.configuration.cache-templates</code></td><td><code>spring.groovy.template.cache</code></td><td>&mdash;</td></tr>
+        <tr><td><code>spring.groovy.template.configuration.declaration-encoding</code></td><td><code>spring.groovy.template.declaration-encoding</code></td><td>&mdash;</td></tr>
+        <tr><td><code>spring.groovy.template.configuration.expand-empty-elements</code></td><td><code>spring.groovy.template.expand-empty-elements</code></td><td>&mdash;</td></tr>
+        <tr><td><code>spring.groovy.template.configuration.locale</code></td><td><code>spring.groovy.template.locale</code></td><td>&mdash;</td></tr>
+        <tr><td><code>spring.groovy.template.configuration.new-line-string</code></td><td><code>spring.groovy.template.new-line-string</code></td><td>&mdash;</td></tr>
+        <tr><td><code>spring.groovy.template.configuration.resource-loader-path</code></td><td><code>spring.groovy.template.resource-loader-path</code></td><td>&mdash;</td></tr>
+        <tr><td><code>spring.groovy.template.configuration.use-double-quotes</code></td><td><code>spring.groovy.template.use-double-quotes</code></td><td>&mdash;</td></tr>
+      </tbody>
+    </table>
+
+    <h2 id="deprecated-web-properties">Deprecated Web Properties</h2>
+    <table>
+      <thead>
+        <tr><th>Key</th><th>Replacement</th><th>Reason</th></tr>
+      </thead>
+      <tbody>
+        <tr><td><code>spring.graphql.path</code></td><td><code>spring.graphql.http.path</code></td><td>&mdash;</td></tr>
+        <tr><td><code>spring.graphql.sse.timeout</code></td><td><code>spring.graphql.http.sse.timeout</code></td><td>&mdash;</td></tr>
+      </tbody>
+    </table>
+
+    <nav id="page-nav" class="page-nav" aria-label="Điều hướng trang"></nav>
+  </main>
+</div>
+<footer id="site-footer" class="site-footer"></footer>
+</body>
+</html>

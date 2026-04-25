@@ -1,0 +1,272 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Loggers (loggers) - Actuator REST APIs - Spring Boot 3.5.14 (Tiếng Việt)</title>
+<meta name="description" content="Bản dịch tiếng Việt của tài liệu Spring Boot 3.5.14 - Actuator endpoint: Loggers">
+<link rel="stylesheet" href="../styles.css">
+<script src="../nav.js" defer></script>
+<script src="../app.js" defer></script>
+</head>
+<body data-page="rest-api/loggers.html">
+
+<header id="site-header" class="site-header"></header>
+
+<div class="layout">
+  <aside id="sidebar" class="sidebar" aria-label="Mục lục"></aside>
+
+  <main class="main">
+    <h1>Loggers (loggers)</h1>
+
+    <p>Endpoint <code>loggers</code> cung cấp quyền truy cập vào các logger của ứng dụng và cấu hình mức log (log level) của chúng.</p>
+
+    <h2 id="retrieving-all-loggers">Lấy tất cả Loggers</h2>
+    <p>Để lấy thông tin về tất cả các logger của ứng dụng, hãy thực hiện một request <code>GET</code> tới <code>/actuator/loggers</code>, như được minh họa trong ví dụ curl bên dưới:</p>
+
+    <pre><code>$ curl 'http://localhost:8080/actuator/loggers' -i -X GET</code></pre>
+
+    <p>Response kết quả tương tự như sau:</p>
+
+    <pre><code>HTTP/1.1 200 OK
+Content-Type: application/vnd.spring-boot.actuator.v3+json
+Content-Length: 791
+
+{
+  "levels" : [ "OFF", "FATAL", "ERROR", "WARN", "INFO", "DEBUG", "TRACE" ],
+  "loggers" : {
+    "ROOT" : {
+      "configuredLevel" : "INFO",
+      "effectiveLevel" : "INFO"
+    },
+    "com.example" : {
+      "configuredLevel" : "DEBUG",
+      "effectiveLevel" : "DEBUG"
+    }
+  },
+  "groups" : {
+    "test" : {
+      "configuredLevel" : "INFO",
+      "members" : [ "test.member1", "test.member2" ]
+    },
+    "web" : {
+      "members" : [ "org.springframework.core.codec", "org.springframework.http", "org.springframework.web", "org.springframework.boot.actuate.endpoint.web", "org.springframework.boot.web.servlet.ServletContextInitializerBeans" ]
+    },
+    "sql" : {
+      "members" : [ "org.springframework.jdbc.core", "org.hibernate.SQL", "org.jooq.tools.LoggerListener" ]
+    }
+  }
+}</code></pre>
+
+    <h3 id="all-loggers-response-structure">Cấu trúc Response</h3>
+    <p>Response chứa thông tin chi tiết về các logger của ứng dụng. Các trường sau đây có trong response:</p>
+
+    <table>
+      <thead>
+        <tr>
+          <th>Path</th>
+          <th>Type</th>
+          <th>Mô tả</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><code>levels</code></td>
+          <td>Array</td>
+          <td>Các log level được hỗ trợ bởi hệ thống logging.</td>
+        </tr>
+        <tr>
+          <td><code>loggers</code></td>
+          <td>Object</td>
+          <td>Các logger được khóa theo tên (keyed by name).</td>
+        </tr>
+        <tr>
+          <td><code>groups</code></td>
+          <td>Object</td>
+          <td>Các logger group được khóa theo tên.</td>
+        </tr>
+        <tr>
+          <td><code>loggers.*.configuredLevel</code></td>
+          <td>String</td>
+          <td>Configured level của logger, nếu có.</td>
+        </tr>
+        <tr>
+          <td><code>loggers.*.effectiveLevel</code></td>
+          <td>String</td>
+          <td>Effective level của logger.</td>
+        </tr>
+        <tr>
+          <td><code>groups.*.configuredLevel</code></td>
+          <td>String</td>
+          <td>Configured level của logger group, nếu có.</td>
+        </tr>
+        <tr>
+          <td><code>groups.*.members</code></td>
+          <td>Array</td>
+          <td>Các logger thuộc group này.</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <h2 id="retrieving-a-single-logger">Lấy một Logger đơn lẻ</h2>
+    <p>Để lấy thông tin về một logger cụ thể, hãy thực hiện một request <code>GET</code> tới <code>/actuator/loggers/{logger.name}</code>, như được minh họa trong ví dụ curl bên dưới:</p>
+
+    <pre><code>$ curl 'http://localhost:8080/actuator/loggers/com.example' -i -X GET</code></pre>
+
+    <p>Ví dụ trên ở phía trên lấy thông tin về logger có tên là <code>com.example</code>. Response kết quả tương tự như sau:</p>
+
+    <pre><code>HTTP/1.1 200 OK
+Content-Disposition: inline;filename=f.txt
+Content-Type: application/vnd.spring-boot.actuator.v3+json
+Content-Length: 61
+
+{
+  "configuredLevel" : "INFO",
+  "effectiveLevel" : "INFO"
+}</code></pre>
+
+    <h3 id="single-logger-response-structure">Cấu trúc Response</h3>
+    <p>Response chứa thông tin chi tiết về logger được yêu cầu. Các trường sau đây có trong response:</p>
+
+    <table>
+      <thead>
+        <tr>
+          <th>Path</th>
+          <th>Type</th>
+          <th>Mô tả</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><code>configuredLevel</code></td>
+          <td>String</td>
+          <td>Configured level của logger, nếu có.</td>
+        </tr>
+        <tr>
+          <td><code>effectiveLevel</code></td>
+          <td>String</td>
+          <td>Effective level của logger.</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <h2 id="retrieving-a-single-group">Lấy một Group đơn lẻ</h2>
+    <p>Để lấy thông tin về một logger group cụ thể, hãy thực hiện một request <code>GET</code> tới <code>/actuator/loggers/{group.name}</code>, như được minh họa trong ví dụ curl bên dưới:</p>
+
+    <pre><code>$ curl 'http://localhost:8080/actuator/loggers/test' -i -X GET</code></pre>
+
+    <p>Ví dụ trên lấy thông tin về logger group có tên là <code>test</code>. Response kết quả tương tự như sau:</p>
+
+    <pre><code>HTTP/1.1 200 OK
+Content-Type: application/vnd.spring-boot.actuator.v3+json
+Content-Length: 82
+
+{
+  "configuredLevel" : "INFO",
+  "members" : [ "test.member1", "test.member2" ]
+}</code></pre>
+
+    <h3 id="single-group-response-structure">Cấu trúc Response</h3>
+    <p>Response chứa thông tin chi tiết về logger group được yêu cầu. Các trường sau đây có trong response:</p>
+
+    <table>
+      <thead>
+        <tr>
+          <th>Path</th>
+          <th>Type</th>
+          <th>Mô tả</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><code>configuredLevel</code></td>
+          <td>String</td>
+          <td>Configured level của logger group, nếu có.</td>
+        </tr>
+        <tr>
+          <td><code>members</code></td>
+          <td>Array</td>
+          <td>Các logger thuộc group này.</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <h2 id="setting-a-log-level">Thiết lập Log Level</h2>
+    <p>Để thiết lập mức log của một logger, hãy thực hiện một request <code>POST</code> tới <code>/actuator/loggers/{logger.name}</code> với body chứa <code>configuredLevel</code> mong muốn, như được minh họa trong ví dụ curl bên dưới:</p>
+
+    <pre><code>$ curl 'http://localhost:8080/actuator/loggers/com.example' -i -X POST \
+    -H 'Content-Type: application/json' \
+    -d '{"configuredLevel":"debug"}'</code></pre>
+
+    <p>Ví dụ trên thiết lập <code>configuredLevel</code> của logger <code>com.example</code> thành <code>DEBUG</code>.</p>
+
+    <h3 id="set-log-level-request-structure">Cấu trúc Request</h3>
+    <p>Request body chứa thông tin chi tiết về log level cần thiết lập. Các trường sau đây có trong request:</p>
+
+    <table>
+      <thead>
+        <tr>
+          <th>Path</th>
+          <th>Type</th>
+          <th>Mô tả</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><code>configuredLevel</code></td>
+          <td>String</td>
+          <td>Level cho logger. Có thể bỏ qua để xóa (clear) level.</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <h2 id="setting-a-log-level-for-a-group">Thiết lập Log Level cho một Group</h2>
+    <p>Để thiết lập mức log của một logger group, hãy thực hiện một request <code>POST</code> tới <code>/actuator/loggers/{group.name}</code> với body chứa <code>configuredLevel</code> mong muốn, như được minh họa trong ví dụ curl bên dưới:</p>
+
+    <pre><code>$ curl 'http://localhost:8080/actuator/loggers/test' -i -X POST \
+    -H 'Content-Type: application/json' \
+    -d '{"configuredLevel":"debug"}'</code></pre>
+
+    <p>Ví dụ trên thiết lập <code>configuredLevel</code> của logger group <code>test</code> thành <code>DEBUG</code>.</p>
+
+    <h3 id="set-group-log-level-request-structure">Cấu trúc Request</h3>
+    <p>Request body chứa thông tin chi tiết về log level cần thiết lập. Các trường sau đây có trong request:</p>
+
+    <table>
+      <thead>
+        <tr>
+          <th>Path</th>
+          <th>Type</th>
+          <th>Mô tả</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><code>configuredLevel</code></td>
+          <td>String</td>
+          <td>Level cho logger. Có thể bỏ qua để xóa (clear) level.</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <h2 id="clearing-a-log-level">Xóa Log Level</h2>
+    <p>Để xóa mức log của một logger, hãy thực hiện một request <code>POST</code> tới <code>/actuator/loggers/{logger.name}</code> với body chứa một JSON object rỗng, như được minh họa trong ví dụ curl bên dưới:</p>
+
+    <pre><code>$ curl 'http://localhost:8080/actuator/loggers/com.example' -i -X POST \
+    -H 'Content-Type: application/json' \
+    -d '{}'</code></pre>
+
+    <p>Ví dụ trên xóa configured level của logger <code>com.example</code> bằng cách gửi đi một JSON object rỗng.</p>
+
+    <div class="admonition">
+      <p><strong>Lưu ý:</strong> <code>configuredLevel</code> là level được thiết lập một cách tường minh (explicitly) cho logger. <code>effectiveLevel</code> là level thực sự có hiệu lực; nếu một logger không có <code>configuredLevel</code> riêng, nó sẽ kế thừa level từ logger cha (parent logger) trong cây phân cấp (hierarchy).</p>
+    </div>
+
+    <nav id="page-nav" class="page-nav" aria-label="Điều hướng trang"></nav>
+  </main>
+</div>
+
+<footer id="site-footer" class="site-footer"></footer>
+
+</body>
+</html>

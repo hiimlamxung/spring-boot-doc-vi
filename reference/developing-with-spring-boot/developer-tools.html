@@ -1,0 +1,722 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Developer Tools - Spring Boot 3.5.14 (Tiếng Việt)</title>
+<meta name="description" content="Bản dịch tiếng Việt của tài liệu Spring Boot 3.5.14 - Developer Tools (DevTools)">
+<link rel="stylesheet" href="../../styles.css">
+<script src="../../nav.js" defer></script>
+<script src="../../app.js" defer></script>
+</head>
+<body data-page="reference/developing-with-spring-boot/developer-tools.html">
+
+<header id="site-header" class="site-header"></header>
+
+<div class="layout">
+  <aside id="sidebar" class="sidebar" aria-label="Mục lục"></aside>
+
+  <main class="main">
+    <h1>Developer Tools (Công cụ cho lập trình viên)</h1>
+
+    <p>
+      Spring Boot bao gồm một bộ công cụ bổ sung có thể làm cho trải nghiệm phát triển ứng dụng
+      trở nên dễ chịu hơn. Module <code>spring-boot-devtools</code> có thể được thêm vào bất kỳ
+      project nào để cung cấp các tính năng phát triển bổ sung.
+    </p>
+
+    <p>Để kích hoạt hỗ trợ devtools, hãy thêm module dependency vào bản build của bạn, như được
+      minh hoạ trong các ví dụ Maven và Gradle dưới đây:</p>
+
+    <div class="code-block-wrapper">
+      <div class="code-tabs">
+        <button class="code-tab active">Maven</button>
+        <button class="code-tab">Gradle</button>
+      </div>
+      <div class="code-tab-content active"><pre><code>&lt;dependencies&gt;
+    &lt;dependency&gt;
+        &lt;groupId&gt;org.springframework.boot&lt;/groupId&gt;
+        &lt;artifactId&gt;spring-boot-devtools&lt;/artifactId&gt;
+        &lt;optional&gt;true&lt;/optional&gt;
+    &lt;/dependency&gt;
+&lt;/dependencies&gt;</code></pre></div>
+      <div class="code-tab-content"><pre><code>dependencies {
+    developmentOnly("org.springframework.boot:spring-boot-devtools")
+}</code></pre></div>
+    </div>
+
+    <div class="admonition warn">
+      <strong>Cảnh báo:</strong> DevTools có thể gây ra các vấn đề về <em>classloading</em>
+      (nạp lớp), đặc biệt trong các project đa-module (multi-module). Phần
+      <a href="#diagnosing-classloading-issues">Diagnosing Classloading Issues</a>
+      ở bên dưới giải thích cách chẩn đoán và giải quyết vấn đề này.
+    </div>
+
+    <div class="admonition note">
+      <strong>Ghi chú:</strong> Developer tools tự động bị vô hiệu hoá khi chạy một ứng dụng
+      đã được đóng gói đầy đủ (fully packaged application). Nếu ứng dụng của bạn được khởi
+      chạy bằng <code>java -jar</code> hoặc nếu nó được khởi chạy từ một classloader đặc biệt,
+      ứng dụng sẽ được coi là một <em>production application</em>. Bạn có thể điều khiển hành
+      vi này bằng cách sử dụng property hệ thống <code>spring.devtools.restart.enabled</code>.
+      Để bật devtools, bất kể loại classloader được dùng để khởi chạy ứng dụng, hãy đặt property
+      hệ thống <code>-Dspring.devtools.restart.enabled=true</code>. Việc này không nên được làm
+      trong môi trường production nơi chạy devtools là một rủi ro bảo mật. Để vô hiệu hoá
+      devtools, hãy loại trừ dependency hoặc đặt property hệ thống
+      <code>-Dspring.devtools.restart.enabled=false</code>.
+    </div>
+
+    <div class="admonition tip">
+      <strong>Mẹo:</strong> Việc đánh dấu dependency là <code>optional</code> trong Maven hoặc
+      sử dụng cấu hình <code>developmentOnly</code> trong Gradle (như đã minh hoạ ở trên) là
+      thông lệ tốt nhất, ngăn không cho devtools được áp dụng <em>transitively</em> sang các
+      module khác sử dụng project của bạn.
+    </div>
+
+    <p>
+      Các archive đã được <em>repackaged</em> mặc định không chứa devtools. Nếu bạn muốn sử
+      dụng <a href="#remote-applications">remote devtools features</a> (tính năng remote
+      devtools), bạn cần tắt thuộc tính loại trừ này. Cả Maven và Gradle plugin đều hỗ trợ
+      việc này.
+    </p>
+
+    <h2 id="diagnosing-classloading-issues">Chẩn đoán các vấn đề về Classloading</h2>
+
+    <p>
+      Như đã đề cập trong phần <a href="#restart">Restart vs Reload</a>, tính năng restart được
+      triển khai bằng cách sử dụng hai classloader. Đối với hầu hết các ứng dụng, cách tiếp cận
+      này hoạt động tốt. Tuy nhiên, đôi khi nó có thể gây ra các vấn đề về classloading, đặc
+      biệt là trong các project đa-module.
+    </p>
+
+    <p>
+      Để chẩn đoán liệu các vấn đề classloading có do devtools và hai classloader của nó gây
+      ra hay không, hãy <a href="#disabling-restart">thử vô hiệu hoá restart</a>. Nếu việc này
+      giải quyết được các vấn đề, hãy
+      <a href="#customizing-the-restart-classloader">tuỳ chỉnh restart classloader</a> để bao
+      gồm toàn bộ project của bạn.
+    </p>
+
+    <h2 id="property-defaults">Property Defaults (Giá trị mặc định cho property)</h2>
+
+    <p>
+      Một vài thư viện được Spring Boot hỗ trợ sử dụng các <em>cache</em> để cải thiện hiệu
+      năng. Ví dụ,
+      <a href="https://docs.spring.io/spring-boot/3.5/reference/web/servlet.html#web.servlet.spring-mvc.template-engines" target="_blank" rel="noopener">template engines</a>
+      cache các file đã được biên dịch để tránh phải parse lại các file template lặp đi lặp
+      lại. Ngoài ra, Spring MVC có thể thêm các HTTP caching header vào các response khi phục
+      vụ static resource.
+    </p>
+
+    <p>
+      Mặc dù caching rất có lợi trong production, nó có thể gây phản tác dụng trong quá trình
+      phát triển, ngăn bạn nhìn thấy các thay đổi vừa mới thực hiện trong ứng dụng. Vì lý do
+      đó, spring-boot-devtools mặc định vô hiệu hoá các tuỳ chọn caching đó.
+    </p>
+
+    <p>
+      Tuỳ chọn cache thường được cấu hình bằng các thiết lập trong file
+      <code>application.properties</code> của bạn. Ví dụ, Thymeleaf cung cấp property
+      <code>spring.thymeleaf.cache</code>. Thay vì phải đặt thủ công các property này,
+      module <code>spring-boot-devtools</code> tự động áp dụng cấu hình hợp lý cho thời điểm
+      phát triển.
+    </p>
+
+    <p>Bảng sau liệt kê tất cả các property được áp dụng:</p>
+
+    <table>
+      <thead>
+        <tr><th>Tên property</th><th>Giá trị mặc định</th></tr>
+      </thead>
+      <tbody>
+        <tr><td><code>server.error.include-binding-errors</code></td><td><code>always</code></td></tr>
+        <tr><td><code>server.error.include-message</code></td><td><code>always</code></td></tr>
+        <tr><td><code>server.error.include-stacktrace</code></td><td><code>always</code></td></tr>
+        <tr><td><code>server.servlet.jsp.init-parameters.development</code></td><td><code>true</code></td></tr>
+        <tr><td><code>server.servlet.session.persistent</code></td><td><code>true</code></td></tr>
+        <tr><td><code>spring.docker.compose.readiness.wait</code></td><td><code>only-if-started</code></td></tr>
+        <tr><td><code>spring.freemarker.cache</code></td><td><code>false</code></td></tr>
+        <tr><td><code>spring.graphql.graphiql.enabled</code></td><td><code>true</code></td></tr>
+        <tr><td><code>spring.groovy.template.cache</code></td><td><code>false</code></td></tr>
+        <tr><td><code>spring.h2.console.enabled</code></td><td><code>true</code></td></tr>
+        <tr><td><code>spring.mustache.servlet.cache</code></td><td><code>false</code></td></tr>
+        <tr><td><code>spring.mvc.log-resolved-exception</code></td><td><code>true</code></td></tr>
+        <tr><td><code>spring.reactor.netty.shutdown-quiet-period</code></td><td><code>0s</code></td></tr>
+        <tr><td><code>spring.template.provider.cache</code></td><td><code>false</code></td></tr>
+        <tr><td><code>spring.thymeleaf.cache</code></td><td><code>false</code></td></tr>
+        <tr><td><code>spring.web.resources.cache.period</code></td><td><code>0</code></td></tr>
+        <tr><td><code>spring.web.resources.chain.cache</code></td><td><code>false</code></td></tr>
+      </tbody>
+    </table>
+
+    <div class="admonition note">
+      <strong>Ghi chú:</strong> Nếu bạn không muốn các property mặc định được áp dụng, bạn có
+      thể đặt <code>spring.devtools.add-properties</code> thành <code>false</code> trong file
+      <code>application.properties</code> của bạn.
+    </div>
+
+    <p>
+      Vì bạn cần biết thêm thông tin về các web request khi đang phát triển Spring MVC và
+      Spring WebFlux, developer tools sẽ khuyến nghị bạn bật log <code>DEBUG</code> cho group
+      <code>web</code>. Việc này sẽ cung cấp cho bạn thông tin về incoming request, handler nào
+      đang xử lý nó, kết quả response, và các thông tin khác. Nếu bạn muốn log tất cả thông tin
+      chi tiết của request (bao gồm thông tin có thể nhạy cảm), bạn có thể bật property
+      <code>spring.mvc.log-request-details</code> hoặc <code>spring.codec.log-request-details</code>.
+    </p>
+
+    <h2 id="restart">Automatic Restart (Khởi động lại tự động)</h2>
+
+    <p>
+      Các ứng dụng sử dụng <code>spring-boot-devtools</code> sẽ tự động khởi động lại bất cứ
+      khi nào các file trên classpath thay đổi. Đây có thể là một tính năng hữu ích khi đang
+      làm việc trong IDE, vì nó cung cấp cycle phản hồi rất nhanh cho các thay đổi code. Theo
+      mặc định, bất kỳ entry nào trên classpath trỏ đến một thư mục đều được giám sát để theo
+      dõi các thay đổi. Lưu ý rằng các tài nguyên (resource) nhất định, chẳng hạn như static
+      asset và view template,
+      <a href="#excluding-resources">không cần restart ứng dụng</a>.
+    </p>
+
+    <div class="admonition tip">
+      <strong>Mẹo - Trigger restart:</strong> Vì DevTools giám sát các tài nguyên trên
+      classpath, cách duy nhất để kích hoạt restart là cập nhật classpath. Bất kể bạn đang
+      dùng IDE hay một trong các build plugin, các file đã được sửa đổi phải được biên dịch
+      lại để kích hoạt restart. Cách làm điều này tuỳ thuộc vào công cụ bạn đang sử dụng:
+      <ul>
+        <li>Trong Eclipse, lưu một file đã được sửa đổi sẽ làm classpath được cập nhật và
+          kích hoạt restart.</li>
+        <li>Trong IntelliJ IDEA, build project (<code>Build → Build Project</code>) sẽ có
+          tác dụng tương tự.</li>
+        <li>Nếu sử dụng build plugin, chạy <code>mvn compile</code> cho Maven hoặc
+          <code>gradle build</code> cho Gradle sẽ kích hoạt restart.</li>
+      </ul>
+    </div>
+
+    <div class="admonition note">
+      <strong>Ghi chú:</strong> Nếu bạn đang khởi chạy ứng dụng bằng Maven hoặc Gradle với
+      build plugin, bạn phải sử dụng <em>forking</em>. Nếu bạn vô hiệu hoá forking, isolated
+      application classloader được dùng bởi devtools sẽ không được tạo và việc restart sẽ
+      không hoạt động đúng.
+    </div>
+
+    <div class="admonition tip">
+      <strong>Mẹo:</strong> Automatic restart hoạt động rất tốt khi sử dụng cùng với LiveReload.
+      <a href="#livereload">Xem phần LiveReload</a> để biết thêm chi tiết. Nếu bạn dùng JRebel,
+      tính năng automatic restart sẽ bị vô hiệu hoá để ưu tiên cho dynamic class reloading.
+      Các tính năng devtools khác (chẳng hạn LiveReload và property overrides) vẫn có thể được
+      sử dụng.
+    </div>
+
+    <div class="admonition note">
+      <strong>Ghi chú:</strong> DevTools dựa vào <em>shutdown hook</em> của application context
+      để đóng nó trong quá trình restart. Nó sẽ không hoạt động đúng nếu bạn đã vô hiệu hoá
+      shutdown hook (<code>SpringApplication.setRegisterShutdownHook(false)</code>).
+    </div>
+
+    <div class="admonition note">
+      <strong>Ghi chú:</strong> DevTools cần tuỳ chỉnh <code>ResourceLoader</code> được dùng
+      bởi <code>ApplicationContext</code>. Nếu ứng dụng của bạn đã cung cấp một
+      <code>ResourceLoader</code>, nó sẽ được wrap (bao bọc). Việc override trực tiếp method
+      <code>getResource</code> trên <code>ApplicationContext</code> không được hỗ trợ.
+    </div>
+
+    <div class="admonition warn">
+      <strong>Cảnh báo:</strong> Automatic restart không được hỗ trợ khi sử dụng AspectJ
+      weaving.
+    </div>
+
+    <h3 id="restart-vs-reload">Logging changes in condition evaluation</h3>
+
+    <p>
+      Mặc định, mỗi lần ứng dụng khởi động lại, một báo cáo hiển thị delta condition evaluation
+      sẽ được log. Báo cáo cho biết các thay đổi trong cấu hình tự động (auto-configuration)
+      của ứng dụng khi bạn thực hiện các thay đổi như thêm hoặc xoá bean và đặt các configuration
+      property.
+    </p>
+
+    <p>Để vô hiệu hoá việc log báo cáo, hãy đặt property sau:</p>
+
+    <div class="code-block-wrapper">
+      <div class="code-tabs">
+        <button class="code-tab active">Properties</button>
+        <button class="code-tab">YAML</button>
+      </div>
+      <div class="code-tab-content active"><pre><code>spring.devtools.restart.log-condition-evaluation-delta=false</code></pre></div>
+      <div class="code-tab-content"><pre><code>spring:
+  devtools:
+    restart:
+      log-condition-evaluation-delta: false</code></pre></div>
+    </div>
+
+    <h3 id="excluding-resources">Excluding Resources (Loại trừ tài nguyên)</h3>
+
+    <p>
+      Một số tài nguyên không nhất thiết phải kích hoạt restart khi chúng bị thay đổi. Ví dụ,
+      Thymeleaf template có thể được edit tại chỗ. Theo mặc định, các thay đổi đối với các
+      tài nguyên trong <code>/META-INF/maven</code>, <code>/META-INF/resources</code>,
+      <code>/resources</code>, <code>/static</code>, <code>/public</code>, hoặc
+      <code>/templates</code> sẽ <strong>không</strong> kích hoạt restart nhưng sẽ kích hoạt
+      <a href="#livereload">live reload</a>. Nếu bạn muốn tuỳ chỉnh các loại trừ này, bạn có
+      thể sử dụng property <code>spring.devtools.restart.exclude</code>. Ví dụ, để chỉ loại
+      trừ <code>/static</code> và <code>/public</code>, bạn sẽ đặt property sau:
+    </p>
+
+    <div class="code-block-wrapper">
+      <div class="code-tabs">
+        <button class="code-tab active">Properties</button>
+        <button class="code-tab">YAML</button>
+      </div>
+      <div class="code-tab-content active"><pre><code>spring.devtools.restart.exclude=static/**,public/**</code></pre></div>
+      <div class="code-tab-content"><pre><code>spring:
+  devtools:
+    restart:
+      exclude: "static/**,public/**"</code></pre></div>
+    </div>
+
+    <div class="admonition tip">
+      <strong>Mẹo:</strong> Nếu bạn muốn giữ nguyên các giá trị mặc định và <em>thêm</em> các
+      loại trừ bổ sung, hãy sử dụng property
+      <code>spring.devtools.restart.additional-exclude</code> thay thế.
+    </div>
+
+    <h3 id="watching-additional-paths">Watching Additional Paths (Giám sát đường dẫn bổ sung)</h3>
+
+    <p>
+      Bạn có thể muốn ứng dụng của mình restart hoặc reload khi bạn thực hiện các thay đổi
+      đối với các file không nằm trên classpath. Để làm việc đó, hãy sử dụng property
+      <code>spring.devtools.restart.additional-paths</code> để cấu hình các đường dẫn bổ sung
+      cần được giám sát thay đổi. Bạn có thể sử dụng property
+      <a href="#excluding-resources"><code>spring.devtools.restart.exclude</code></a> được mô
+      tả trước đó để điều khiển xem các thay đổi bên dưới các đường dẫn bổ sung sẽ kích hoạt
+      restart đầy đủ hay chỉ là <a href="#livereload">live reload</a>.
+    </p>
+
+    <h3 id="disabling-restart">Disabling Restart (Vô hiệu hoá restart)</h3>
+
+    <p>
+      Nếu bạn không muốn sử dụng tính năng restart, bạn có thể vô hiệu hoá nó bằng cách sử
+      dụng property <code>spring.devtools.restart.enabled</code>. Trong hầu hết các trường
+      hợp, bạn có thể đặt property này trong <code>application.properties</code> của mình
+      (làm như vậy vẫn khởi tạo restart classloader, nhưng nó sẽ không giám sát thay đổi
+      file).
+    </p>
+
+    <p>
+      Nếu bạn cần vô hiệu hoá hoàn toàn hỗ trợ restart (ví dụ, vì nó không hoạt động với một
+      thư viện cụ thể), bạn cần đặt property hệ thống
+      <code>spring.devtools.restart.enabled</code> thành <code>false</code> <em>trước khi</em>
+      gọi <code>SpringApplication.run(…)</code>, như được minh hoạ trong ví dụ dưới đây:
+    </p>
+
+    <div class="code-block-wrapper">
+      <div class="code-tabs">
+        <button class="code-tab active">Java</button>
+        <button class="code-tab">Kotlin</button>
+      </div>
+      <div class="code-tab-content active"><pre><code>import org.springframework.boot.SpringApplication;
+import org.springframework.boot.autoconfigure.SpringBootApplication;
+
+@SpringBootApplication
+public class MyApplication {
+
+    public static void main(String[] args) {
+        System.setProperty("spring.devtools.restart.enabled", "false");
+        SpringApplication.run(MyApplication.class, args);
+    }
+
+}</code></pre></div>
+      <div class="code-tab-content"><pre><code>import org.springframework.boot.autoconfigure.SpringBootApplication
+import org.springframework.boot.runApplication
+
+@SpringBootApplication
+class MyApplication
+
+fun main(args: Array&lt;String&gt;) {
+    System.setProperty("spring.devtools.restart.enabled", "false")
+    runApplication&lt;MyApplication&gt;(*args)
+}</code></pre></div>
+    </div>
+
+    <h3 id="trigger-file">Using a Trigger File (Sử dụng file kích hoạt)</h3>
+
+    <p>
+      Nếu bạn làm việc với một IDE liên tục biên dịch các file đã thay đổi, bạn có thể muốn
+      chỉ kích hoạt restart vào những thời điểm cụ thể. Để làm điều này, bạn có thể dùng một
+      “trigger file” (file kích hoạt) — một file đặc biệt phải được sửa đổi khi bạn muốn thực
+      sự kích hoạt việc kiểm tra restart.
+    </p>
+
+    <div class="admonition note">
+      <strong>Ghi chú:</strong> Bất kỳ cập nhật nào đối với file đều sẽ kích hoạt việc kiểm
+      tra, nhưng restart chỉ thực sự xảy ra nếu DevTools đã phát hiện ra nó cần phải làm gì
+      đó.
+    </div>
+
+    <p>Để sử dụng trigger file, hãy đặt property <code>spring.devtools.restart.trigger-file</code>
+      thành tên (không kèm theo bất kỳ đường dẫn nào) của trigger file của bạn. Trigger file
+      phải xuất hiện ở đâu đó trên classpath của bạn.</p>
+
+    <p>Ví dụ, nếu project của bạn có cấu trúc sau:</p>
+
+    <pre><code>src
++- main
+   +- resources
+      +- .reloadtrigger</code></pre>
+
+    <p>thì property <code>trigger-file</code> sẽ là:</p>
+
+    <div class="code-block-wrapper">
+      <div class="code-tabs">
+        <button class="code-tab active">Properties</button>
+        <button class="code-tab">YAML</button>
+      </div>
+      <div class="code-tab-content active"><pre><code>spring.devtools.restart.trigger-file=.reloadtrigger</code></pre></div>
+      <div class="code-tab-content"><pre><code>spring:
+  devtools:
+    restart:
+      trigger-file: ".reloadtrigger"</code></pre></div>
+    </div>
+
+    <p>Restart bây giờ chỉ xảy ra khi file <code>src/main/resources/.reloadtrigger</code>
+      được cập nhật.</p>
+
+    <div class="admonition tip">
+      <strong>Mẹo:</strong> Bạn có thể muốn đặt
+      <code>spring.devtools.restart.trigger-file</code> dưới dạng
+      <a href="#global-settings">global setting</a>, để tất cả project của bạn hoạt động theo
+      cách giống nhau.
+    </div>
+
+    <p>
+      Một số IDE có các tính năng giúp bạn không phải cập nhật trigger file thủ công. Cả
+      <a href="https://spring.io/tools" target="_blank" rel="noopener">Spring Tools cho Eclipse</a>
+      và <a href="https://www.jetbrains.com/idea/" target="_blank" rel="noopener">IntelliJ IDEA</a>
+      đều có hỗ trợ như vậy. Với Spring Tools, bạn có thể sử dụng action “reload” từ console
+      view (miễn là tên <code>trigger-file</code> của bạn là <code>.reloadtrigger</code>). Đối
+      với IntelliJ IDEA, bạn có thể làm theo
+      <a href="https://www.jetbrains.com/help/idea/spring-boot.html#configure-application-update-policies-with-devtools" target="_blank" rel="noopener">các hướng dẫn trong tài liệu của họ</a>.
+    </p>
+
+    <h3 id="customizing-the-restart-classloader">Customizing the Restart Classloader (Tuỳ chỉnh Restart Classloader)</h3>
+
+    <p>
+      Như đã mô tả trước đó trong phần <a href="#restart-vs-reload">Restart vs Reload</a>,
+      restart được triển khai bằng cách sử dụng hai classloader. Đối với hầu hết các ứng dụng,
+      cách tiếp cận này hoạt động tốt. Tuy nhiên, đôi khi nó có thể gây ra các vấn đề về
+      classloading.
+    </p>
+
+    <p>
+      Theo mặc định, bất kỳ project mở nào trong IDE của bạn đều được nạp với “restart”
+      classloader, và bất kỳ regular <code>.jar</code> nào được nạp với “base” classloader.
+      Nếu bạn làm việc trên một project đa-module và không phải mọi module đều được import
+      vào IDE của bạn, bạn có thể cần phải tuỳ chỉnh các thứ. Để làm việc đó, bạn có thể tạo
+      một file <code>META-INF/spring-devtools.properties</code>.
+    </p>
+
+    <p>
+      File <code>spring-devtools.properties</code> có thể chứa các property có tiền tố
+      <code>restart.exclude</code> và <code>restart.include</code>. Phần
+      <code>include</code> là các phần tử cần được kéo lên restart classloader, và phần
+      <code>exclude</code> là các phần tử cần được đẩy xuống base classloader. Giá trị của
+      property là một regex pattern được áp dụng cho classpath, như được minh hoạ trong ví
+      dụ sau:
+    </p>
+
+    <pre><code>restart.exclude.companycommonlibs=/mycorp-common-[\\w\\d-\\.]+\\.jar
+restart.include.projectcommon=/mycorp-myproj-[\\w\\d-\\.]+\\.jar</code></pre>
+
+    <div class="admonition note">
+      <strong>Ghi chú:</strong> Tất cả các key của property phải là duy nhất. Miễn là một
+      property bắt đầu bằng <code>restart.include.</code> hoặc <code>restart.exclude.</code>,
+      nó sẽ được xem xét.
+    </div>
+
+    <div class="admonition tip">
+      <strong>Mẹo:</strong> Tất cả các file <code>META-INF/spring-devtools.properties</code>
+      từ classpath sẽ được nạp. Bạn có thể đóng gói file bên trong project của mình hoặc
+      trong các thư viện mà project của bạn dùng. System property không thể được dùng — chỉ
+      có file properties.
+    </div>
+
+    <h3 id="known-limitations">Known Limitations (Hạn chế đã biết)</h3>
+
+    <p>
+      Tính năng restart không hoạt động tốt với các đối tượng được deserialize bằng cách dùng
+      <code>ObjectInputStream</code> tiêu chuẩn. Nếu bạn cần deserialize dữ liệu, bạn có thể
+      cần sử dụng <code>ConfigurableObjectInputStream</code> của Spring kết hợp với
+      <code>Thread.currentThread().getContextClassLoader()</code>.
+    </p>
+
+    <p>
+      Đáng buồn thay, nhiều thư viện third-party deserialize mà không xét đến context
+      classloader. Nếu bạn gặp vấn đề như vậy, bạn cần yêu cầu fix với tác giả gốc.
+    </p>
+
+    <h2 id="livereload">LiveReload</h2>
+
+    <p>
+      Module <code>spring-boot-devtools</code> bao gồm một LiveReload server nhúng có thể
+      được dùng để kích hoạt browser refresh khi một resource bị thay đổi. LiveReload browser
+      extension được cung cấp miễn phí cho Chrome, Firefox và Safari. Bạn có thể tìm các
+      extension này bằng cách tìm kiếm “LiveReload” trong marketplace hoặc store của trình
+      duyệt bạn chọn.
+    </p>
+
+    <p>Nếu bạn không muốn ứng dụng của mình khởi động một LiveReload server khi nó chạy, bạn
+      có thể đặt property <code>spring.devtools.livereload.enabled</code> thành
+      <code>false</code>.</p>
+
+    <div class="admonition note">
+      <strong>Ghi chú:</strong> Bạn chỉ có thể chạy một LiveReload server tại một thời điểm.
+      Trước khi khởi động ứng dụng của mình, hãy đảm bảo rằng không có LiveReload server nào
+      khác đang chạy. Nếu bạn khởi động nhiều ứng dụng từ IDE của mình, chỉ ứng dụng đầu tiên
+      sẽ có hỗ trợ LiveReload.
+    </div>
+
+    <div class="admonition warn">
+      <strong>Cảnh báo:</strong> Để kích hoạt LiveReload khi một file thay đổi, phải bật
+      <a href="#restart">Automatic Restart</a>.
+    </div>
+
+    <h2 id="global-settings">Global Settings (Cài đặt toàn cục)</h2>
+
+    <p>
+      Bạn có thể cấu hình các thiết lập devtools toàn cục bằng cách thêm bất kỳ file nào
+      trong số các file sau vào thư mục <code>$HOME/.config/spring-boot</code>:
+    </p>
+
+    <ol>
+      <li><code>spring-boot-devtools.properties</code></li>
+      <li><code>spring-boot-devtools.yaml</code></li>
+      <li><code>spring-boot-devtools.yml</code></li>
+    </ol>
+
+    <p>
+      Bất kỳ property nào được thêm vào các file này sẽ được áp dụng cho <em>tất cả</em>
+      ứng dụng Spring Boot trên máy của bạn có sử dụng devtools. Ví dụ, để cấu hình restart
+      luôn sử dụng <a href="#trigger-file">trigger file</a>, bạn sẽ thêm property sau:
+    </p>
+
+    <div class="code-block-wrapper">
+      <div class="code-tabs">
+        <button class="code-tab active">Properties</button>
+        <button class="code-tab">YAML</button>
+      </div>
+      <div class="code-tab-content active"><pre><code>spring.devtools.restart.trigger-file=.reloadtrigger</code></pre></div>
+      <div class="code-tab-content"><pre><code>spring:
+  devtools:
+    restart:
+      trigger-file: ".reloadtrigger"</code></pre></div>
+    </div>
+
+    <p>
+      Theo mặc định, <code>$HOME</code> là thư mục home của user. Để tuỳ chỉnh vị trí này, hãy
+      đặt biến môi trường <code>SPRING_DEVTOOLS_HOME</code> hoặc property hệ thống
+      <code>spring.devtools.home</code>.
+    </p>
+
+    <div class="admonition note">
+      <strong>Ghi chú:</strong> Nếu các file cấu hình devtools không được tìm thấy trong
+      <code>$HOME/.config/spring-boot</code>, root của thư mục <code>$HOME</code> sẽ được tìm
+      kiếm để xem có file <code>.spring-boot-devtools.properties</code> hay không. Việc này
+      cho phép bạn chia sẻ cấu hình devtools với các ứng dụng đang chạy trên một phiên bản
+      Spring Boot cũ hơn không hỗ trợ thư mục <code>$HOME/.config/spring-boot</code>.
+    </div>
+
+    <div class="admonition note">
+      <strong>Ghi chú:</strong> Profile không được hỗ trợ trong các file properties/yaml của
+      devtools được nạp ở trên.
+    </div>
+
+    <p>
+      Bất kỳ profile nào được kích hoạt trong <code>.spring-boot-devtools.properties</code>
+      sẽ không ảnh hưởng đến việc nạp các
+      <a href="https://docs.spring.io/spring-boot/3.5/reference/features/external-config.html#features.external-config.files.profile-specific" target="_blank" rel="noopener">profile-specific configuration files</a>.
+      Profile-specific filename (dạng <code>spring-boot-devtools-&lt;profile&gt;.properties</code>)
+      và các tài liệu <code>spring.config.activate.on-profile</code> trong cả YAML và Properties
+      đều không được hỗ trợ trong các file này.
+    </p>
+
+    <h3 id="configuring-file-system-watcher">Configuring File System Watcher (Cấu hình File System Watcher)</h3>
+
+    <p>
+      <a href="https://github.com/spring-projects/spring-boot/tree/v3.5.14/spring-boot-project/spring-boot-devtools/src/main/java/org/springframework/boot/devtools/filewatch/FileSystemWatcher.java" target="_blank" rel="noopener">FileSystemWatcher</a>
+      hoạt động bằng cách thăm dò (poll) các thay đổi class theo một khoảng thời gian nhất
+      định, và sau đó đợi một khoảng <em>quiet period</em> (thời gian yên lặng) đã được định
+      cấu hình để đảm bảo không có thêm thay đổi nào nữa. Vì Spring Boot dựa hoàn toàn vào
+      IDE để biên dịch và copy file vào vị trí mà từ đó Spring Boot có thể đọc chúng, bạn có
+      thể nhận thấy rằng có những thời điểm các thay đổi nhất định không bị phản ánh khi
+      devtools restart ứng dụng. Nếu bạn quan sát thấy các vấn đề như vậy thường xuyên, hãy
+      thử tăng các tham số <code>spring.devtools.restart.poll-interval</code> và
+      <code>spring.devtools.restart.quiet-period</code> đến các giá trị phù hợp với môi
+      trường phát triển của bạn:
+    </p>
+
+    <div class="code-block-wrapper">
+      <div class="code-tabs">
+        <button class="code-tab active">Properties</button>
+        <button class="code-tab">YAML</button>
+      </div>
+      <div class="code-tab-content active"><pre><code>spring.devtools.restart.poll-interval=2s
+spring.devtools.restart.quiet-period=1s</code></pre></div>
+      <div class="code-tab-content"><pre><code>spring:
+  devtools:
+    restart:
+      poll-interval: "2s"
+      quiet-period: "1s"</code></pre></div>
+    </div>
+
+    <p>
+      Các đường dẫn classpath được giám sát bây giờ được poll mỗi 2 giây để theo dõi thay đổi,
+      và một quiet period 1 giây được duy trì để đảm bảo không có thêm thay đổi class nào nữa.
+    </p>
+
+    <h2 id="remote-applications">Remote Applications (Ứng dụng từ xa)</h2>
+
+    <p>
+      Spring Boot developer tools không bị giới hạn ở việc phát triển local. Bạn cũng có thể
+      sử dụng một số tính năng khi chạy các ứng dụng từ xa. Hỗ trợ remote là <em>opt-in</em>
+      (phải đăng ký để bật), vì việc kích hoạt nó có thể tạo ra rủi ro bảo mật. Nó chỉ nên
+      được kích hoạt khi chạy trên một mạng đáng tin cậy hoặc khi được bảo mật bằng SSL. Nếu
+      không có hai điều kiện này, bạn không nên dùng hỗ trợ remote của DevTools. Bạn không
+      bao giờ nên kích hoạt hỗ trợ trên một deployment production.
+    </p>
+
+    <p>
+      Để kích hoạt nó, bạn cần đảm bảo rằng <code>devtools</code> được bao gồm trong
+      repackaged archive, như được minh hoạ trong cấu hình sau:
+    </p>
+
+    <pre><code>&lt;build&gt;
+    &lt;plugins&gt;
+        &lt;plugin&gt;
+            &lt;groupId&gt;org.springframework.boot&lt;/groupId&gt;
+            &lt;artifactId&gt;spring-boot-maven-plugin&lt;/artifactId&gt;
+            &lt;configuration&gt;
+                &lt;excludeDevtools&gt;false&lt;/excludeDevtools&gt;
+            &lt;/configuration&gt;
+        &lt;/plugin&gt;
+    &lt;/plugins&gt;
+&lt;/build&gt;</code></pre>
+
+    <p>Sau đó bạn cần đặt property <code>spring.devtools.remote.secret</code>, như được minh
+      hoạ trong ví dụ sau:</p>
+
+    <pre><code>spring.devtools.remote.secret=mysecret</code></pre>
+
+    <div class="admonition warn">
+      <strong>Cảnh báo:</strong> Việc bật <code>spring-boot-devtools</code> trên một ứng dụng
+      remote là một rủi ro bảo mật. Bạn không bao giờ nên kích hoạt hỗ trợ trong một deployment
+      production.
+    </div>
+
+    <p>Hỗ trợ remote devtools được cung cấp gồm hai phần: có một endpoint phía server chấp
+      nhận kết nối và một client application bạn chạy trong IDE. Endpoint server được kích
+      hoạt tự động khi property <code>spring.devtools.remote.secret</code> được đặt. Client
+      phải được khởi chạy thủ công.</p>
+
+    <div class="admonition note">
+      <strong>Ghi chú:</strong> Remote devtools không được hỗ trợ cho các ứng dụng Spring
+      WebFlux.
+    </div>
+
+    <h3 id="running-the-remote-client-application">Running the Remote Client Application (Chạy Remote Client Application)</h3>
+
+    <p>
+      Remote client application được thiết kế để chạy từ trong IDE của bạn. Bạn cần chạy
+      <code>org.springframework.boot.devtools.RemoteSpringApplication</code> với cùng classpath
+      như remote project bạn kết nối đến. Tham số non-option duy nhất truyền cho ứng dụng nên
+      là remote URL bạn kết nối đến.
+    </p>
+
+    <p>Ví dụ, nếu bạn đang sử dụng Eclipse hoặc Spring Tools và bạn có một project tên là
+      <code>my-app</code> mà bạn đã deploy lên Cloud Foundry, bạn sẽ làm những việc sau:</p>
+
+    <ul>
+      <li>Chọn <code>Run Configurations…</code> từ menu <code>Run</code>.</li>
+      <li>Tạo một launch configuration <code>Java Application</code> mới.</li>
+      <li>Browse cho project <code>my-app</code>.</li>
+      <li>Sử dụng <code>org.springframework.boot.devtools.RemoteSpringApplication</code> làm
+        main class.</li>
+      <li>Thêm <code>https://myapp.cfapps.io</code> vào <code>Program arguments</code> (hoặc
+        bất kỳ remote URL nào).</li>
+    </ul>
+
+    <p>Một remote client đang chạy có thể trông như danh sách sau:</p>
+
+    <pre><code>  .   ____          _                                              __ _ _
+ /\\ / ___'_ __ _ _(_)_ __  __ _          ___               _      \ \ \ \
+( ( )\___ | '_ | '_| | '_ \/ _` |        | _ \___ _ __  ___| |_ ___ \ \ \ \
+ \\/  ___)| |_)| | | | | || (_| []::::::[]   / -_) '  \/ _ \  _/ -_) ) ) ) )
+  '  |____| .__|_| |_|_| |_\__, |        |_|_\___|_|_|_\___/\__\___|/ / / /
+ =========|_|==============|___/===================================/_/_/_/
+ :: Spring Boot Remote ::  (v3.5.14)
+
+2026-04-23T13:59:40.860Z  INFO 142013 --- [           main] o.s.b.devtools.RemoteSpringApplication   : Starting RemoteSpringApplication v3.5.14 using Java 17.0.15 with PID 142013 (/Users/myuser/.m2/repository/org/springframework/boot/spring-boot-devtools/3.5.14/spring-boot-devtools-3.5.14.jar started by myuser in /opt/apps/)
+2026-04-23T13:59:40.864Z  INFO 142013 --- [           main] o.s.b.devtools.RemoteSpringApplication   : No active profile set, falling back to 1 default profile: "default"
+2026-04-23T13:59:41.494Z  INFO 142013 --- [           main] o.s.b.d.a.OptionalLiveReloadServer       : LiveReload server is running on port 35729
+2026-04-23T13:59:41.538Z  INFO 142013 --- [           main] o.s.b.devtools.RemoteSpringApplication   : Started RemoteSpringApplication in 1.733 seconds (process running for 2.061)</code></pre>
+
+    <div class="admonition note">
+      <strong>Ghi chú:</strong> Vì remote client đang sử dụng cùng classpath như ứng dụng
+      thật, nó có thể đọc trực tiếp các property của ứng dụng. Đây là cách property
+      <code>spring.devtools.remote.secret</code> được đọc và truyền đến server để xác thực.
+    </div>
+
+    <div class="admonition tip">
+      <strong>Mẹo:</strong> Luôn khuyến nghị sử dụng <code>https://</code> làm URL kết nối,
+      để traffic được mã hoá và mật khẩu không thể bị chặn.
+    </div>
+
+    <div class="admonition tip">
+      <strong>Mẹo:</strong> Nếu bạn cần dùng proxy để truy cập ứng dụng remote, hãy cấu hình
+      các property <code>spring.devtools.remote.proxy.host</code> và
+      <code>spring.devtools.remote.proxy.port</code>.
+    </div>
+
+    <h3 id="remote-update">Remote Update (Cập nhật từ xa)</h3>
+
+    <p>
+      Remote client giám sát classpath của ứng dụng cho các thay đổi giống như cách
+      <a href="#restart">restart cục bộ</a> làm. Bất kỳ resource đã cập nhật nào đều được
+      đẩy đến remote application và (<em>nếu cần</em>) sẽ kích hoạt restart. Việc này có
+      thể hữu ích nếu bạn đang lặp một tính năng sử dụng cloud service mà bạn không có sẵn
+      cục bộ. Thông thường, các remote update nhỏ hơn nhiều so với một bản rebuild và deploy
+      đầy đủ.
+    </p>
+
+    <div class="admonition note">
+      <strong>Ghi chú:</strong> Các file chỉ được giám sát khi remote client đang chạy. Nếu
+      bạn thay đổi một file trước khi khởi động remote client, nó sẽ không được đẩy lên
+      remote server.
+    </div>
+
+    <p>
+      Trên các môi trường phát triển chậm, có thể xảy ra trường hợp quiet period không đủ,
+      và các thay đổi trong các class có thể bị chia thành các batch. Một restart sẽ được
+      kích hoạt sau khi batch đầu tiên cập nhật class được upload. Restart tiếp theo của
+      ứng dụng sẽ được kích hoạt ngay khi batch tiếp theo có thể được gửi lên server, vì
+      việc xử lý nó trên server đang chờ remote client restart ứng dụng đã restart.
+    </p>
+
+    <p>
+      Việc này có thể dẫn đến việc một số thay đổi resource không được hiển thị trong lần
+      restart đầu tiên của ứng dụng nhưng xuất hiện trong lần kế tiếp. Nếu bạn gặp các vấn
+      đề như vậy, hãy thử tăng tham số <code>spring.devtools.restart.poll-interval</code>
+      và <code>spring.devtools.restart.quiet-period</code> đến các giá trị phù hợp với môi
+      trường phát triển của bạn. Xem phần
+      <a href="#configuring-file-system-watcher">Configuring File System Watcher</a> để cấu
+      hình các property này.
+    </p>
+
+    <div class="admonition note">
+      <strong>Ghi chú:</strong> Các file chỉ được giám sát khi remote client đang chạy.
+    </div>
+
+    <nav id="page-nav" class="page-nav" aria-label="Điều hướng trang"></nav>
+  </main>
+</div>
+
+<footer id="site-footer" class="site-footer"></footer>
+
+</body>
+</html>

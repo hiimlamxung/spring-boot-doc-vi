@@ -1,0 +1,376 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Deploying to the Cloud - Spring Boot 3.5.14 (Tiếng Việt)</title>
+<meta name="description" content="Bản dịch tiếng Việt của tài liệu Spring Boot 3.5.14 - How-to: Deploying to the Cloud">
+<link rel="stylesheet" href="../../styles.css">
+<script src="../../nav.js" defer></script>
+<script src="../../app.js" defer></script>
+</head>
+<body data-page="how-to-guides/deployment/cloud.html">
+
+<header id="site-header" class="site-header"></header>
+
+<div class="layout">
+  <aside id="sidebar" class="sidebar" aria-label="Mục lục"></aside>
+
+  <main class="main">
+    <h1>Triển khai lên Cloud</h1>
+
+    <div class="admonition important">
+      <p><strong>Quan trọng:</strong> Để có phiên bản ổn định mới nhất, vui lòng sử dụng <a href="https://docs.spring.io/spring-boot/how-to/deployment/cloud.html">Spring Boot 4.0.6</a>!</p>
+    </div>
+
+    <p>Các file jar thực thi của Spring Boot đã được chuẩn bị sẵn cho hầu hết các nhà cung cấp PaaS (Platform-as-a-Service) cloud phổ biến. Các nhà cung cấp này thường yêu cầu bạn "tự mang container của mình". Họ quản lý các process của ứng dụng (không cụ thể là ứng dụng Java), vì vậy họ cần một lớp trung gian để điều chỉnh ứng dụng <em>của bạn</em> theo khái niệm về một process đang chạy của <em>cloud</em>.</p>
+
+    <p>Hai nhà cung cấp cloud phổ biến, Heroku và Cloud Foundry, sử dụng cách tiếp cận "buildpack". Buildpack bọc code đã triển khai của bạn trong bất cứ thứ gì cần thiết để <em>khởi động</em> ứng dụng. Đó có thể là JDK và một lệnh gọi <code>java</code>, một web server nhúng, hoặc một application server đầy đủ. Buildpack có thể cắm vào được, nhưng lý tưởng là bạn nên sử dụng nó với càng ít tùy chỉnh càng tốt. Điều này giúp giảm dấu chân của các chức năng nằm ngoài tầm kiểm soát của bạn. Nó giảm thiểu sự khác biệt giữa môi trường phát triển và môi trường production.</p>
+
+    <p>Lý tưởng nhất là ứng dụng của bạn, giống như một file jar thực thi của Spring Boot, có mọi thứ cần thiết để chạy đã được đóng gói bên trong nó.</p>
+
+    <p>Trong phần này, chúng ta sẽ xem xét những gì cần làm để đưa <a href="https://docs.spring.io/spring-boot/3.5/tutorial/first-application/index.html">ứng dụng mà chúng ta đã phát triển</a> trong phần "Bắt đầu" lên chạy trên Cloud.</p>
+
+    <h2 id="cloud-foundry">Cloud Foundry</h2>
+
+    <p>Cloud Foundry cung cấp các buildpack mặc định sẽ được sử dụng nếu không có buildpack nào khác được chỉ định. <a href="https://github.com/cloudfoundry/java-buildpack">Java buildpack</a> của Cloud Foundry hỗ trợ rất tốt cho các ứng dụng Spring, bao gồm cả Spring Boot. Bạn có thể triển khai các ứng dụng jar thực thi độc lập cũng như các ứng dụng đóng gói <code>.war</code> truyền thống.</p>
+
+    <p>Sau khi đã build ứng dụng (ví dụ bằng cách dùng <code>mvn clean package</code>) và đã <a href="https://docs.cloudfoundry.org/cf-cli/install-go-cli.html">cài đặt công cụ dòng lệnh <code>cf</code></a>, hãy triển khai ứng dụng bằng lệnh <code>cf push</code>, thay thế bằng đường dẫn đến file <code>.jar</code> đã biên dịch của bạn. Hãy chắc chắn rằng bạn đã <a href="https://docs.cloudfoundry.org/cf-cli/getting-started.html#login">đăng nhập bằng client dòng lệnh <code>cf</code></a> trước khi push một ứng dụng. Dòng sau đây minh họa việc dùng lệnh <code>cf push</code> để triển khai một ứng dụng:</p>
+
+<pre><code class="language-shell">$ cf push acloudyspringtime -p target/demo-0.0.1-SNAPSHOT.jar</code></pre>
+
+    <div class="admonition note">
+      <p><strong>Lưu ý:</strong> Trong ví dụ trước, chúng ta thay <code>acloudyspringtime</code> bằng bất kỳ giá trị nào bạn đặt cho <code>cf</code> làm tên ứng dụng của bạn.</p>
+    </div>
+
+    <p>Xem <a href="https://docs.cloudfoundry.org/cf-cli/getting-started.html#push">tài liệu <code>cf push</code></a> để biết thêm các tùy chọn. Nếu có file <a href="https://docs.cloudfoundry.org/devguide/deploy-apps/manifest.html"><code>manifest.yml</code></a> của Cloud Foundry trong cùng thư mục, nó sẽ được tính đến.</p>
+
+    <p>Tại thời điểm này, <code>cf</code> bắt đầu upload ứng dụng của bạn, sinh ra output tương tự như ví dụ sau:</p>
+
+<pre><code class="language-none">Uploading acloudyspringtime... <strong>OK</strong>
+Preparing to start acloudyspringtime... <strong>OK</strong>
+-----&gt; Downloaded app package (<strong>8.9M</strong>)
+-----&gt; Java Buildpack Version: v3.12 (offline) | https://github.com/cloudfoundry/java-buildpack.git#6f25b7e
+-----&gt; Downloading Open Jdk JRE
+       Expanding Open Jdk JRE to .java-buildpack/open_jdk_jre (1.6s)
+-----&gt; Downloading Open JDK Like Memory Calculator 2.0.2_RELEASE from https://java-buildpack.cloudfoundry.org/memory-calculator/trusty/x86_64/memory-calculator-2.0.2_RELEASE.tar.gz (found in cache)
+       Memory Settings: -Xss349K -Xmx681574K -XX:MaxMetaspaceSize=104857K -Xms681574K -XX:MetaspaceSize=104857K
+-----&gt; Downloading Container Certificate Trust Store 1.0.0_RELEASE from https://java-buildpack.cloudfoundry.org/container-certificate-trust-store/container-certificate-trust-store-1.0.0_RELEASE.jar (found in cache)
+       Adding certificates to .java-buildpack/container_certificate_trust_store/truststore.jks (0.6s)
+-----&gt; Downloading Spring Auto Reconfiguration 1.10.0_RELEASE from https://java-buildpack.cloudfoundry.org/auto-reconfiguration/auto-reconfiguration-1.10.0_RELEASE.jar (found in cache)
+Checking status of app 'acloudyspringtime'...
+  0 of 1 instances running (1 starting)
+  ...
+  0 of 1 instances running (1 starting)
+  ...
+  0 of 1 instances running (1 starting)
+  ...
+  1 of 1 instances running (1 running)
+
+App started</code></pre>
+
+    <p>Chúc mừng! Ứng dụng đã chạy!</p>
+
+    <p>Sau khi ứng dụng đã chạy, bạn có thể xác minh trạng thái của ứng dụng đã triển khai bằng lệnh <code>cf apps</code>, như trong ví dụ sau:</p>
+
+<pre><code class="language-shell">$ cf apps
+Getting applications in ...
+OK
+
+name                 requested state   instances   memory   disk   urls
+...
+acloudyspringtime    started           1/1         512M     1G     acloudyspringtime.cfapps.io
+...</code></pre>
+
+    <p>Khi Cloud Foundry xác nhận ứng dụng của bạn đã được triển khai, bạn có thể tìm thấy ứng dụng tại URI được cung cấp. Trong ví dụ trên, bạn có thể tìm thấy nó tại <code>https://acloudyspringtime.cfapps.io/</code>.</p>
+
+    <h3 id="binding-to-services">Binding to Services (Liên kết với các Service)</h3>
+
+    <p>Mặc định, metadata về ứng dụng đang chạy cũng như thông tin kết nối service được expose ra cho ứng dụng dưới dạng các biến môi trường (ví dụ: <code>$VCAP_SERVICES</code>). Quyết định kiến trúc này là do bản chất đa ngôn ngữ của Cloud Foundry (bất kỳ ngôn ngữ và nền tảng nào cũng có thể được hỗ trợ dưới dạng buildpack). Các biến môi trường thuộc phạm vi process là không phụ thuộc ngôn ngữ.</p>
+
+    <p>Các biến môi trường không phải lúc nào cũng tạo nên API dễ sử dụng nhất, vì vậy Spring Boot tự động trích xuất chúng và làm phẳng dữ liệu thành các properties có thể truy cập thông qua trừu tượng <a href="https://docs.spring.io/spring-framework/docs/6.2.x/javadoc-api/org/springframework/core/env/Environment.html"><code>Environment</code></a> của Spring, như được minh họa trong ví dụ sau:</p>
+
+    <div class="tabs">
+      <div class="tab-label">Java</div>
+<pre><code class="language-java">import org.springframework.context.EnvironmentAware;
+import org.springframework.core.env.Environment;
+import org.springframework.stereotype.Component;
+
+@Component
+public class MyBean implements EnvironmentAware {
+
+	private String instanceId;
+
+	@Override
+	public void setEnvironment(Environment environment) {
+		this.instanceId = environment.getProperty("vcap.application.instance_id");
+	}
+
+	// ...
+
+}</code></pre>
+
+      <div class="tab-label">Kotlin</div>
+<pre><code class="language-kotlin">import org.springframework.context.EnvironmentAware
+import org.springframework.core.env.Environment
+import org.springframework.stereotype.Component
+
+@Component
+class MyBean : EnvironmentAware {
+
+	private var instanceId: String? = null
+
+	override fun setEnvironment(environment: Environment) {
+		instanceId = environment.getProperty("vcap.application.instance_id")
+	}
+
+	// ...
+
+}</code></pre>
+    </div>
+
+    <p>Tất cả các properties của Cloud Foundry đều có tiền tố <code>vcap</code>. Bạn có thể sử dụng các properties <code>vcap</code> để truy cập thông tin ứng dụng (như URL công khai của ứng dụng) và thông tin service (như thông tin xác thực database). Xem tài liệu API của <a href="https://docs.spring.io/spring-boot/3.5.14/api/java/org/springframework/boot/cloud/CloudFoundryVcapEnvironmentPostProcessor.html"><code>CloudFoundryVcapEnvironmentPostProcessor</code></a> để biết chi tiết đầy đủ.</p>
+
+    <div class="admonition tip">
+      <p><strong>Mẹo:</strong> Dự án <a href="https://github.com/pivotal-cf/java-cfenv/">Java CFEnv</a> là một lựa chọn phù hợp hơn cho các tác vụ như cấu hình DataSource.</p>
+    </div>
+
+    <h2 id="kubernetes">Kubernetes</h2>
+
+    <p>Spring Boot tự động phát hiện môi trường triển khai Kubernetes bằng cách kiểm tra môi trường có các biến <code>"*_SERVICE_HOST"</code> và <code>"*_SERVICE_PORT"</code> hay không. Bạn có thể ghi đè cơ chế phát hiện này bằng property cấu hình <code>spring.main.cloud-platform</code>.</p>
+
+    <p>Spring Boot giúp bạn <a href="https://docs.spring.io/spring-boot/3.5/reference/features/spring-application.html#features.spring-application.application-availability">quản lý trạng thái của ứng dụng</a> và export nó với <a href="https://docs.spring.io/spring-boot/3.5/reference/actuator/endpoints.html#actuator.endpoints.kubernetes-probes">HTTP Kubernetes Probes thông qua Actuator</a>.</p>
+
+    <h3 id="container-lifecycle">Vòng đời Container Kubernetes</h3>
+
+    <p>Khi Kubernetes xóa một instance ứng dụng, quá trình shutdown bao gồm nhiều subsystem chạy đồng thời: shutdown hooks, hủy đăng ký service, gỡ instance khỏi load-balancer&hellip; Vì quá trình shutdown này diễn ra song song (và do bản chất của các hệ thống phân tán), có một khoảng thời gian mà traffic có thể vẫn được định tuyến đến một pod đã bắt đầu quá trình shutdown của nó.</p>
+
+    <p>Bạn có thể cấu hình một sleep execution trong preStop handler để tránh các request bị định tuyến đến một pod đã bắt đầu shutdown. Sleep này nên đủ dài để các request mới ngừng được định tuyến đến pod và thời lượng của nó sẽ thay đổi tùy theo từng triển khai. Độ trễ ít nhất phải bằng thời gian dài nhất cần để xử lý một request đang trong quá trình thực hiện. Bạn không nên chỉ dựa vào khoảng thời gian graceful shutdown của Spring Boot, vì platform sẽ không nhận được dữ liệu liveness nào trong khoảng thời gian ứng dụng đang shutdown.</p>
+
+    <p>Nếu bạn đang sử dụng Kubernetes 1.32 trở lên, preStop handler có thể được cấu hình bằng cách dùng PodSpec trong file cấu hình của pod như sau:</p>
+
+<pre><code class="language-yaml">spec:
+  containers:
+  - name: "example-container"
+    image: "example-image"
+    lifecycle:
+      preStop:
+        sleep:
+          seconds: 10</code></pre>
+
+    <p>Nếu bạn chưa sử dụng Kubernetes 1.32, bạn có thể dùng lệnh <code>exec</code> để gọi <code>sleep</code>.</p>
+
+<pre><code class="language-yaml">spec:
+  containers:
+  - name: "example-container"
+    image: "example-image"
+    lifecycle:
+      preStop:
+        exec:
+          command: ["sh", "-c", "sleep 10"]</code></pre>
+
+    <div class="admonition note">
+      <p><strong>Lưu ý:</strong> Container cần phải có shell để cách này hoạt động.</p>
+    </div>
+
+    <p>Sau khi pre-stop hook hoàn thành, SIGTERM sẽ được gửi đến container và <a href="https://docs.spring.io/spring-boot/3.5/reference/web/graceful-shutdown.html">graceful shutdown</a> sẽ bắt đầu, cho phép bất kỳ request nào đang trong quá trình thực hiện được hoàn tất.</p>
+
+    <div class="admonition note">
+      <p><strong>Lưu ý:</strong> Khi Kubernetes gửi tín hiệu SIGTERM đến pod, nó chờ trong một khoảng thời gian được chỉ định gọi là termination grace period (mặc định là 30 giây). Nếu các container vẫn đang chạy sau grace period, chúng sẽ nhận được tín hiệu SIGKILL và bị xóa cưỡng bức. Nếu pod mất nhiều hơn 30 giây để shutdown, có thể là vì bạn đã tăng <code>spring.lifecycle.timeout-per-shutdown-phase</code>, hãy đảm bảo tăng termination grace period bằng cách thiết lập tùy chọn <code>terminationGracePeriodSeconds</code> trong Pod YAML.</p>
+    </div>
+
+    <h2 id="heroku">Heroku</h2>
+
+    <p>Heroku là một nền tảng PaaS phổ biến khác. Để tùy chỉnh các bản build trên Heroku, bạn cung cấp một <code>Procfile</code>, file này cung cấp lệnh cần thiết để triển khai một ứng dụng. Heroku gán một <code>port</code> cho ứng dụng Java sử dụng và sau đó đảm bảo việc định tuyến đến URI bên ngoài hoạt động.</p>
+
+    <p>Bạn phải cấu hình ứng dụng để lắng nghe trên đúng port. Ví dụ sau cho thấy <code>Procfile</code> cho ứng dụng REST starter của chúng ta:</p>
+
+<pre><code class="language-none">web: java -Dserver.port=$PORT -jar target/demo-0.0.1-SNAPSHOT.jar</code></pre>
+
+    <p>Spring Boot làm cho các tham số <code>-D</code> có sẵn dưới dạng các properties có thể truy cập từ một instance <a href="https://docs.spring.io/spring-framework/docs/6.2.x/javadoc-api/org/springframework/core/env/Environment.html"><code>Environment</code></a> của Spring. Property cấu hình <code>server.port</code> được cung cấp cho instance Tomcat, Jetty, hoặc Undertow nhúng, và sau đó nó sẽ sử dụng port khi khởi động. Biến môi trường <code>$PORT</code> được Heroku PaaS gán cho chúng ta.</p>
+
+    <p>Đây là tất cả những gì bạn cần. Workflow triển khai phổ biến nhất cho các bản triển khai Heroku là <code>git push</code> code lên production, như được minh họa trong ví dụ sau:</p>
+
+<pre><code class="language-shell">$ git push heroku main</code></pre>
+
+    <p>Việc này sẽ dẫn đến kết quả sau:</p>
+
+<pre><code class="language-none">Initializing repository, <strong>done</strong>.
+Counting objects: 95, <strong>done</strong>.
+Delta compression using up to 8 threads.
+Compressing objects: 100% (78/78), <strong>done</strong>.
+Writing objects: 100% (95/95), 8.66 MiB | 606.00 KiB/s, <strong>done</strong>.
+Total 95 (delta 31), reused 0 (delta 0)
+
+-----&gt; Java app detected
+-----&gt; Installing OpenJDK... <strong>done</strong>
+-----&gt; Installing Maven... <strong>done</strong>
+-----&gt; Installing settings.xml... <strong>done</strong>
+-----&gt; Executing: mvn -B -DskipTests=true clean install
+
+       [INFO] Scanning for projects...
+       Downloading: https://repo.spring.io/...
+       Downloaded: https://repo.spring.io/... (818 B at 1.8 KB/sec)
+		....
+       Downloaded: https://s3pository.heroku.com/jvm/... (152 KB at 595.3 KB/sec)
+       [INFO] Installing /tmp/build_0c35a5d2-a067-4abc-a232-14b1fb7a8229/target/...
+       [INFO] Installing /tmp/build_0c35a5d2-a067-4abc-a232-14b1fb7a8229/pom.xml ...
+       [INFO] ------------------------------------------------------------------------
+       [INFO] <strong>BUILD SUCCESS</strong>
+       [INFO] ------------------------------------------------------------------------
+       [INFO] Total time: 59.358s
+       [INFO] Finished at: Fri Mar 07 07:28:25 UTC 2014
+       [INFO] Final Memory: 20M/493M
+       [INFO] ------------------------------------------------------------------------
+
+-----&gt; Discovering process types
+       Procfile declares types -&gt; <strong>web</strong>
+
+-----&gt; Compressing... <strong>done</strong>, 70.4MB
+-----&gt; Launching... <strong>done</strong>, v6
+       https://agile-sierra-1405.herokuapp.com/ <strong>deployed to Heroku</strong>
+
+To git@heroku.com:agile-sierra-1405.git
+ * [new branch]      main -&gt; main</code></pre>
+
+    <p>Ứng dụng của bạn bây giờ sẽ chạy trên Heroku. Để biết thêm chi tiết, xem <a href="https://devcenter.heroku.com/articles/deploying-spring-boot-apps-to-heroku">Deploying Spring Boot Applications to Heroku</a>.</p>
+
+    <h2 id="openshift">OpenShift</h2>
+
+    <p><a href="https://www.openshift.com/">OpenShift</a> có nhiều tài nguyên mô tả cách triển khai các ứng dụng Spring Boot, bao gồm:</p>
+
+    <ul>
+      <li><a href="https://blog.openshift.com/using-openshift-enterprise-grade-spring-boot-deployments/">Sử dụng S2I builder</a></li>
+      <li><a href="https://blog.openshift.com/using-spring-boot-on-openshift/">Chạy như một ứng dụng web truyền thống trên Wildfly</a></li>
+      <li><a href="https://blog.openshift.com/openshift-commons-briefing-96-cloud-native-applications-spring-rhoar/">OpenShift Commons Briefing</a></li>
+    </ul>
+
+    <h2 id="aws">Amazon Web Services (AWS)</h2>
+
+    <p>Amazon Web Services cung cấp một số tùy chọn phù hợp để chạy các ứng dụng dựa trên Spring Boot, dưới dạng container, ứng dụng web truyền thống (war), hoặc các file jar thực thi độc lập. Các tùy chọn phổ biến là:</p>
+
+    <ul>
+      <li>Amazon Elastic Container Service (ECS)</li>
+      <li>AWS Elastic Beanstalk</li>
+    </ul>
+
+    <h3 id="aws-ecs">Amazon Elastic Container Service (ECS)</h3>
+
+    <p><a href="https://docs.aws.amazon.com/AmazonECS/latest/developerguide/Welcome.html">Hướng dẫn chính thức cho nhà phát triển Amazon ECS</a> cung cấp cái nhìn tổng quan toàn diện về các tính năng của nền tảng và bao gồm <a href="https://docs.aws.amazon.com/AmazonECS/latest/developerguide/getting-started.html">hướng dẫn bắt đầu</a> giúp bạn từng bước đưa các container của mình vào hoạt động.</p>
+
+    <div class="admonition note">
+      <p><strong>Lưu ý:</strong> Các ứng dụng Spring Boot có thể được đóng gói trong các container Docker bằng những kỹ thuật được mô tả trong <a href="https://docs.spring.io/spring-boot/3.5/reference/packaging/container-images/index.html">Container Images</a>.</p>
+    </div>
+
+    <p>Ngoài hướng dẫn cho nhà phát triển, AWS cũng cung cấp một <a href="https://docs.aws.amazon.com/AmazonECS/latest/developerguide/create-container-image.html">hướng dẫn theo chủ đề</a> để triển khai các service Java đã được container hóa trên Amazon ECS bằng AWS Fargate.</p>
+
+    <h3 id="aws-beanstalk">AWS Elastic Beanstalk</h3>
+
+    <p>Như được mô tả trong <a href="https://docs.aws.amazon.com/elasticbeanstalk/latest/dg/create_deploy_Java.html">hướng dẫn Elastic Beanstalk Java chính thức</a>, có hai tùy chọn chính để triển khai một ứng dụng Java. Bạn có thể sử dụng "Tomcat Platform" hoặc "Java SE platform".</p>
+
+    <h4 id="beanstalk-tomcat">Sử dụng Tomcat Platform</h4>
+
+    <p>Tùy chọn này áp dụng cho các dự án Spring Boot tạo ra file war. Hãy theo dõi hướng dẫn chính thức và <a href="https://docs.aws.amazon.com/elasticbeanstalk/latest/dg/tomcat-quickstart.html">tutorial Java on Tomcat</a>.</p>
+
+    <div class="admonition note">
+      <p><strong>Lưu ý:</strong> Việc tạo war có thể triển khai cho một ứng dụng Spring Boot được mô tả trong <a href="https://docs.spring.io/spring-boot/3.5/how-to/deployment/traditional-deployment.html">Traditional Deployment</a>.</p>
+    </div>
+
+    <h4 id="beanstalk-java-se">Sử dụng Java SE Platform</h4>
+
+    <p>Tùy chọn này áp dụng cho các dự án Spring Boot tạo ra file jar và chạy một web container nhúng. Hãy theo dõi hướng dẫn chính thức và <a href="https://docs.aws.amazon.com/elasticbeanstalk/latest/dg/java-quickstart.html">tutorial Java</a>. Cũng có các tutorial do cộng đồng cung cấp như <a href="https://www.baeldung.com/spring-boot-deploy-aws-beanstalk">tutorial này</a>.</p>
+
+    <h2 id="cloudcaptain">CloudCaptain và Amazon Web Services</h2>
+
+    <p><a href="https://cloudcaptain.sh/">CloudCaptain</a> hoạt động bằng cách biến jar hoặc war thực thi của Spring Boot thành một image VM tối thiểu có thể được triển khai mà không cần thay đổi trên VirtualBox hoặc trên AWS. CloudCaptain đi kèm với tích hợp sâu cho Spring Boot và sử dụng thông tin từ file cấu hình Spring Boot của bạn để tự động cấu hình các port và URL kiểm tra sức khỏe (health check). CloudCaptain tận dụng thông tin này cả cho các image mà nó tạo ra cũng như cho tất cả các tài nguyên mà nó cấp phát (instances, security groups, elastic load balancers, v.v.).</p>
+
+    <p>Sau khi bạn đã tạo một <a href="https://console.cloudcaptain.sh">tài khoản CloudCaptain</a>, kết nối nó với tài khoản AWS của bạn, cài đặt phiên bản mới nhất của CloudCaptain Client, và đảm bảo rằng ứng dụng đã được build bởi Maven hoặc Gradle (ví dụ bằng <code>mvn clean package</code>), bạn có thể triển khai ứng dụng Spring Boot của mình lên AWS bằng một lệnh tương tự như sau:</p>
+
+<pre><code class="language-shell">$ boxfuse run myapp-1.0.jar -env=prod</code></pre>
+
+    <p>Xem <a href="https://cloudcaptain.sh/docs/commandline/run.html">tài liệu <code>boxfuse run</code></a> để biết thêm các tùy chọn. Nếu có file <a href="https://cloudcaptain.sh/docs/commandline/#configuration"><code>boxfuse.conf</code></a> trong thư mục hiện tại, nó sẽ được tính đến.</p>
+
+    <div class="admonition tip">
+      <p><strong>Mẹo:</strong> Mặc định, CloudCaptain kích hoạt một Spring profile có tên <code>boxfuse</code> khi khởi động. Nếu jar hoặc war thực thi của bạn chứa file <a href="https://cloudcaptain.sh/docs/payloads/springboot.html#configuration"><code>application-boxfuse.properties</code></a>, CloudCaptain sẽ dựa cấu hình của nó trên các properties mà file đó chứa.</p>
+    </div>
+
+    <p>Tại thời điểm này, CloudCaptain tạo một image cho ứng dụng của bạn, upload nó lên, và cấu hình cũng như khởi động các tài nguyên cần thiết trên AWS, kết quả là output tương tự như ví dụ sau:</p>
+
+<pre><code class="language-none">Fusing Image for myapp-1.0.jar ...
+Image fused in 00:06.838s (53937 K) -&gt; axelfontaine/myapp:1.0
+Creating axelfontaine/myapp ...
+Pushing axelfontaine/myapp:1.0 ...
+Verifying axelfontaine/myapp:1.0 ...
+Creating Elastic IP ...
+Mapping myapp-axelfontaine.boxfuse.io to 52.28.233.167 ...
+Waiting for AWS to create an AMI for axelfontaine/myapp:1.0 in eu-central-1 (this may take up to 50 seconds) ...
+AMI created in 00:23.557s -&gt; ami-d23f38cf
+Creating security group boxfuse-sg_axelfontaine/myapp:1.0 ...
+Launching t2.micro instance of axelfontaine/myapp:1.0 (ami-d23f38cf) in eu-central-1 ...
+Instance launched in 00:30.306s -&gt; i-92ef9f53
+Waiting for AWS to boot Instance i-92ef9f53 and Payload to start at https://52.28.235.61/ ...
+Payload started in 00:29.266s -&gt; https://52.28.235.61/
+Remapping Elastic IP 52.28.233.167 to i-92ef9f53 ...
+Waiting 15s for AWS to complete Elastic IP Zero Downtime transition ...
+Deployment completed successfully. axelfontaine/myapp:1.0 is up and running at https://myapp-axelfontaine.boxfuse.io/</code></pre>
+
+    <p>Ứng dụng của bạn bây giờ sẽ chạy trên AWS.</p>
+
+    <p>Xem bài blog về <a href="https://cloudcaptain.sh/blog/spring-boot-ec2.html">triển khai các ứng dụng Spring Boot trên EC2</a> cũng như <a href="https://cloudcaptain.sh/docs/payloads/springboot.html">tài liệu cho tích hợp Spring Boot của CloudCaptain</a> để bắt đầu với một bản build Maven nhằm chạy ứng dụng.</p>
+
+    <h2 id="azure">Azure</h2>
+
+    <p><a href="https://spring.io/guides/gs/spring-boot-for-azure/">Hướng dẫn Getting Started này</a> sẽ hướng dẫn bạn triển khai ứng dụng Spring Boot của bạn lên <a href="https://azure.microsoft.com/en-us/services/spring-cloud/">Azure Spring Cloud</a> hoặc <a href="https://docs.microsoft.com/en-us/azure/app-service/overview">Azure App Service</a>.</p>
+
+    <h2 id="google-cloud">Google Cloud</h2>
+
+    <p>Google Cloud có một số tùy chọn có thể được sử dụng để khởi chạy các ứng dụng Spring Boot. Tùy chọn dễ bắt đầu nhất có lẽ là App Engine, nhưng bạn cũng có thể tìm cách chạy Spring Boot trong một container với Container Engine hoặc trên một máy ảo với Compute Engine.</p>
+
+    <p>Để triển khai ứng dụng đầu tiên của bạn lên môi trường App Engine standard, hãy theo dõi <a href="https://codelabs.developers.google.com/codelabs/cloud-app-engine-springboot#0">tutorial này</a>.</p>
+
+    <p>Ngoài ra, App Engine Flex yêu cầu bạn tạo file <code>app.yaml</code> để mô tả các tài nguyên mà ứng dụng của bạn cần. Thông thường, bạn đặt file này trong <code>src/main/appengine</code>, và nó sẽ giống như file sau:</p>
+
+<pre><code class="language-yaml">service: "default"
+
+runtime: "java17"
+env: "flex"
+
+handlers:
+- url: "/.*"
+  script: "this field is required, but ignored"
+
+manual_scaling:
+  instances: 1
+
+health_check:
+  enable_health_check: false
+
+env_variables:
+  ENCRYPT_KEY: "your_encryption_key_here"</code></pre>
+
+    <p>Bạn có thể triển khai ứng dụng (ví dụ với plugin Maven) bằng cách thêm project ID vào cấu hình build, như được minh họa trong ví dụ sau:</p>
+
+<pre><code class="language-xml">&lt;plugin&gt;
+	&lt;groupId&gt;com.google.cloud.tools&lt;/groupId&gt;
+	&lt;artifactId&gt;appengine-maven-plugin&lt;/artifactId&gt;
+	&lt;version&gt;2.4.4&lt;/version&gt;
+	&lt;configuration&gt;
+		&lt;project&gt;myproject&lt;/project&gt;
+	&lt;/configuration&gt;
+&lt;/plugin&gt;</code></pre>
+
+    <p>Sau đó triển khai bằng <code>mvn appengine:deploy</code> (bạn cần xác thực trước, nếu không build sẽ thất bại).</p>
+
+    <nav class="page-pagination">
+      <a class="prev" href="traditional-deployment.html">&laquo; Triển khai truyền thống</a>
+      <a class="next" href="installing.html">Cài đặt ứng dụng Spring Boot &raquo;</a>
+    </nav>
+
+    <nav id="page-nav" class="page-nav" aria-label="Điều hướng trang"></nav>
+  </main>
+</div>
+
+<footer id="site-footer" class="site-footer"></footer>
+
+</body>
+</html>

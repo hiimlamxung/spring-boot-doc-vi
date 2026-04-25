@@ -1,0 +1,659 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Testcontainers - Spring Boot 3.5.14 (Tiếng Việt)</title>
+<meta name="description" content="Bản dịch tiếng Việt của tài liệu Spring Boot 3.5.14 - Testcontainers">
+<link rel="stylesheet" href="../../styles.css">
+<script src="../../nav.js" defer></script>
+<script src="../../app.js" defer></script>
+</head>
+<body data-page="reference/testing/testcontainers.html">
+
+<header id="site-header" class="site-header"></header>
+
+<div class="layout">
+  <aside id="sidebar" class="sidebar" aria-label="Mục lục"></aside>
+
+  <main class="main">
+    <h1>Testcontainers</h1>
+
+    <p>Thư viện <a href="https://www.testcontainers.org/">Testcontainers</a> cung cấp một cách để quản lý các dịch vụ chạy bên trong các Docker container. Nó tích hợp với JUnit, cho phép bạn viết một lớp test có thể khởi động một container trước khi bất kỳ test nào chạy. Testcontainers đặc biệt hữu ích để viết các <em>integration test</em> giao tiếp với một dịch vụ backend thực sự như MySQL, MongoDB, Cassandra và các dịch vụ khác.</p>
+
+    <p>Trong các phần tiếp theo, chúng ta sẽ mô tả một số phương pháp bạn có thể sử dụng để tích hợp Testcontainers với các test của bạn.</p>
+
+    <h2 id="spring-beans">Sử dụng Spring Beans</h2>
+
+    <p>Các container do Testcontainers cung cấp có thể được Spring Boot quản lý dưới dạng các bean.</p>
+
+    <p>Để khai báo một container như một bean, hãy thêm một phương thức <a href="https://docs.spring.io/spring-framework/docs/6.2.x/javadoc-api/org/springframework/context/annotation/Bean.html"><code>@Bean</code></a> vào lớp cấu hình test của bạn:</p>
+
+    <div class="code-tabs">
+      <div class="tab-buttons">
+        <button class="tab-btn active" data-lang="java">Java</button>
+        <button class="tab-btn" data-lang="kotlin">Kotlin</button>
+      </div>
+      <pre data-lang="java"><code>import org.testcontainers.containers.MongoDBContainer;
+import org.testcontainers.utility.DockerImageName;
+
+import org.springframework.boot.test.context.TestConfiguration;
+import org.springframework.context.annotation.Bean;
+
+@TestConfiguration(proxyBeanMethods = false)
+class MyTestConfiguration {
+
+	@Bean
+	MongoDBContainer mongoDbContainer() {
+		return new MongoDBContainer(DockerImageName.parse("mongo:5.0"));
+	}
+
+}</code></pre>
+      <pre data-lang="kotlin" hidden><code>import org.springframework.boot.test.context.TestConfiguration
+import org.springframework.context.annotation.Bean
+import org.testcontainers.containers.MongoDBContainer
+import org.testcontainers.utility.DockerImageName
+
+@TestConfiguration(proxyBeanMethods = false)
+class MyTestConfiguration {
+
+	@Bean
+	fun mongoDbContainer(): MongoDBContainer {
+		return MongoDBContainer(DockerImageName.parse("mongo:5.0"))
+	}
+
+}</code></pre>
+    </div>
+
+    <p>Sau đó bạn có thể inject và sử dụng container bằng cách import lớp cấu hình trong lớp test:</p>
+
+    <div class="code-tabs">
+      <div class="tab-buttons">
+        <button class="tab-btn active" data-lang="java">Java</button>
+        <button class="tab-btn" data-lang="kotlin">Kotlin</button>
+      </div>
+      <pre data-lang="java"><code>import org.junit.jupiter.api.Test;
+import org.testcontainers.containers.MongoDBContainer;
+
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.context.annotation.Import;
+
+@SpringBootTest
+@Import(MyTestConfiguration.class)
+class MyIntegrationTests {
+
+	@Autowired
+	private MongoDBContainer mongo;
+
+	@Test
+	void myTest() {
+		...
+	}
+
+}</code></pre>
+      <pre data-lang="kotlin" hidden><code>import org.junit.jupiter.api.Test
+import org.springframework.beans.factory.annotation.Autowired
+import org.springframework.boot.test.context.SpringBootTest
+import org.springframework.context.annotation.Import
+import org.testcontainers.containers.MongoDBContainer
+
+@SpringBootTest
+@Import(MyTestConfiguration::class)
+class MyIntegrationTests {
+
+	@Autowired
+	private val mongo: MongoDBContainer? = null
+
+	@Test
+	fun myTest() {
+		...
+	}
+
+}</code></pre>
+    </div>
+
+    <div class="admonition tip">
+      <p>Phương pháp quản lý container này thường được sử dụng kết hợp với <a href="#service-connections">các annotation service connection</a>.</p>
+    </div>
+
+    <h2 id="junit-extension">Sử dụng JUnit Extension</h2>
+
+    <p>Testcontainers cung cấp một JUnit extension có thể được dùng để quản lý các container trong các test của bạn. Extension này được kích hoạt bằng cách áp dụng annotation <a href="https://javadoc.io/doc/org.testcontainers/junit-jupiter/1.21.4/org/testcontainers/junit/jupiter/Testcontainers.html"><code>@Testcontainers</code></a> từ Testcontainers vào lớp test của bạn.</p>
+
+    <p>Sau đó bạn có thể sử dụng annotation <a href="https://javadoc.io/doc/org.testcontainers/junit-jupiter/1.21.4/org/testcontainers/junit/jupiter/Container.html"><code>@Container</code></a> trên các trường container kiểu <code>static</code>.</p>
+
+    <p>Annotation <a href="https://javadoc.io/doc/org.testcontainers/junit-jupiter/1.21.4/org/testcontainers/junit/jupiter/Testcontainers.html"><code>@Testcontainers</code></a> có thể được dùng trên các test JUnit thuần, hoặc kết hợp với <a href="https://docs.spring.io/spring-boot/3.5.14/api/java/org/springframework/boot/test/context/SpringBootTest.html"><code>@SpringBootTest</code></a>:</p>
+
+    <div class="code-tabs">
+      <div class="tab-buttons">
+        <button class="tab-btn active" data-lang="java">Java</button>
+        <button class="tab-btn" data-lang="kotlin">Kotlin</button>
+      </div>
+      <pre data-lang="java"><code>import org.junit.jupiter.api.Test;
+import org.testcontainers.containers.Neo4jContainer;
+import org.testcontainers.junit.jupiter.Container;
+import org.testcontainers.junit.jupiter.Testcontainers;
+
+import org.springframework.boot.test.context.SpringBootTest;
+
+@Testcontainers
+@SpringBootTest
+class MyIntegrationTests {
+
+	@Container
+	static Neo4jContainer&lt;?&gt; neo4j = new Neo4jContainer&lt;&gt;("neo4j:5");
+
+	@Test
+	void myTest() {
+		...
+	}
+
+}</code></pre>
+      <pre data-lang="kotlin" hidden><code>import org.junit.jupiter.api.Test;
+import org.testcontainers.containers.Neo4jContainer;
+import org.testcontainers.junit.jupiter.Container;
+import org.testcontainers.junit.jupiter.Testcontainers;
+
+import org.springframework.boot.test.context.SpringBootTest;
+
+@Testcontainers
+@SpringBootTest
+class MyIntegrationTests {
+
+	@Test
+	fun myTest() {
+		...
+	}
+
+	companion object {
+
+		@Container
+		@JvmStatic
+		val neo4j = Neo4jContainer("neo4j:5");
+
+	}
+}</code></pre>
+    </div>
+
+    <p>Ví dụ trên sẽ khởi động một Neo4j container trước khi bất kỳ test nào chạy. Vòng đời (lifecycle) của container instance được Testcontainers quản lý, như được mô tả trong <a href="https://java.testcontainers.org/test_framework_integration/junit_5/#extension">tài liệu chính thức của họ</a>.</p>
+
+    <div class="admonition note">
+      <p>Trong hầu hết các trường hợp, bạn sẽ cần phải cấu hình thêm để ứng dụng kết nối đến dịch vụ đang chạy trong container.</p>
+    </div>
+
+    <h2 id="importing-configuration-interfaces">Import Container Configuration Interfaces</h2>
+
+    <p>Một mẫu thường gặp với Testcontainers là khai báo các container instance như các trường static trong một interface.</p>
+
+    <p>Ví dụ, interface sau khai báo hai container, một có tên <code>mongo</code> kiểu <a href="https://javadoc.io/doc/org.testcontainers/mongodb/1.21.4/org/testcontainers/containers/MongoDBContainer.html"><code>MongoDBContainer</code></a> và một có tên <code>neo4j</code> kiểu <a href="https://javadoc.io/doc/org.testcontainers/neo4j/1.21.4/org/testcontainers/containers/Neo4jContainer.html"><code>Neo4jContainer</code></a>:</p>
+
+    <div class="code-tabs">
+      <div class="tab-buttons">
+        <button class="tab-btn active" data-lang="java">Java</button>
+        <button class="tab-btn" data-lang="kotlin">Kotlin</button>
+      </div>
+      <pre data-lang="java"><code>import org.testcontainers.containers.MongoDBContainer;
+import org.testcontainers.containers.Neo4jContainer;
+import org.testcontainers.junit.jupiter.Container;
+
+interface MyContainers {
+
+	@Container
+	MongoDBContainer mongoContainer = new MongoDBContainer("mongo:5.0");
+
+	@Container
+	Neo4jContainer&lt;?&gt; neo4jContainer = new Neo4jContainer&lt;&gt;("neo4j:5");
+
+}</code></pre>
+      <pre data-lang="kotlin" hidden><code>import org.testcontainers.containers.MongoDBContainer
+import org.testcontainers.containers.Neo4jContainer
+import org.testcontainers.junit.jupiter.Container
+
+interface MyContainers {
+
+	companion object {
+
+		@Container
+		val mongoContainer: MongoDBContainer = MongoDBContainer("mongo:5.0")
+
+		@Container
+		val neo4jContainer: Neo4jContainer&lt;*&gt; = Neo4jContainer("neo4j:5")
+
+	}
+
+}</code></pre>
+    </div>
+
+    <p>Khi bạn đã khai báo các container theo cách này, bạn có thể tái sử dụng cấu hình của chúng trong nhiều test bằng cách cho các lớp test implement interface đó.</p>
+
+    <p>Cũng có thể sử dụng cùng cấu hình interface đó trong các test Spring Boot của bạn. Để làm vậy, hãy thêm <a href="https://docs.spring.io/spring-boot/3.5.14/api/java/org/springframework/boot/testcontainers/context/ImportTestcontainers.html"><code>@ImportTestcontainers</code></a> vào lớp cấu hình test của bạn:</p>
+
+    <div class="code-tabs">
+      <div class="tab-buttons">
+        <button class="tab-btn active" data-lang="java">Java</button>
+        <button class="tab-btn" data-lang="kotlin">Kotlin</button>
+      </div>
+      <pre data-lang="java"><code>import org.springframework.boot.test.context.TestConfiguration;
+import org.springframework.boot.testcontainers.context.ImportTestcontainers;
+
+@TestConfiguration(proxyBeanMethods = false)
+@ImportTestcontainers(MyContainers.class)
+class MyTestConfiguration {
+
+}</code></pre>
+      <pre data-lang="kotlin" hidden><code>import org.springframework.boot.test.context.TestConfiguration
+import org.springframework.boot.testcontainers.context.ImportTestcontainers
+
+@TestConfiguration(proxyBeanMethods = false)
+@ImportTestcontainers(MyContainers::class)
+class MyTestConfiguration {
+
+}</code></pre>
+    </div>
+
+    <h2 id="lifecycle">Vòng đời của các Container được Quản lý</h2>
+
+    <p>Nếu bạn đã sử dụng các annotation và extension do Testcontainers cung cấp, thì vòng đời của các container instance được Testcontainers quản lý hoàn toàn. Vui lòng tham khảo <a href="https://java.testcontainers.org">tài liệu chính thức của Testcontainers</a> để biết thêm thông tin.</p>
+
+    <p>Khi các container được Spring quản lý dưới dạng bean, thì vòng đời của chúng được Spring quản lý:</p>
+
+    <ul>
+      <li>Các container bean được tạo và khởi động trước tất cả các bean khác.</li>
+      <li>Các container bean được dừng sau khi tất cả các bean khác đã bị huỷ.</li>
+    </ul>
+
+    <p>Quy trình này đảm bảo rằng bất kỳ bean nào dựa vào chức năng do container cung cấp đều có thể sử dụng các chức năng đó. Nó cũng đảm bảo rằng chúng được dọn dẹp trong khi container vẫn còn khả dụng.</p>
+
+    <div class="admonition tip">
+      <p>Khi các bean trong ứng dụng của bạn dựa vào chức năng của container, hãy ưu tiên cấu hình các container như Spring bean để đảm bảo hành vi vòng đời chính xác.</p>
+    </div>
+
+    <div class="admonition note">
+      <p>Việc để Testcontainers quản lý container thay vì làm Spring bean không đảm bảo thứ tự các bean và container sẽ tắt. Có thể xảy ra trường hợp container bị tắt trước khi các bean phụ thuộc vào chức năng container được dọn dẹp. Điều này có thể dẫn đến các exception bị ném ra bởi các bean client, ví dụ do mất kết nối.</p>
+    </div>
+
+    <p>Các container bean được tạo và khởi động một lần cho mỗi <em>application context</em> được Spring TestContext Framework quản lý. Để biết chi tiết về cách TestContext Framework quản lý các application context bên dưới và các bean trong đó, vui lòng tham khảo <a href="https://docs.spring.io/spring-framework/reference/6.2">tài liệu Spring Framework</a>.</p>
+
+    <p>Các container bean được dừng như một phần của quy trình tắt application context tiêu chuẩn của TestContext Framework. Khi application context bị tắt, các container cũng bị tắt theo. Điều này thường xảy ra sau khi tất cả các test sử dụng application context được cache cụ thể đó đã hoàn thành thực thi. Nó cũng có thể xảy ra sớm hơn, tùy thuộc vào hành vi cache được cấu hình trong TestContext Framework.</p>
+
+    <div class="admonition note">
+      <p>Một test container instance đơn lẻ có thể, và thường được, giữ lại trong suốt quá trình thực thi các test từ nhiều lớp test khác nhau.</p>
+    </div>
+
+    <h2 id="service-connections">Service Connections</h2>
+
+    <p>Một <em>service connection</em> là một kết nối đến bất kỳ dịch vụ từ xa nào. <em>Auto-configuration</em> của Spring Boot có thể sử dụng các thông tin chi tiết của một service connection và dùng chúng để thiết lập kết nối đến một dịch vụ từ xa. Khi làm vậy, các thông tin kết nối được ưu tiên hơn bất kỳ thuộc tính cấu hình liên quan đến kết nối nào khác.</p>
+
+    <p>Khi sử dụng Testcontainers, các thông tin kết nối có thể được tự động tạo cho một dịch vụ chạy trong container bằng cách annotate trường container trong lớp test.</p>
+
+    <div class="code-tabs">
+      <div class="tab-buttons">
+        <button class="tab-btn active" data-lang="java">Java</button>
+        <button class="tab-btn" data-lang="kotlin">Kotlin</button>
+      </div>
+      <pre data-lang="java"><code>import org.junit.jupiter.api.Test;
+import org.testcontainers.containers.Neo4jContainer;
+import org.testcontainers.junit.jupiter.Container;
+import org.testcontainers.junit.jupiter.Testcontainers;
+
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.testcontainers.service.connection.ServiceConnection;
+
+@Testcontainers
+@SpringBootTest
+class MyIntegrationTests {
+
+	@Container
+	@ServiceConnection
+	static Neo4jContainer&lt;?&gt; neo4j = new Neo4jContainer&lt;&gt;("neo4j:5");
+
+	@Test
+	void myTest() {
+		...
+	}
+
+}</code></pre>
+      <pre data-lang="kotlin" hidden><code>import org.junit.jupiter.api.Test;
+import org.testcontainers.containers.Neo4jContainer;
+import org.testcontainers.junit.jupiter.Container;
+import org.testcontainers.junit.jupiter.Testcontainers;
+
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.testcontainers.service.connection.ServiceConnection;
+
+@Testcontainers
+@SpringBootTest
+class MyIntegrationTests {
+
+	@Test
+	fun myTest() {
+		...
+	}
+
+	companion object {
+
+		@Container
+		@ServiceConnection
+		@JvmStatic
+		val neo4j = Neo4jContainer("neo4j:5");
+
+	}
+
+}</code></pre>
+    </div>
+
+    <p>Nhờ <a href="https://docs.spring.io/spring-boot/3.5.14/api/java/org/springframework/boot/testcontainers/service/connection/ServiceConnection.html"><code>@ServiceConnection</code></a>, cấu hình ở trên cho phép các bean liên quan đến Neo4j trong ứng dụng giao tiếp với Neo4j chạy bên trong Docker container do Testcontainers quản lý. Điều này được thực hiện bằng cách tự động định nghĩa một bean <a href="https://docs.spring.io/spring-boot/3.5.14/api/java/org/springframework/boot/autoconfigure/neo4j/Neo4jConnectionDetails.html"><code>Neo4jConnectionDetails</code></a>, sau đó được Neo4j auto-configuration sử dụng, ghi đè bất kỳ thuộc tính cấu hình liên quan đến kết nối nào.</p>
+
+    <div class="admonition note">
+      <p>Bạn cần thêm module <code>spring-boot-testcontainers</code> như một <em>test dependency</em> để sử dụng service connection với Testcontainers.</p>
+    </div>
+
+    <p>Các annotation service connection được xử lý bởi các lớp <a href="https://docs.spring.io/spring-boot/3.5.14/api/java/org/springframework/boot/testcontainers/service/connection/ContainerConnectionDetailsFactory.html"><code>ContainerConnectionDetailsFactory</code></a> được đăng ký với <code>spring.factories</code>. Một <a href="https://docs.spring.io/spring-boot/3.5.14/api/java/org/springframework/boot/testcontainers/service/connection/ContainerConnectionDetailsFactory.html"><code>ContainerConnectionDetailsFactory</code></a> có thể tạo một bean <a href="https://docs.spring.io/spring-boot/3.5.14/api/java/org/springframework/boot/autoconfigure/service/connection/ConnectionDetails.html"><code>ConnectionDetails</code></a> dựa trên một lớp con <a href="https://javadoc.io/doc/org.testcontainers/testcontainers/1.21.4/org/testcontainers/containers/Container.html"><code>Container</code></a> cụ thể, hoặc tên Docker image.</p>
+
+    <p>Các service connection factory sau được cung cấp trong jar <code>spring-boot-testcontainers</code>:</p>
+
+    <table>
+      <thead>
+        <tr>
+          <th>Connection Details</th>
+          <th>Khớp với</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><a href="https://docs.spring.io/spring-boot/3.5.14/api/java/org/springframework/boot/autoconfigure/jms/activemq/ActiveMQConnectionDetails.html"><code>ActiveMQConnectionDetails</code></a></td>
+          <td>Container có tên "symptoma/activemq" hoặc <a href="https://javadoc.io/doc/org.testcontainers/activemq/1.21.4/org/testcontainers/activemq/ActiveMQContainer.html"><code>ActiveMQContainer</code></a></td>
+        </tr>
+        <tr>
+          <td><a href="https://docs.spring.io/spring-boot/3.5.14/api/java/org/springframework/boot/autoconfigure/jms/artemis/ArtemisConnectionDetails.html"><code>ArtemisConnectionDetails</code></a></td>
+          <td>Container kiểu <a href="https://javadoc.io/doc/org.testcontainers/activemq/1.21.4/org/testcontainers/activemq/ArtemisContainer.html"><code>ArtemisContainer</code></a></td>
+        </tr>
+        <tr>
+          <td><a href="https://docs.spring.io/spring-boot/3.5.14/api/java/org/springframework/boot/autoconfigure/cassandra/CassandraConnectionDetails.html"><code>CassandraConnectionDetails</code></a></td>
+          <td>Container kiểu <a href="https://javadoc.io/doc/org.testcontainers/testcontainers/1.21.4/org/testcontainers/cassandra/CassandraContainer.html"><code>CassandraContainer</code></a></td>
+        </tr>
+        <tr>
+          <td><a href="https://docs.spring.io/spring-boot/3.5.14/api/java/org/springframework/boot/autoconfigure/couchbase/CouchbaseConnectionDetails.html"><code>CouchbaseConnectionDetails</code></a></td>
+          <td>Container kiểu <a href="https://javadoc.io/doc/org.testcontainers/couchbase/1.21.4/org/testcontainers/couchbase/CouchbaseContainer.html"><code>CouchbaseContainer</code></a></td>
+        </tr>
+        <tr>
+          <td><a href="https://docs.spring.io/spring-boot/3.5.14/api/java/org/springframework/boot/autoconfigure/elasticsearch/ElasticsearchConnectionDetails.html"><code>ElasticsearchConnectionDetails</code></a></td>
+          <td>Container kiểu <a href="https://javadoc.io/doc/org.testcontainers/elasticsearch/1.21.4/org/testcontainers/elasticsearch/ElasticsearchContainer.html"><code>ElasticsearchContainer</code></a></td>
+        </tr>
+        <tr>
+          <td><a href="https://docs.spring.io/spring-boot/3.5.14/api/java/org/springframework/boot/autoconfigure/flyway/FlywayConnectionDetails.html"><code>FlywayConnectionDetails</code></a></td>
+          <td>Container kiểu <a href="https://javadoc.io/doc/org.testcontainers/jdbc/1.21.4/org/testcontainers/containers/JdbcDatabaseContainer.html"><code>JdbcDatabaseContainer</code></a></td>
+        </tr>
+        <tr>
+          <td><a href="https://docs.spring.io/spring-boot/3.5.14/api/java/org/springframework/boot/autoconfigure/jdbc/JdbcConnectionDetails.html"><code>JdbcConnectionDetails</code></a></td>
+          <td>Container kiểu <a href="https://javadoc.io/doc/org.testcontainers/jdbc/1.21.4/org/testcontainers/containers/JdbcDatabaseContainer.html"><code>JdbcDatabaseContainer</code></a></td>
+        </tr>
+        <tr>
+          <td><a href="https://docs.spring.io/spring-boot/3.5.14/api/java/org/springframework/boot/autoconfigure/kafka/KafkaConnectionDetails.html"><code>KafkaConnectionDetails</code></a></td>
+          <td>Container kiểu <a href="https://javadoc.io/doc/org.testcontainers/kafka/1.21.4/org/testcontainers/kafka/KafkaContainer.html"><code>KafkaContainer</code></a>, <a href="https://javadoc.io/doc/org.testcontainers/kafka/1.21.4/org/testcontainers/kafka/ConfluentKafkaContainer.html"><code>ConfluentKafkaContainer</code></a> hoặc <a href="https://javadoc.io/doc/org.testcontainers/redpanda/1.21.4/org/testcontainers/redpanda/RedpandaContainer.html"><code>RedpandaContainer</code></a></td>
+        </tr>
+        <tr>
+          <td><a href="https://docs.spring.io/spring-boot/3.5.14/api/java/org/springframework/boot/autoconfigure/ldap/LdapConnectionDetails.html"><code>LdapConnectionDetails</code></a></td>
+          <td>Container có tên "osixia/openldap" hoặc kiểu <a href="https://javadoc.io/doc/org.testcontainers/testcontainers/1.21.4/org/testcontainers/ldap/LLdapContainer.html"><code>LLdapContainer</code></a></td>
+        </tr>
+        <tr>
+          <td><a href="https://docs.spring.io/spring-boot/3.5.14/api/java/org/springframework/boot/autoconfigure/liquibase/LiquibaseConnectionDetails.html"><code>LiquibaseConnectionDetails</code></a></td>
+          <td>Container kiểu <a href="https://javadoc.io/doc/org.testcontainers/jdbc/1.21.4/org/testcontainers/containers/JdbcDatabaseContainer.html"><code>JdbcDatabaseContainer</code></a></td>
+        </tr>
+        <tr>
+          <td><a href="https://docs.spring.io/spring-boot/3.5.14/api/java/org/springframework/boot/autoconfigure/mongo/MongoConnectionDetails.html"><code>MongoConnectionDetails</code></a></td>
+          <td>Container kiểu <a href="https://javadoc.io/doc/org.testcontainers/mongodb/1.21.4/org/testcontainers/containers/MongoDBContainer.html"><code>MongoDBContainer</code></a></td>
+        </tr>
+        <tr>
+          <td><a href="https://docs.spring.io/spring-boot/3.5.14/api/java/org/springframework/boot/autoconfigure/neo4j/Neo4jConnectionDetails.html"><code>Neo4jConnectionDetails</code></a></td>
+          <td>Container kiểu <a href="https://javadoc.io/doc/org.testcontainers/neo4j/1.21.4/org/testcontainers/containers/Neo4jContainer.html"><code>Neo4jContainer</code></a></td>
+        </tr>
+        <tr>
+          <td><a href="https://docs.spring.io/spring-boot/3.5.14/api/java/org/springframework/boot/actuate/autoconfigure/logging/otlp/OtlpLoggingConnectionDetails.html"><code>OtlpLoggingConnectionDetails</code></a></td>
+          <td>Container có tên "otel/opentelemetry-collector-contrib" hoặc kiểu <a href="https://javadoc.io/doc/org.testcontainers/grafana/1.21.4/org/testcontainers/grafana/LgtmStackContainer.html"><code>LgtmStackContainer</code></a></td>
+        </tr>
+        <tr>
+          <td><a href="https://docs.spring.io/spring-boot/3.5.14/api/java/org/springframework/boot/actuate/autoconfigure/metrics/export/otlp/OtlpMetricsConnectionDetails.html"><code>OtlpMetricsConnectionDetails</code></a></td>
+          <td>Container có tên "otel/opentelemetry-collector-contrib" hoặc kiểu <a href="https://javadoc.io/doc/org.testcontainers/grafana/1.21.4/org/testcontainers/grafana/LgtmStackContainer.html"><code>LgtmStackContainer</code></a></td>
+        </tr>
+        <tr>
+          <td><a href="https://docs.spring.io/spring-boot/3.5.14/api/java/org/springframework/boot/actuate/autoconfigure/tracing/otlp/OtlpTracingConnectionDetails.html"><code>OtlpTracingConnectionDetails</code></a></td>
+          <td>Container có tên "otel/opentelemetry-collector-contrib" hoặc kiểu <a href="https://javadoc.io/doc/org.testcontainers/grafana/1.21.4/org/testcontainers/grafana/LgtmStackContainer.html"><code>LgtmStackContainer</code></a></td>
+        </tr>
+        <tr>
+          <td><a href="https://docs.spring.io/spring-boot/3.5.14/api/java/org/springframework/boot/autoconfigure/pulsar/PulsarConnectionDetails.html"><code>PulsarConnectionDetails</code></a></td>
+          <td>Container kiểu <a href="https://javadoc.io/doc/org.testcontainers/pulsar/1.21.4/org/testcontainers/containers/PulsarContainer.html"><code>PulsarContainer</code></a></td>
+        </tr>
+        <tr>
+          <td><a href="https://docs.spring.io/spring-boot/3.5.14/api/java/org/springframework/boot/autoconfigure/r2dbc/R2dbcConnectionDetails.html"><code>R2dbcConnectionDetails</code></a></td>
+          <td>Container kiểu <a href="https://javadoc.io/doc/org.testcontainers/clickhouse/1.21.4/org/testcontainers/clickhouse/ClickHouseContainer.html"><code>ClickHouseContainer</code></a>, <a href="https://javadoc.io/doc/org.testcontainers/mariadb/1.21.4/org/testcontainers/containers/MariaDBContainer.html"><code>MariaDBContainer</code></a>, <a href="https://javadoc.io/doc/org.testcontainers/mssqlserver/1.21.4/org/testcontainers/containers/MSSQLServerContainer.html"><code>MSSQLServerContainer</code></a>, <a href="https://javadoc.io/doc/org.testcontainers/mysql/1.21.4/org/testcontainers/containers/MySQLContainer.html"><code>MySQLContainer</code></a>, <a href="https://javadoc.io/doc/org.testcontainers/oracle-free/1.21.4/org/testcontainers/oracle/OracleContainer.html">OracleContainer (free)</a>, <a href="https://javadoc.io/doc/org.testcontainers/oracle-xe/1.21.4/org/testcontainers/containers/OracleContainer.html">OracleContainer (XE)</a> hoặc <a href="https://javadoc.io/doc/org.testcontainers/postgresql/1.21.4/org/testcontainers/containers/PostgreSQLContainer.html"><code>PostgreSQLContainer</code></a></td>
+        </tr>
+        <tr>
+          <td><a href="https://docs.spring.io/spring-boot/3.5.14/api/java/org/springframework/boot/autoconfigure/amqp/RabbitConnectionDetails.html"><code>RabbitConnectionDetails</code></a></td>
+          <td>Container kiểu <a href="https://javadoc.io/doc/org.testcontainers/rabbitmq/1.21.4/org/testcontainers/containers/RabbitMQContainer.html"><code>RabbitMQContainer</code></a></td>
+        </tr>
+        <tr>
+          <td><a href="https://docs.spring.io/spring-boot/3.5.14/api/java/org/springframework/boot/autoconfigure/data/redis/RedisConnectionDetails.html"><code>RedisConnectionDetails</code></a></td>
+          <td>Container kiểu <a href="https://javadoc.io/doc/com.redis/testcontainers-redis/2.2.4/com/redis/testcontainers/RedisContainer.html"><code>RedisContainer</code></a> hoặc <a href="https://javadoc.io/doc/com.redis/testcontainers-redis/2.2.4/com/redis/testcontainers/RedisStackContainer.html"><code>RedisStackContainer</code></a>, hoặc container có tên "redis", "redis/redis-stack" hoặc "redis/redis-stack-server"</td>
+        </tr>
+        <tr>
+          <td><a href="https://docs.spring.io/spring-boot/3.5.14/api/java/org/springframework/boot/actuate/autoconfigure/tracing/zipkin/ZipkinConnectionDetails.html"><code>ZipkinConnectionDetails</code></a></td>
+          <td>Container có tên "openzipkin/zipkin"</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <div class="admonition tip">
+      <p>Theo mặc định, tất cả các bean connection details áp dụng được sẽ được tạo cho một <a href="https://javadoc.io/doc/org.testcontainers/testcontainers/1.21.4/org/testcontainers/containers/Container.html"><code>Container</code></a> cho trước. Ví dụ, một <a href="https://javadoc.io/doc/org.testcontainers/postgresql/1.21.4/org/testcontainers/containers/PostgreSQLContainer.html"><code>PostgreSQLContainer</code></a> sẽ tạo cả <a href="https://docs.spring.io/spring-boot/3.5.14/api/java/org/springframework/boot/autoconfigure/jdbc/JdbcConnectionDetails.html"><code>JdbcConnectionDetails</code></a> và <a href="https://docs.spring.io/spring-boot/3.5.14/api/java/org/springframework/boot/autoconfigure/r2dbc/R2dbcConnectionDetails.html"><code>R2dbcConnectionDetails</code></a>.</p>
+      <p>Nếu bạn chỉ muốn tạo một tập con các kiểu áp dụng được, bạn có thể sử dụng thuộc tính <code>type</code> của <a href="https://docs.spring.io/spring-boot/3.5.14/api/java/org/springframework/boot/testcontainers/service/connection/ServiceConnection.html"><code>@ServiceConnection</code></a>.</p>
+    </div>
+
+    <p>Theo mặc định, <code>Container.getDockerImageName().getRepository()</code> được sử dụng để lấy tên dùng để tìm connection details. Phần repository của tên Docker image bỏ qua bất kỳ registry và phiên bản nào. Cách này hoạt động miễn là Spring Boot có thể lấy được instance của <a href="https://javadoc.io/doc/org.testcontainers/testcontainers/1.21.4/org/testcontainers/containers/Container.html"><code>Container</code></a>, đúng với trường hợp sử dụng trường <code>static</code> như trong ví dụ ở trên.</p>
+
+    <p>Nếu bạn đang sử dụng phương thức <a href="https://docs.spring.io/spring-framework/docs/6.2.x/javadoc-api/org/springframework/context/annotation/Bean.html"><code>@Bean</code></a>, Spring Boot sẽ không gọi phương thức bean để lấy tên Docker image, vì điều này sẽ gây ra vấn đề khởi tạo sớm (eager initialization). Thay vào đó, kiểu trả về của phương thức bean được sử dụng để xác định connection detail nào nên được sử dụng. Cách này hoạt động miễn là bạn đang sử dụng các container có kiểu xác định như <a href="https://javadoc.io/doc/org.testcontainers/neo4j/1.21.4/org/testcontainers/containers/Neo4jContainer.html"><code>Neo4jContainer</code></a> hoặc <a href="https://javadoc.io/doc/org.testcontainers/rabbitmq/1.21.4/org/testcontainers/containers/RabbitMQContainer.html"><code>RabbitMQContainer</code></a>. Cách này không hoạt động nếu bạn đang sử dụng <a href="https://javadoc.io/doc/org.testcontainers/testcontainers/1.21.4/org/testcontainers/containers/GenericContainer.html"><code>GenericContainer</code></a>, ví dụ với Redis như được hiển thị trong ví dụ sau:</p>
+
+    <div class="code-tabs">
+      <div class="tab-buttons">
+        <button class="tab-btn active" data-lang="java">Java</button>
+        <button class="tab-btn" data-lang="kotlin">Kotlin</button>
+      </div>
+      <pre data-lang="java"><code>import org.testcontainers.containers.GenericContainer;
+
+import org.springframework.boot.test.context.TestConfiguration;
+import org.springframework.boot.testcontainers.service.connection.ServiceConnection;
+import org.springframework.context.annotation.Bean;
+
+@TestConfiguration(proxyBeanMethods = false)
+public class MyRedisConfiguration {
+
+	@Bean
+	@ServiceConnection(name = "redis")
+	public GenericContainer&lt;?&gt; redisContainer() {
+		return new GenericContainer&lt;&gt;("redis:7");
+	}
+
+}</code></pre>
+      <pre data-lang="kotlin" hidden><code>import org.springframework.boot.test.context.TestConfiguration
+import org.springframework.boot.testcontainers.service.connection.ServiceConnection
+import org.springframework.context.annotation.Bean
+import org.testcontainers.containers.GenericContainer
+
+@TestConfiguration(proxyBeanMethods = false)
+class MyRedisConfiguration {
+
+	@Bean
+	@ServiceConnection(name = "redis")
+	fun redisContainer(): GenericContainer&lt;*&gt; {
+		return GenericContainer("redis:7")
+	}
+
+}</code></pre>
+    </div>
+
+    <p>Spring Boot không thể xác định từ <a href="https://javadoc.io/doc/org.testcontainers/testcontainers/1.21.4/org/testcontainers/containers/GenericContainer.html"><code>GenericContainer</code></a> rằng image container nào được sử dụng, vì vậy thuộc tính <code>name</code> từ <a href="https://docs.spring.io/spring-boot/3.5.14/api/java/org/springframework/boot/testcontainers/service/connection/ServiceConnection.html"><code>@ServiceConnection</code></a> phải được sử dụng để cung cấp gợi ý đó.</p>
+
+    <p>Bạn cũng có thể sử dụng thuộc tính <code>name</code> của <a href="https://docs.spring.io/spring-boot/3.5.14/api/java/org/springframework/boot/testcontainers/service/connection/ServiceConnection.html"><code>@ServiceConnection</code></a> để ghi đè connection detail nào sẽ được sử dụng, ví dụ khi sử dụng các custom image. Nếu bạn đang sử dụng Docker image <code>registry.mycompany.com/mirror/myredis</code>, bạn sẽ dùng <code>@ServiceConnection(name="redis")</code> để đảm bảo <a href="https://docs.spring.io/spring-boot/3.5.14/api/java/org/springframework/boot/autoconfigure/data/redis/RedisConnectionDetails.html"><code>RedisConnectionDetails</code></a> được tạo.</p>
+
+    <h3 id="service-connections-ssl">SSL với Service Connections</h3>
+
+    <p>Bạn có thể sử dụng các annotation <a href="https://docs.spring.io/spring-boot/3.5.14/api/java/org/springframework/boot/testcontainers/service/connection/Ssl.html"><code>@Ssl</code></a>, <a href="https://docs.spring.io/spring-boot/3.5.14/api/java/org/springframework/boot/testcontainers/service/connection/JksKeyStore.html"><code>@JksKeyStore</code></a>, <a href="https://docs.spring.io/spring-boot/3.5.14/api/java/org/springframework/boot/testcontainers/service/connection/JksTrustStore.html"><code>@JksTrustStore</code></a>, <a href="https://docs.spring.io/spring-boot/3.5.14/api/java/org/springframework/boot/testcontainers/service/connection/PemKeyStore.html"><code>@PemKeyStore</code></a> và <a href="https://docs.spring.io/spring-boot/3.5.14/api/java/org/springframework/boot/testcontainers/service/connection/PemTrustStore.html"><code>@PemTrustStore</code></a> trên một container được hỗ trợ để bật hỗ trợ SSL cho service connection đó. Lưu ý rằng bạn vẫn phải tự bật SSL trên dịch vụ chạy bên trong Testcontainer, các annotation chỉ cấu hình SSL ở phía client trong ứng dụng của bạn.</p>
+
+    <pre><code>import com.redis.testcontainers.RedisContainer;
+import org.junit.jupiter.api.Test;
+import org.testcontainers.junit.jupiter.Container;
+import org.testcontainers.junit.jupiter.Testcontainers;
+
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.testcontainers.service.connection.PemKeyStore;
+import org.springframework.boot.testcontainers.service.connection.PemTrustStore;
+import org.springframework.boot.testcontainers.service.connection.ServiceConnection;
+import org.springframework.data.redis.core.RedisOperations;
+
+@Testcontainers
+@SpringBootTest
+class MyRedisWithSslIntegrationTests {
+
+	@Container
+	@ServiceConnection
+	@PemKeyStore(certificate = "classpath:client.crt", privateKey = "classpath:client.key")
+	@PemTrustStore("classpath:ca.crt")
+	static RedisContainer redis = new SecureRedisContainer("redis:latest");
+
+	@Autowired
+	private RedisOperations&lt;Object, Object&gt; operations;
+
+	@Test
+	void testRedis() {
+		// ...
+	}
+
+}</code></pre>
+
+    <p>Đoạn code ở trên sử dụng annotation <a href="https://docs.spring.io/spring-boot/3.5.14/api/java/org/springframework/boot/testcontainers/service/connection/PemKeyStore.html"><code>@PemKeyStore</code></a> để load chứng chỉ và khoá client vào keystore và annotation <a href="https://docs.spring.io/spring-boot/3.5.14/api/java/org/springframework/boot/testcontainers/service/connection/PemTrustStore.html"><code>@PemTrustStore</code></a> để load chứng chỉ CA vào truststore. Điều này sẽ xác thực client với server, và chứng chỉ CA trong truststore đảm bảo rằng chứng chỉ server là hợp lệ và đáng tin cậy.</p>
+
+    <p><code>SecureRedisContainer</code> trong ví dụ này là một lớp con tuỳ chỉnh của <code>RedisContainer</code> sao chép các chứng chỉ tới đúng vị trí và gọi <code>redis-server</code> với các tham số dòng lệnh để bật SSL.</p>
+
+    <p>Các annotation SSL được hỗ trợ cho các service connection sau:</p>
+
+    <ul>
+      <li>Cassandra</li>
+      <li>Couchbase</li>
+      <li>Elasticsearch</li>
+      <li>Kafka</li>
+      <li>MongoDB</li>
+      <li>RabbitMQ</li>
+      <li>Redis</li>
+    </ul>
+
+    <p><code>ElasticsearchContainer</code> còn hỗ trợ tự động phát hiện SSL phía server. Để sử dụng tính năng này, hãy annotate container bằng <a href="https://docs.spring.io/spring-boot/3.5.14/api/java/org/springframework/boot/testcontainers/service/connection/Ssl.html"><code>@Ssl</code></a>, như trong ví dụ sau, và Spring Boot sẽ lo phần cấu hình SSL phía client cho bạn:</p>
+
+    <pre><code>import org.junit.jupiter.api.Test;
+import org.testcontainers.elasticsearch.ElasticsearchContainer;
+import org.testcontainers.junit.jupiter.Container;
+import org.testcontainers.junit.jupiter.Testcontainers;
+
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.autoconfigure.data.elasticsearch.DataElasticsearchTest;
+import org.springframework.boot.testcontainers.service.connection.ServiceConnection;
+import org.springframework.boot.testcontainers.service.connection.Ssl;
+import org.springframework.data.elasticsearch.client.elc.ElasticsearchTemplate;
+
+@Testcontainers
+@DataElasticsearchTest
+class MyElasticsearchWithSslIntegrationTests {
+
+	@Ssl
+	@Container
+	@ServiceConnection
+	static ElasticsearchContainer elasticsearch = new ElasticsearchContainer(
+			"docker.elastic.co/elasticsearch/elasticsearch:8.17.2");
+
+	@Autowired
+	private ElasticsearchTemplate elasticsearchTemplate;
+
+	@Test
+	void testElasticsearch() {
+		// ...
+	}
+
+}</code></pre>
+
+    <h2 id="dynamic-properties">Dynamic Properties</h2>
+
+    <p>Một lựa chọn dài dòng hơn một chút nhưng cũng linh hoạt hơn so với service connection là <a href="https://docs.spring.io/spring-framework/docs/6.2.x/javadoc-api/org/springframework/test/context/DynamicPropertySource.html"><code>@DynamicPropertySource</code></a>. Một phương thức static được annotate <a href="https://docs.spring.io/spring-framework/docs/6.2.x/javadoc-api/org/springframework/test/context/DynamicPropertySource.html"><code>@DynamicPropertySource</code></a> cho phép thêm các giá trị thuộc tính động vào Spring Environment.</p>
+
+    <div class="code-tabs">
+      <div class="tab-buttons">
+        <button class="tab-btn active" data-lang="java">Java</button>
+        <button class="tab-btn" data-lang="kotlin">Kotlin</button>
+      </div>
+      <pre data-lang="java"><code>import org.junit.jupiter.api.Test;
+import org.testcontainers.containers.Neo4jContainer;
+import org.testcontainers.junit.jupiter.Container;
+import org.testcontainers.junit.jupiter.Testcontainers;
+
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.test.context.DynamicPropertyRegistry;
+import org.springframework.test.context.DynamicPropertySource;
+
+@Testcontainers
+@SpringBootTest
+class MyIntegrationTests {
+
+	@Container
+	static Neo4jContainer&lt;?&gt; neo4j = new Neo4jContainer&lt;&gt;("neo4j:5");
+
+	@Test
+	void myTest() {
+		// ...
+	}
+
+	@DynamicPropertySource
+	static void neo4jProperties(DynamicPropertyRegistry registry) {
+		registry.add("spring.neo4j.uri", neo4j::getBoltUrl);
+	}
+
+}</code></pre>
+      <pre data-lang="kotlin" hidden><code>import org.junit.jupiter.api.Test
+import org.springframework.boot.test.context.SpringBootTest
+import org.springframework.test.context.DynamicPropertyRegistry
+import org.springframework.test.context.DynamicPropertySource
+import org.testcontainers.containers.Neo4jContainer
+import org.testcontainers.junit.jupiter.Container
+import org.testcontainers.junit.jupiter.Testcontainers
+
+@Testcontainers
+@SpringBootTest
+class MyIntegrationTests {
+
+	@Test
+	fun myTest() {
+		...
+	}
+
+	companion object {
+		@Container
+		@JvmStatic
+		val neo4j = Neo4jContainer("neo4j:5");
+
+		@DynamicPropertySource
+		@JvmStatic
+		fun neo4jProperties(registry: DynamicPropertyRegistry) {
+			registry.add("spring.neo4j.uri") { neo4j.boltUrl }
+		}
+	}
+}</code></pre>
+    </div>
+
+    <p>Cấu hình ở trên cho phép các bean liên quan đến Neo4j trong ứng dụng giao tiếp với Neo4j chạy bên trong Docker container do Testcontainers quản lý.</p>
+
+    <nav id="page-nav" class="page-nav" aria-label="Điều hướng trang"></nav>
+  </main>
+</div>
+
+<footer id="site-footer" class="site-footer"></footer>
+
+</body>
+</html>

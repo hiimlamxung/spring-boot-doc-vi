@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Spring Beans and Dependency Injection - Spring Boot 3.5.14 (Tiếng Việt)</title>
+<meta name="description" content="Bản dịch tiếng Việt của tài liệu Spring Boot 3.5.14 - Spring Beans và Dependency Injection">
+<link rel="stylesheet" href="../../styles.css">
+<script src="../../nav.js" defer></script>
+<script src="../../app.js" defer></script>
+</head>
+<body data-page="reference/developing-with-spring-boot/spring-beans-and-dependency-injection.html">
+
+<header id="site-header" class="site-header"></header>
+
+<div class="layout">
+  <aside id="sidebar" class="sidebar" aria-label="Mục lục"></aside>
+
+  <main class="main">
+    <h1>Spring Beans và Dependency Injection</h1>
+
+    <p>
+      Bạn hoàn toàn có thể sử dụng bất kỳ kỹ thuật chuẩn nào của Spring Framework để định nghĩa các bean và các dependency được inject vào chúng.
+      Tài liệu thường khuyến nghị sử dụng <strong>constructor injection</strong> để liên kết (wire up) các dependency, và sử dụng
+      <a href="https://docs.spring.io/spring-framework/docs/6.2.x/javadoc-api/org/springframework/context/annotation/ComponentScan.html" target="_blank" rel="noopener"><code>@ComponentScan</code></a>
+      để tìm các bean.
+    </p>
+
+    <h2>Tự động đăng ký các Component</h2>
+
+    <p>
+      Nếu bạn cấu trúc code theo gợi ý (đặt application class của bạn ở một <em>top package</em> — gói cấp cao nhất),
+      bạn có thể thêm
+      <a href="https://docs.spring.io/spring-framework/docs/6.2.x/javadoc-api/org/springframework/context/annotation/ComponentScan.html" target="_blank" rel="noopener"><code>@ComponentScan</code></a>
+      mà không cần bất kỳ tham số nào, hoặc sử dụng annotation
+      <a href="https://docs.spring.io/spring-boot/3.5.14/api/java/org/springframework/boot/autoconfigure/SpringBootApplication.html" target="_blank" rel="noopener"><code>@SpringBootApplication</code></a>
+      vốn đã ngầm bao gồm component scan.
+    </p>
+
+    <p>
+      Tất cả các thành phần (component) trong ứng dụng của bạn sẽ được tự động đăng ký dưới dạng Spring Bean, bao gồm:
+    </p>
+
+    <ul>
+      <li><a href="https://docs.spring.io/spring-framework/docs/6.2.x/javadoc-api/org/springframework/stereotype/Component.html" target="_blank" rel="noopener"><code>@Component</code></a></li>
+      <li><a href="https://docs.spring.io/spring-framework/docs/6.2.x/javadoc-api/org/springframework/stereotype/Service.html" target="_blank" rel="noopener"><code>@Service</code></a></li>
+      <li><a href="https://docs.spring.io/spring-framework/docs/6.2.x/javadoc-api/org/springframework/stereotype/Repository.html" target="_blank" rel="noopener"><code>@Repository</code></a></li>
+      <li><a href="https://docs.spring.io/spring-framework/docs/6.2.x/javadoc-api/org/springframework/stereotype/Controller.html" target="_blank" rel="noopener"><code>@Controller</code></a></li>
+      <li>Và một số annotation stereotype khác</li>
+    </ul>
+
+    <h2>Ví dụ về Constructor Injection</h2>
+
+    <p>
+      Ví dụ sau đây cho thấy một bean được đánh dấu
+      <a href="https://docs.spring.io/spring-framework/docs/6.2.x/javadoc-api/org/springframework/stereotype/Service.html" target="_blank" rel="noopener"><code>@Service</code></a>
+      sử dụng constructor injection để lấy bean <code>RiskAssessor</code> bắt buộc:
+    </p>
+
+    <h3>Java</h3>
+<pre><code>import org.springframework.stereotype.Service;
+
+@Service
+public class MyAccountService implements AccountService {
+
+	private final RiskAssessor riskAssessor;
+
+	public MyAccountService(RiskAssessor riskAssessor) {
+		this.riskAssessor = riskAssessor;
+	}
+
+	// ...
+
+}
+</code></pre>
+
+    <h3>Kotlin</h3>
+<pre><code>import org.springframework.stereotype.Service
+
+@Service
+class MyAccountService(private val riskAssessor: RiskAssessor) : AccountService
+</code></pre>
+
+    <h2>Bean có nhiều Constructor và @Autowired</h2>
+
+    <p>
+      Nếu một bean có nhiều hơn một constructor, bạn cần đánh dấu constructor mà bạn muốn Spring sử dụng bằng
+      <a href="https://docs.spring.io/spring-framework/docs/6.2.x/javadoc-api/org/springframework/beans/factory/annotation/Autowired.html" target="_blank" rel="noopener"><code>@Autowired</code></a>:
+    </p>
+
+    <h3>Java</h3>
+<pre><code>import java.io.PrintStream;
+
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.stereotype.Service;
+
+@Service
+public class MyAccountService implements AccountService {
+
+	private final RiskAssessor riskAssessor;
+
+	private final PrintStream out;
+
+	@Autowired
+	public MyAccountService(RiskAssessor riskAssessor) {
+		this.riskAssessor = riskAssessor;
+		this.out = System.out;
+	}
+
+	public MyAccountService(RiskAssessor riskAssessor, PrintStream out) {
+		this.riskAssessor = riskAssessor;
+		this.out = out;
+	}
+
+	// ...
+
+}
+</code></pre>
+
+    <h3>Kotlin</h3>
+<pre><code>import org.springframework.beans.factory.annotation.Autowired
+import org.springframework.stereotype.Service
+import java.io.PrintStream
+
+@Service
+class MyAccountService : AccountService {
+
+	private val riskAssessor: RiskAssessor
+
+	private val out: PrintStream
+
+	@Autowired
+	constructor(riskAssessor: RiskAssessor) {
+		this.riskAssessor = riskAssessor
+		out = System.out
+	}
+
+	constructor(riskAssessor: RiskAssessor, out: PrintStream) {
+		this.riskAssessor = riskAssessor
+		this.out = out
+	}
+
+	// ...
+
+}
+</code></pre>
+
+    <div class="admonition tip">
+      <p>
+        <strong>Mẹo:</strong> Hãy lưu ý cách dùng constructor injection cho phép trường <code>riskAssessor</code> được đánh dấu là <code>final</code>,
+        tức là sau đó nó không thể bị thay đổi. Điều này thúc đẩy tính bất biến (immutability) và an toàn luồng (thread safety).
+      </p>
+    </div>
+
+    <h2>Tóm tắt</h2>
+
+    <ul>
+      <li>Spring Boot khuyến nghị sử dụng <strong>constructor injection</strong> thay cho field injection hay setter injection.</li>
+      <li>Khi cấu trúc code hợp lý (application class ở top package), chỉ cần dùng <code>@SpringBootApplication</code> hoặc <code>@ComponentScan</code> không tham số là đủ để Spring quét và đăng ký tất cả bean trong classpath con.</li>
+      <li>Các stereotype annotation như <code>@Component</code>, <code>@Service</code>, <code>@Repository</code>, <code>@Controller</code> đều được tự động phát hiện trong quá trình component scan.</li>
+      <li>Nếu một class có nhiều constructor, hãy đánh dấu một constructor cụ thể bằng <code>@Autowired</code> để Spring biết cần dùng constructor nào khi tạo bean.</li>
+      <li>Constructor injection cho phép khai báo các dependency là <code>final</code>, qua đó hỗ trợ tính bất biến và an toàn luồng cho application context.</li>
+    </ul>
+
+    <nav id="page-nav" class="page-nav" aria-label="Điều hướng trang"></nav>
+  </main>
+</div>
+
+<footer id="site-footer" class="site-footer"></footer>
+
+</body>
+</html>

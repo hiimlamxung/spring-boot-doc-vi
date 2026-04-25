@@ -1,0 +1,291 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AMQP - Spring Boot 3.5.14 (Tiếng Việt)</title>
+<meta name="description" content="Bản dịch tiếng Việt của tài liệu Spring Boot 3.5.14 - AMQP">
+<link rel="stylesheet" href="../../styles.css">
+<script src="../../nav.js" defer></script>
+<script src="../../app.js" defer></script>
+</head>
+<body data-page="reference/messaging/amqp.html">
+
+<header id="site-header" class="site-header"></header>
+
+<div class="layout">
+  <aside id="sidebar" class="sidebar" aria-label="Mục lục"></aside>
+
+  <main class="main">
+    <h1>AMQP</h1>
+
+    <p>Advanced Message Queuing Protocol (AMQP) là một giao thức trung lập về nền tảng, ở mức wire-level dành cho middleware hướng thông điệp. Dự án Spring AMQP áp dụng các khái niệm cốt lõi của Spring vào việc phát triển các giải pháp messaging dựa trên AMQP. Spring Boot cung cấp một số tiện ích để làm việc với AMQP thông qua RabbitMQ, bao gồm starter <code>spring-boot-starter-amqp</code>.</p>
+
+    <h2 id="rabbitmq-support">Hỗ trợ RabbitMQ</h2>
+
+    <p><a href="https://www.rabbitmq.com/">RabbitMQ</a> là một message broker nhẹ, đáng tin cậy, có khả năng mở rộng và di động, dựa trên giao thức AMQP. Spring sử dụng RabbitMQ để giao tiếp thông qua giao thức AMQP.</p>
+
+    <p>Cấu hình RabbitMQ được điều khiển bởi các thuộc tính cấu hình bên ngoài trong <code>spring.rabbitmq.*</code>. Ví dụ, bạn có thể khai báo phần sau trong <code>application.properties</code>:</p>
+
+    <p><strong>Định dạng Properties:</strong></p>
+    <pre><code class="language-properties">spring.rabbitmq.host=localhost
+spring.rabbitmq.port=5672
+spring.rabbitmq.username=admin
+spring.rabbitmq.password=secret</code></pre>
+
+    <p><strong>Định dạng YAML:</strong></p>
+    <pre><code class="language-yaml">spring:
+  rabbitmq:
+    host: "localhost"
+    port: 5672
+    username: "admin"
+    password: "secret"</code></pre>
+
+    <p>Hoặc bạn có thể cấu hình cùng một kết nối bằng thuộc tính <code>addresses</code>:</p>
+
+    <p><strong>Định dạng Properties:</strong></p>
+    <pre><code class="language-properties">spring.rabbitmq.addresses=amqp://admin:secret@localhost</code></pre>
+
+    <p><strong>Định dạng YAML:</strong></p>
+    <pre><code class="language-yaml">spring:
+  rabbitmq:
+    addresses: "amqp://admin:secret@localhost"</code></pre>
+
+    <p>Khi chỉ định địa chỉ theo cách đó, các thuộc tính <code>host</code> và <code>port</code> sẽ bị bỏ qua. Nếu địa chỉ sử dụng giao thức <code>amqps</code>, hỗ trợ SSL sẽ được bật tự động.</p>
+
+    <p>Xem <a href="https://docs.spring.io/spring-boot/3.5.14/api/java/org/springframework/boot/autoconfigure/amqp/RabbitProperties.html"><code>RabbitProperties</code></a> để biết thêm các tùy chọn cấu hình dựa trên thuộc tính được hỗ trợ.</p>
+
+    <p>Để cấu hình các chi tiết ở mức thấp hơn của RabbitMQ <a href="https://rabbitmq.github.io/rabbitmq-java-client/api/current/com/rabbitmq/client/ConnectionFactory.html"><code>ConnectionFactory</code></a> được Spring AMQP sử dụng, hãy định nghĩa một bean <a href="https://docs.spring.io/spring-boot/3.5.14/api/java/org/springframework/boot/autoconfigure/amqp/ConnectionFactoryCustomizer.html"><code>ConnectionFactoryCustomizer</code></a>.</p>
+
+    <p>Nếu một bean <a href="https://docs.spring.io/spring-amqp/docs/3.2.x/api/org/springframework/amqp/rabbit/connection/ConnectionNameStrategy.html"><code>ConnectionNameStrategy</code></a> tồn tại trong context, nó sẽ được sử dụng tự động để đặt tên cho các kết nối được tạo bởi <a href="https://docs.spring.io/spring-amqp/docs/3.2.x/api/org/springframework/amqp/rabbit/connection/CachingConnectionFactory.html"><code>CachingConnectionFactory</code></a> đã được auto-configure.</p>
+
+    <p>Để thực hiện tùy chỉnh bổ sung trên toàn ứng dụng cho <a href="https://docs.spring.io/spring-amqp/docs/3.2.x/api/org/springframework/amqp/rabbit/core/RabbitTemplate.html"><code>RabbitTemplate</code></a>, hãy sử dụng một bean <a href="https://docs.spring.io/spring-boot/3.5.14/api/java/org/springframework/boot/autoconfigure/amqp/RabbitTemplateCustomizer.html"><code>RabbitTemplateCustomizer</code></a>.</p>
+
+    <p>Xem <a href="https://spring.io/blog/2010/06/14/understanding-amqp-the-protocol-used-by-rabbitmq/">Understanding AMQP, the protocol used by RabbitMQ</a> để biết thêm chi tiết.</p>
+
+    <h2 id="sending-a-message">Gửi một thông điệp</h2>
+
+    <p><a href="https://docs.spring.io/spring-amqp/docs/3.2.x/api/org/springframework/amqp/core/AmqpTemplate.html"><code>AmqpTemplate</code></a> và <a href="https://docs.spring.io/spring-amqp/docs/3.2.x/api/org/springframework/amqp/core/AmqpAdmin.html"><code>AmqpAdmin</code></a> của Spring được auto-configure, và bạn có thể autowire chúng trực tiếp vào các bean của riêng mình, như được hiển thị trong ví dụ sau:</p>
+
+    <p><strong>Java:</strong></p>
+    <pre><code class="language-java">import org.springframework.amqp.core.AmqpAdmin;
+import org.springframework.amqp.core.AmqpTemplate;
+import org.springframework.stereotype.Component;
+
+@Component
+public class MyBean {
+
+	private final AmqpAdmin amqpAdmin;
+
+	private final AmqpTemplate amqpTemplate;
+
+	public MyBean(AmqpAdmin amqpAdmin, AmqpTemplate amqpTemplate) {
+		this.amqpAdmin = amqpAdmin;
+		this.amqpTemplate = amqpTemplate;
+	}
+
+	// ...
+
+	public void someMethod() {
+		this.amqpAdmin.getQueueInfo("someQueue");
+	}
+
+	public void someOtherMethod() {
+		this.amqpTemplate.convertAndSend("hello");
+	}
+
+}</code></pre>
+
+    <p><strong>Kotlin:</strong></p>
+    <pre><code class="language-kotlin">import org.springframework.amqp.core.AmqpAdmin
+import org.springframework.amqp.core.AmqpTemplate
+import org.springframework.stereotype.Component
+
+@Component
+class MyBean(private val amqpAdmin: AmqpAdmin, private val amqpTemplate: AmqpTemplate) {
+
+	// ...
+
+	fun someMethod() {
+		amqpAdmin.getQueueInfo("someQueue")
+	}
+
+	fun someOtherMethod() {
+		amqpTemplate.convertAndSend("hello")
+	}
+
+}</code></pre>
+
+    <p><a href="https://docs.spring.io/spring-amqp/docs/3.2.x/api/org/springframework/amqp/rabbit/core/RabbitMessagingTemplate.html"><code>RabbitMessagingTemplate</code></a> có thể được inject theo cách tương tự. Nếu một bean <a href="https://docs.spring.io/spring-amqp/docs/3.2.x/api/org/springframework/amqp/support/converter/MessageConverter.html"><code>MessageConverter</code></a> được định nghĩa, nó sẽ được liên kết tự động với <a href="https://docs.spring.io/spring-amqp/docs/3.2.x/api/org/springframework/amqp/core/AmqpTemplate.html"><code>AmqpTemplate</code></a> đã được auto-configure.</p>
+
+    <p>Nếu cần, bất kỳ <a href="https://docs.spring.io/spring-amqp/docs/3.2.x/api/org/springframework/amqp/core/Queue.html"><code>Queue</code></a> nào được định nghĩa như một bean sẽ được sử dụng tự động để khai báo một queue tương ứng trên instance RabbitMQ.</p>
+
+    <p>Để thử lại các thao tác, bạn có thể bật retry trên <a href="https://docs.spring.io/spring-amqp/docs/3.2.x/api/org/springframework/amqp/core/AmqpTemplate.html"><code>AmqpTemplate</code></a> (ví dụ, trong trường hợp kết nối với broker bị mất):</p>
+
+    <p><strong>Định dạng Properties:</strong></p>
+    <pre><code class="language-properties">spring.rabbitmq.template.retry.enabled=true
+spring.rabbitmq.template.retry.initial-interval=2s</code></pre>
+
+    <p><strong>Định dạng YAML:</strong></p>
+    <pre><code class="language-yaml">spring:
+  rabbitmq:
+    template:
+      retry:
+        enabled: true
+        initial-interval: "2s"</code></pre>
+
+    <p>Retry bị tắt theo mặc định. Bạn cũng có thể tùy chỉnh <a href="https://docs.spring.io/spring-retry/docs/2.0.12/apidocs/org/springframework/retry/support/RetryTemplate.html"><code>RetryTemplate</code></a> bằng lập trình bằng cách khai báo một bean <a href="https://docs.spring.io/spring-boot/3.5.14/api/java/org/springframework/boot/autoconfigure/amqp/RabbitRetryTemplateCustomizer.html"><code>RabbitRetryTemplateCustomizer</code></a>.</p>
+
+    <p>Nếu bạn cần tạo thêm các instance <a href="https://docs.spring.io/spring-amqp/docs/3.2.x/api/org/springframework/amqp/rabbit/core/RabbitTemplate.html"><code>RabbitTemplate</code></a> hoặc nếu bạn muốn ghi đè giá trị mặc định, Spring Boot cung cấp một bean <a href="https://docs.spring.io/spring-boot/3.5.14/api/java/org/springframework/boot/autoconfigure/amqp/RabbitTemplateConfigurer.html"><code>RabbitTemplateConfigurer</code></a> mà bạn có thể sử dụng để khởi tạo một <a href="https://docs.spring.io/spring-amqp/docs/3.2.x/api/org/springframework/amqp/rabbit/core/RabbitTemplate.html"><code>RabbitTemplate</code></a> với các thiết lập tương tự như các factory được sử dụng bởi auto-configuration.</p>
+
+    <h2 id="sending-a-message-to-a-stream">Gửi một thông điệp đến Stream</h2>
+
+    <p>Để gửi một thông điệp đến một stream cụ thể, hãy chỉ định tên của stream, như được hiển thị trong ví dụ sau:</p>
+
+    <p><strong>Định dạng Properties:</strong></p>
+    <pre><code class="language-properties">spring.rabbitmq.stream.name=my-stream</code></pre>
+
+    <p><strong>Định dạng YAML:</strong></p>
+    <pre><code class="language-yaml">spring:
+  rabbitmq:
+    stream:
+      name: "my-stream"</code></pre>
+
+    <p>Nếu một bean <a href="https://docs.spring.io/spring-amqp/docs/3.2.x/api/org/springframework/amqp/support/converter/MessageConverter.html"><code>MessageConverter</code></a>, <a href="https://docs.spring.io/spring-amqp/docs/3.2.x/api/org/springframework/rabbit/stream/support/converter/StreamMessageConverter.html"><code>StreamMessageConverter</code></a>, hoặc <a href="https://docs.spring.io/spring-amqp/docs/3.2.x/api/org/springframework/rabbit/stream/producer/ProducerCustomizer.html"><code>ProducerCustomizer</code></a> được định nghĩa, nó sẽ được liên kết tự động với <a href="https://docs.spring.io/spring-amqp/docs/3.2.x/api/org/springframework/rabbit/stream/producer/RabbitStreamTemplate.html"><code>RabbitStreamTemplate</code></a> đã được auto-configure.</p>
+
+    <p>Nếu bạn cần tạo thêm các instance <a href="https://docs.spring.io/spring-amqp/docs/3.2.x/api/org/springframework/rabbit/stream/producer/RabbitStreamTemplate.html"><code>RabbitStreamTemplate</code></a> hoặc nếu bạn muốn ghi đè giá trị mặc định, Spring Boot cung cấp một bean <a href="https://docs.spring.io/spring-boot/3.5.14/api/java/org/springframework/boot/autoconfigure/amqp/RabbitStreamTemplateConfigurer.html"><code>RabbitStreamTemplateConfigurer</code></a> mà bạn có thể sử dụng để khởi tạo một <a href="https://docs.spring.io/spring-amqp/docs/3.2.x/api/org/springframework/rabbit/stream/producer/RabbitStreamTemplate.html"><code>RabbitStreamTemplate</code></a> với các thiết lập tương tự như các factory được sử dụng bởi auto-configuration.</p>
+
+    <h2 id="receiving-a-message">Nhận một thông điệp</h2>
+
+    <p>Khi hạ tầng Rabbit có sẵn, bất kỳ bean nào cũng có thể được chú thích bằng <a href="https://docs.spring.io/spring-amqp/docs/3.2.x/api/org/springframework/amqp/rabbit/annotation/RabbitListener.html"><code>@RabbitListener</code></a> để tạo một listener endpoint. Nếu chưa có <a href="https://docs.spring.io/spring-amqp/docs/3.2.x/api/org/springframework/amqp/rabbit/listener/RabbitListenerContainerFactory.html"><code>RabbitListenerContainerFactory</code></a> nào được định nghĩa, một <a href="https://docs.spring.io/spring-amqp/docs/3.2.x/api/org/springframework/amqp/rabbit/config/SimpleRabbitListenerContainerFactory.html"><code>SimpleRabbitListenerContainerFactory</code></a> mặc định sẽ được cấu hình tự động và bạn có thể chuyển sang một direct container bằng cách sử dụng thuộc tính <code>spring.rabbitmq.listener.type</code>. Nếu một bean <a href="https://docs.spring.io/spring-amqp/docs/3.2.x/api/org/springframework/amqp/support/converter/MessageConverter.html"><code>MessageConverter</code></a> hoặc <a href="https://docs.spring.io/spring-amqp/docs/3.2.x/api/org/springframework/amqp/rabbit/retry/MessageRecoverer.html"><code>MessageRecoverer</code></a> được định nghĩa, nó sẽ được liên kết tự động với factory mặc định.</p>
+
+    <p>Component mẫu sau đây tạo một listener endpoint trên queue <code>someQueue</code>:</p>
+
+    <p><strong>Java:</strong></p>
+    <pre><code class="language-java">import org.springframework.amqp.rabbit.annotation.RabbitListener;
+import org.springframework.stereotype.Component;
+
+@Component
+public class MyBean {
+
+	@RabbitListener(queues = "someQueue")
+	public void processMessage(String content) {
+		// ...
+	}
+
+}</code></pre>
+
+    <p><strong>Kotlin:</strong></p>
+    <pre><code class="language-kotlin">import org.springframework.amqp.rabbit.annotation.RabbitListener
+import org.springframework.stereotype.Component
+
+@Component
+class MyBean {
+
+	@RabbitListener(queues = ["someQueue"])
+	fun processMessage(content: String?) {
+		// ...
+	}
+
+}</code></pre>
+
+    <p>Xem <a href="https://docs.spring.io/spring-amqp/docs/3.2.x/api/org/springframework/amqp/rabbit/annotation/EnableRabbit.html"><code>@EnableRabbit</code></a> để biết thêm chi tiết.</p>
+
+    <p>Nếu bạn cần tạo thêm các instance <a href="https://docs.spring.io/spring-amqp/docs/3.2.x/api/org/springframework/amqp/rabbit/listener/RabbitListenerContainerFactory.html"><code>RabbitListenerContainerFactory</code></a> hoặc nếu bạn muốn ghi đè giá trị mặc định, Spring Boot cung cấp một <a href="https://docs.spring.io/spring-boot/3.5.14/api/java/org/springframework/boot/autoconfigure/amqp/SimpleRabbitListenerContainerFactoryConfigurer.html"><code>SimpleRabbitListenerContainerFactoryConfigurer</code></a> và một <a href="https://docs.spring.io/spring-boot/3.5.14/api/java/org/springframework/boot/autoconfigure/amqp/DirectRabbitListenerContainerFactoryConfigurer.html"><code>DirectRabbitListenerContainerFactoryConfigurer</code></a> mà bạn có thể sử dụng để khởi tạo một <a href="https://docs.spring.io/spring-amqp/docs/3.2.x/api/org/springframework/amqp/rabbit/config/SimpleRabbitListenerContainerFactory.html"><code>SimpleRabbitListenerContainerFactory</code></a> và một <a href="https://docs.spring.io/spring-amqp/docs/3.2.x/api/org/springframework/amqp/rabbit/config/DirectRabbitListenerContainerFactory.html"><code>DirectRabbitListenerContainerFactory</code></a> với các thiết lập tương tự như các factory được sử dụng bởi auto-configuration.</p>
+
+    <p>Loại container bạn chọn không quan trọng. Hai bean đó được expose bởi auto-configuration.</p>
+
+    <p>Ví dụ, lớp cấu hình sau expose một factory khác sử dụng một <a href="https://docs.spring.io/spring-amqp/docs/3.2.x/api/org/springframework/amqp/support/converter/MessageConverter.html"><code>MessageConverter</code></a> cụ thể:</p>
+
+    <p><strong>Java:</strong></p>
+    <pre><code class="language-java">import org.springframework.amqp.rabbit.config.SimpleRabbitListenerContainerFactory;
+import org.springframework.amqp.rabbit.connection.ConnectionFactory;
+import org.springframework.boot.autoconfigure.amqp.SimpleRabbitListenerContainerFactoryConfigurer;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Configuration;
+
+@Configuration(proxyBeanMethods = false)
+public class MyRabbitConfiguration {
+
+	@Bean
+	public SimpleRabbitListenerContainerFactory myFactory(SimpleRabbitListenerContainerFactoryConfigurer configurer) {
+		SimpleRabbitListenerContainerFactory factory = new SimpleRabbitListenerContainerFactory();
+		ConnectionFactory connectionFactory = getCustomConnectionFactory();
+		configurer.configure(factory, connectionFactory);
+		factory.setMessageConverter(new MyMessageConverter());
+		return factory;
+	}
+
+	private ConnectionFactory getCustomConnectionFactory() {
+		return ...
+	}
+
+}</code></pre>
+
+    <p><strong>Kotlin:</strong></p>
+    <pre><code class="language-kotlin">import org.springframework.amqp.rabbit.config.SimpleRabbitListenerContainerFactory
+import org.springframework.amqp.rabbit.connection.ConnectionFactory
+import org.springframework.boot.autoconfigure.amqp.SimpleRabbitListenerContainerFactoryConfigurer
+import org.springframework.context.annotation.Bean
+import org.springframework.context.annotation.Configuration
+
+@Configuration(proxyBeanMethods = false)
+class MyRabbitConfiguration {
+
+	@Bean
+	fun myFactory(configurer: SimpleRabbitListenerContainerFactoryConfigurer): SimpleRabbitListenerContainerFactory {
+		val factory = SimpleRabbitListenerContainerFactory()
+		val connectionFactory = getCustomConnectionFactory()
+		configurer.configure(factory, connectionFactory)
+		factory.setMessageConverter(MyMessageConverter())
+		return factory
+	}
+
+	fun getCustomConnectionFactory() : ConnectionFactory? {
+		return ...
+	}
+
+}</code></pre>
+
+    <p>Sau đó, bạn có thể sử dụng factory đó trong bất kỳ phương thức nào được chú thích bằng <a href="https://docs.spring.io/spring-amqp/docs/3.2.x/api/org/springframework/amqp/rabbit/annotation/RabbitListener.html"><code>@RabbitListener</code></a>, như sau:</p>
+
+    <p><strong>Java:</strong></p>
+    <pre><code class="language-java">import org.springframework.amqp.rabbit.annotation.RabbitListener;
+import org.springframework.stereotype.Component;
+
+@Component
+public class MyBean {
+
+	@RabbitListener(queues = "someQueue", containerFactory = "myFactory")
+	public void processMessage(String content) {
+		// ...
+	}
+
+}</code></pre>
+
+    <p><strong>Kotlin:</strong></p>
+    <pre><code class="language-kotlin">import org.springframework.amqp.rabbit.annotation.RabbitListener
+import org.springframework.stereotype.Component
+
+@Component
+class MyBean {
+
+	@RabbitListener(queues = ["someQueue"], containerFactory = "myFactory")
+	fun processMessage(content: String?) {
+		// ...
+	}
+
+}</code></pre>
+
+    <p>Bạn có thể bật retry để xử lý các tình huống khi listener của bạn ném ra ngoại lệ. Theo mặc định, <a href="https://docs.spring.io/spring-amqp/docs/3.2.x/api/org/springframework/amqp/rabbit/retry/RejectAndDontRequeueRecoverer.html"><code>RejectAndDontRequeueRecoverer</code></a> được sử dụng, nhưng bạn có thể định nghĩa một <a href="https://docs.spring.io/spring-amqp/docs/3.2.x/api/org/springframework/amqp/rabbit/retry/MessageRecoverer.html"><code>MessageRecoverer</code></a> của riêng mình. Khi các lần thử lại đã hết, thông điệp sẽ bị từ chối và bị loại bỏ hoặc được định tuyến đến một dead-letter exchange nếu broker được cấu hình để làm như vậy. Theo mặc định, retry bị tắt. Bạn cũng có thể tùy chỉnh <a href="https://docs.spring.io/spring-retry/docs/2.0.12/apidocs/org/springframework/retry/support/RetryTemplate.html"><code>RetryTemplate</code></a> bằng lập trình bằng cách khai báo một bean <a href="https://docs.spring.io/spring-boot/3.5.14/api/java/org/springframework/boot/autoconfigure/amqp/RabbitRetryTemplateCustomizer.html"><code>RabbitRetryTemplateCustomizer</code></a>.</p>
+
+    <p>Theo mặc định, nếu retry bị tắt và listener ném ra ngoại lệ, việc gửi sẽ được thử lại vô hạn. Bạn có thể sửa đổi hành vi này theo hai cách: Đặt thuộc tính <code>defaultRequeueRejected</code> thành <code>false</code> để không có lần gửi lại nào được thử, hoặc ném ra một <a href="https://docs.spring.io/spring-amqp/docs/3.2.x/api/org/springframework/amqp/AmqpRejectAndDontRequeueException.html"><code>AmqpRejectAndDontRequeueException</code></a> để báo hiệu rằng thông điệp nên bị từ chối. Cách thứ hai là cơ chế được sử dụng khi retry được bật và đạt đến số lần thử gửi tối đa.</p>
+
+    <nav id="page-nav" class="page-nav" aria-label="Điều hướng trang"></nav>
+  </main>
+</div>
+
+<footer id="site-footer" class="site-footer"></footer>
+
+</body>
+</html>

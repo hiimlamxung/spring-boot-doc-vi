@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Shutdown (shutdown) - Actuator REST APIs - Spring Boot 3.5.14 (Tiếng Việt)</title>
+<meta name="description" content="Bản dịch tiếng Việt của tài liệu Spring Boot 3.5.14 - Actuator endpoint: Shutdown">
+<link rel="stylesheet" href="../styles.css">
+<script src="../nav.js" defer></script>
+<script src="../app.js" defer></script>
+</head>
+<body data-page="rest-api/shutdown.html">
+
+<header id="site-header" class="site-header"></header>
+
+<div class="layout">
+  <aside id="sidebar" class="sidebar" aria-label="Mục lục"></aside>
+
+  <main class="main">
+    <h1>Shutdown (shutdown)</h1>
+
+    <p>Endpoint <code>shutdown</code> được sử dụng để tắt (shut down) ứng dụng.</p>
+
+    <div class="admonition note">
+      <p><strong>Lưu ý:</strong> Endpoint <code>shutdown</code> bị disable theo mặc định. Để bật, bạn cần thiết lập thuộc tính cấu hình <code>management.endpoint.shutdown.access</code> thành <code>unrestricted</code> hoặc thiết lập <code>management.endpoints.access.default</code> thành <code>unrestricted</code> và không ghi đè cụ thể access cho endpoint <code>shutdown</code>.</p>
+    </div>
+
+    <h2 id="shutting-down">Tắt ứng dụng</h2>
+
+    <p>Để tắt ứng dụng, hãy thực hiện một request <code>POST</code> tới <code>/actuator/shutdown</code>, như được minh họa trong ví dụ curl bên dưới:</p>
+
+    <pre><code>$ curl 'http://localhost:8080/actuator/shutdown' -i -X POST</code></pre>
+
+    <p>Kết quả là một response tương tự như sau:</p>
+
+    <pre><code>HTTP/1.1 200 OK
+Content-Type: application/vnd.spring-boot.actuator.v3+json
+Content-Length: 41
+
+{
+  "message" : "Shutting down, bye..."
+}</code></pre>
+
+    <h2 id="response-structure">Cấu trúc Response</h2>
+
+    <p>Response chứa thông tin chi tiết về kết quả của request shutdown. Bảng sau mô tả cấu trúc của response:</p>
+
+    <table>
+      <thead>
+        <tr>
+          <th>Path</th>
+          <th>Type</th>
+          <th>Mô tả</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><code>message</code></td>
+          <td><code>String</code></td>
+          <td>Thông điệp mô tả kết quả của request.</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <nav id="page-nav" class="page-nav" aria-label="Điều hướng trang"></nav>
+  </main>
+</div>
+
+<footer id="site-footer" class="site-footer"></footer>
+
+</body>
+</html>

@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Database Initialization - Spring Boot 3.5.14 (Tiếng Việt)</title>
+<meta name="description" content="Bản dịch tiếng Việt của tài liệu Spring Boot 3.5.14 - How-to: Database Initialization">
+<link rel="stylesheet" href="../styles.css">
+<script src="../nav.js" defer></script>
+<script src="../app.js" defer></script>
+</head>
+<body data-page="how-to-guides/data-initialization.html">
+
+<header id="site-header" class="site-header"></header>
+
+<div class="layout">
+  <aside id="sidebar" class="sidebar" aria-label="Mục lục"></aside>
+
+  <main class="main">
+    <h1>Database Initialization (Khởi tạo Database)</h1>
+
+    <div class="admonition important">
+      <p><strong>Quan trọng:</strong> Để dùng phiên bản ổn định mới nhất, vui lòng tham khảo <a href="https://docs.spring.io/spring-boot/how-to/data-initialization.html">Spring Boot 4.0.6</a>!</p>
+    </div>
+
+    <p>Một SQL database có thể được khởi tạo theo nhiều cách khác nhau tùy thuộc vào stack bạn đang sử dụng. Tất nhiên, bạn cũng có thể thực hiện thủ công, miễn là database là một tiến trình riêng biệt. Khuyến nghị nên dùng một cơ chế duy nhất để tạo schema.</p>
+
+    <section id="howto.data-initialization.using-hibernate">
+      <h2>Khởi tạo Database bằng Hibernate</h2>
+      <p>Bạn có thể đặt <code>spring.jpa.hibernate.ddl-auto</code> để kiểm soát việc khởi tạo database của Hibernate. Các giá trị được hỗ trợ là <code>none</code>, <code>validate</code>, <code>update</code>, <code>create</code>, và <code>create-drop</code>. Spring Boot sẽ chọn giá trị mặc định cho bạn dựa trên việc bạn có đang dùng embedded database hay không. Một embedded database được nhận diện bằng cách xem xét kiểu <a href="https://docs.oracle.com/en/java/javase/17/docs/api/java.sql/java/sql/Connection.html"><code>Connection</code></a> và JDBC url. <code>hsqldb</code>, <code>h2</code>, hoặc <code>derby</code> là các embedded database, các loại khác thì không. Nếu phát hiện embedded database và không có schema manager (Flyway hoặc Liquibase) nào được phát hiện, <code>ddl-auto</code> mặc định là <code>create-drop</code>. Trong tất cả các trường hợp khác, mặc định là <code>none</code>.</p>
+
+      <p>Hãy cẩn thận khi chuyển từ in-memory sang database 'thật' rằng bạn không nên giả định về sự tồn tại của các bảng và dữ liệu trên nền tảng mới. Bạn phải đặt <code>ddl-auto</code> một cách rõ ràng hoặc dùng một trong các cơ chế khác để khởi tạo database.</p>
+
+      <div class="admonition note">
+        <p><strong>Ghi chú:</strong> Bạn có thể xuất ra quá trình tạo schema bằng cách bật logger <code>org.hibernate.SQL</code>. Việc này được thực hiện tự động cho bạn nếu bạn bật <a href="https://docs.spring.io/spring-boot/3.5/reference/features/logging.html#features.logging.console-output">debug mode</a>.</p>
+      </div>
+
+      <p>Ngoài ra, một file tên là <code>import.sql</code> ở thư mục gốc của classpath sẽ được thực thi khi khởi động nếu Hibernate tạo schema từ đầu (nghĩa là, nếu thuộc tính <code>ddl-auto</code> được đặt thành <code>create</code> hoặc <code>create-drop</code>). Điều này có thể hữu ích cho demo và testing nếu bạn cẩn thận, nhưng có lẽ không phải là thứ bạn muốn có trên classpath ở môi trường production. Đó là một tính năng của Hibernate (và không liên quan gì đến Spring).</p>
+    </section>
+
+    <section id="howto.data-initialization.using-basic-sql-scripts">
+      <h2>Khởi tạo Database bằng Basic SQL Scripts</h2>
+      <p>Spring Boot có thể tự động tạo schema (DDL scripts) cho JDBC <a href="https://docs.oracle.com/en/java/javase/17/docs/api/java.sql/javax/sql/DataSource.html"><code>DataSource</code></a> hoặc R2DBC <a href="https://r2dbc.io/spec/1.0.0.RELEASE/api/io/r2dbc/spi/ConnectionFactory.html"><code>ConnectionFactory</code></a> của bạn và khởi tạo dữ liệu (DML scripts).</p>
+
+      <p>Mặc định, nó load schema scripts từ <code>optional:classpath*:schema.sql</code> và data scripts từ <code>optional:classpath*:data.sql</code>. Vị trí của các schema và data scripts này có thể được tùy chỉnh tương ứng bằng <code>spring.sql.init.schema-locations</code> và <code>spring.sql.init.data-locations</code>. Tiền tố <code>optional:</code> nghĩa là ứng dụng vẫn sẽ khởi động kể cả khi các file không tồn tại. Để ứng dụng không khởi động được khi các file vắng mặt, hãy bỏ tiền tố <code>optional:</code>.</p>
+
+      <p>Ngoài ra, Spring Boot xử lý các file <code>optional:classpath*:schema-${platform}.sql</code> và <code>optional:classpath*:data-${platform}.sql</code> (nếu có), trong đó <code>${platform}</code> là giá trị của <code>spring.sql.init.platform</code>. Điều này cho phép bạn chuyển sang các script đặc thù cho database nếu cần. Ví dụ, bạn có thể chọn đặt nó thành tên vendor của database (<code>hsqldb</code>, <code>h2</code>, <code>oracle</code>, <code>mysql</code>, <code>postgresql</code>, v.v.).</p>
+
+      <p>Mặc định, việc khởi tạo SQL database chỉ được thực hiện khi sử dụng embedded in-memory database. Để luôn khởi tạo SQL database, bất kể loại nào, hãy đặt <code>spring.sql.init.mode</code> thành <code>always</code>. Tương tự, để vô hiệu hóa khởi tạo, hãy đặt <code>spring.sql.init.mode</code> thành <code>never</code>. Mặc định, Spring Boot bật tính năng fail-fast của script-based database initializer. Nghĩa là nếu các script gây ra exception, ứng dụng sẽ không khởi động được. Bạn có thể tinh chỉnh hành vi đó bằng cách đặt <code>spring.sql.init.continue-on-error</code>.</p>
+
+      <p>Khởi tạo Script-based <a href="https://docs.oracle.com/en/java/javase/17/docs/api/java.sql/javax/sql/DataSource.html"><code>DataSource</code></a>, mặc định, được thực hiện trước khi bất kỳ JPA <a href="https://jakarta.ee/specifications/persistence/3.1/apidocs/jakarta.persistence/jakarta/persistence/EntityManagerFactory.html"><code>EntityManagerFactory</code></a> bean nào được tạo. <code>schema.sql</code> có thể được dùng để tạo schema cho các entity được quản lý bởi JPA và <code>data.sql</code> có thể được dùng để populate dữ liệu vào đó. Mặc dù chúng tôi không khuyến nghị dùng nhiều công nghệ khởi tạo data source, nếu bạn muốn script-based <a href="https://docs.oracle.com/en/java/javase/17/docs/api/java.sql/javax/sql/DataSource.html"><code>DataSource</code></a> initialization có thể xây dựng dựa trên schema được tạo bởi Hibernate, hãy đặt <code>spring.jpa.defer-datasource-initialization</code> thành <code>true</code>. Việc này sẽ trì hoãn việc khởi tạo data source cho đến sau khi tất cả các <a href="https://jakarta.ee/specifications/persistence/3.1/apidocs/jakarta.persistence/jakarta/persistence/EntityManagerFactory.html"><code>EntityManagerFactory</code></a> bean đã được tạo và khởi tạo. Khi đó <code>schema.sql</code> có thể được dùng để bổ sung vào schema đã được Hibernate tạo và <code>data.sql</code> có thể được dùng để populate dữ liệu.</p>
+
+      <div class="admonition note">
+        <p><strong>Ghi chú:</strong> Các script khởi tạo hỗ trợ <code>--</code> cho single line comment và <code>/* */</code> cho block comment. Các định dạng comment khác không được hỗ trợ.</p>
+      </div>
+
+      <p>Nếu bạn đang dùng <a href="#howto.data-initialization.migration-tool">công cụ migration database cấp cao hơn</a>, như Flyway hoặc Liquibase, bạn nên dùng riêng chúng để tạo và khởi tạo schema. Việc dùng các script <code>schema.sql</code> và <code>data.sql</code> cơ bản cùng với Flyway hoặc Liquibase không được khuyến nghị và sự hỗ trợ này sẽ bị loại bỏ trong bản phát hành tương lai.</p>
+
+      <p>Nếu bạn cần khởi tạo dữ liệu test bằng công cụ migration database cấp cao hơn, vui lòng xem các phần về <a href="#howto.data-initialization.migration-tool.flyway-tests">Flyway</a> và <a href="#howto.data-initialization.migration-tool.liquibase-tests">Liquibase</a>.</p>
+    </section>
+
+    <section id="howto.data-initialization.batch">
+      <h2>Khởi tạo Spring Batch Database</h2>
+      <p>Nếu bạn dùng Spring Batch, nó đi kèm sẵn với các SQL initialization script cho hầu hết các nền tảng database phổ biến. Spring Boot có thể phát hiện loại database của bạn và thực thi các script đó khi khởi động. Nếu bạn dùng embedded database, điều này diễn ra mặc định. Bạn cũng có thể bật nó cho bất kỳ loại database nào, như ví dụ sau:</p>
+
+      <div class="tabs">
+        <h4>Properties</h4>
+        <pre><code class="language-properties">spring.batch.jdbc.initialize-schema=always</code></pre>
+
+        <h4>YAML</h4>
+        <pre><code class="language-yaml">spring:
+  batch:
+    jdbc:
+      initialize-schema: "always"</code></pre>
+      </div>
+
+      <p>Bạn cũng có thể tắt việc khởi tạo một cách rõ ràng bằng cách đặt <code>spring.batch.jdbc.initialize-schema</code> thành <code>never</code>.</p>
+    </section>
+
+    <section id="howto.data-initialization.migration-tool">
+      <h2>Sử dụng công cụ Migration Database cấp cao hơn</h2>
+      <p>Spring Boot hỗ trợ hai công cụ migration cấp cao: <a href="https://flywaydb.org/">Flyway</a> và <a href="https://www.liquibase.org/">Liquibase</a>.</p>
+
+      <section id="howto.data-initialization.migration-tool.flyway">
+        <h3>Thực thi Flyway Database Migrations khi khởi động</h3>
+        <p>Để tự động chạy Flyway database migration khi khởi động, hãy thêm Flyway module phù hợp vào classpath của bạn. In-memory và file-based database được hỗ trợ bởi <code>org.flywaydb:flyway-core</code>. Ngược lại, một module đặc thù cho database là cần thiết. Ví dụ, dùng <code>org.flywaydb:flyway-database-postgresql</code> với PostgreSQL và <code>org.flywaydb:flyway-mysql</code> với MySQL. Xem <a href="https://documentation.red-gate.com/fd/supported-databases-and-versions-143754067.html">tài liệu Flyway</a> để biết thêm chi tiết.</p>
+
+        <p>Thường thì các migration là các script có dạng <code>V&lt;VERSION&gt;__&lt;NAME&gt;.sql</code> (với <code>&lt;VERSION&gt;</code> là version được phân tách bằng dấu gạch dưới, như '1' hoặc '2_1'). Mặc định, chúng nằm trong thư mục có tên là <code>classpath:db/migration</code>, nhưng bạn có thể thay đổi vị trí đó bằng cách đặt <code>spring.flyway.locations</code>. Đây là danh sách các vị trí <code>classpath:</code> hoặc <code>filesystem:</code> được phân tách bằng dấu phẩy. Ví dụ, cấu hình sau sẽ tìm kiếm script trong cả vị trí classpath mặc định và thư mục <code>/opt/migration</code>:</p>
+
+        <div class="tabs">
+          <h4>Properties</h4>
+          <pre><code class="language-properties">spring.flyway.locations=classpath:db/migration,filesystem:/opt/migration</code></pre>
+
+          <h4>YAML</h4>
+          <pre><code class="language-yaml">spring:
+  flyway:
+    locations: "classpath:db/migration,filesystem:/opt/migration"</code></pre>
+        </div>
+
+        <p>Bạn cũng có thể thêm placeholder đặc biệt <code>{vendor}</code> để dùng các script đặc thù theo vendor. Giả sử như sau:</p>
+
+        <div class="tabs">
+          <h4>Properties</h4>
+          <pre><code class="language-properties">spring.flyway.locations=classpath:db/migration/{vendor}</code></pre>
+
+          <h4>YAML</h4>
+          <pre><code class="language-yaml">spring:
+  flyway:
+    locations: "classpath:db/migration/{vendor}"</code></pre>
+        </div>
+
+        <p>Thay vì dùng <code>db/migration</code>, cấu hình ở trên đặt thư mục để dùng theo loại database (như <code>db/migration/mysql</code> cho MySQL). Danh sách các database được hỗ trợ có sẵn trong <a href="https://docs.spring.io/spring-boot/3.5.14/api/java/org/springframework/boot/jdbc/DatabaseDriver.html"><code>DatabaseDriver</code></a>.</p>
+
+        <p>Migration cũng có thể được viết bằng Java. Flyway sẽ được auto-configure với bất kỳ bean nào triển khai <a href="https://javadoc.io/doc/org.flywaydb/flyway-core/11.7.2/org/flywaydb/core/api/migration/JavaMigration.html"><code>JavaMigration</code></a>.</p>
+
+        <p><a href="https://docs.spring.io/spring-boot/3.5.14/api/java/org/springframework/boot/autoconfigure/flyway/FlywayProperties.html"><code>FlywayProperties</code></a> cung cấp hầu hết các thiết lập của Flyway và một bộ nhỏ các thuộc tính bổ sung có thể được dùng để vô hiệu hóa migration hoặc tắt việc kiểm tra vị trí. Nếu bạn cần kiểm soát cấu hình nhiều hơn, hãy cân nhắc đăng ký một <a href="https://docs.spring.io/spring-boot/3.5.14/api/java/org/springframework/boot/autoconfigure/flyway/FlywayConfigurationCustomizer.html"><code>FlywayConfigurationCustomizer</code></a> bean.</p>
+
+        <p>Spring Boot gọi <code>Flyway.migrate()</code> để thực hiện database migration. Nếu bạn muốn kiểm soát nhiều hơn, hãy cung cấp một <a href="https://docs.spring.io/spring-framework/docs/6.2.x/javadoc-api/org/springframework/context/annotation/Bean.html"><code>@Bean</code></a> triển khai <a href="https://docs.spring.io/spring-boot/3.5.14/api/java/org/springframework/boot/autoconfigure/flyway/FlywayMigrationStrategy.html"><code>FlywayMigrationStrategy</code></a>.</p>
+
+        <p>Flyway hỗ trợ <a href="https://documentation.red-gate.com/fd/callbacks-275218509.html">callback</a> SQL và Java. Để dùng SQL-based callback, hãy đặt các script callback trong thư mục <code>classpath:db/migration</code>. Để dùng Java-based callback, hãy tạo một hoặc nhiều bean triển khai <a href="https://javadoc.io/doc/org.flywaydb/flyway-core/11.7.2/org/flywaydb/core/api/callback/Callback.html"><code>Callback</code></a>. Bất kỳ bean nào như vậy sẽ tự động được đăng ký với <a href="https://javadoc.io/doc/org.flywaydb/flyway-core/11.7.2/org/flywaydb/core/Flyway.html"><code>Flyway</code></a>. Chúng có thể được sắp xếp thứ tự bằng cách dùng <a href="https://docs.spring.io/spring-framework/docs/6.2.x/javadoc-api/org/springframework/core/annotation/Order.html"><code>@Order</code></a> hoặc bằng cách triển khai <a href="https://docs.spring.io/spring-framework/docs/6.2.x/javadoc-api/org/springframework/core/Ordered.html"><code>Ordered</code></a>.</p>
+
+        <p>Mặc định, Flyway tự động wire (<code>@Primary</code>) <a href="https://docs.oracle.com/en/java/javase/17/docs/api/java.sql/javax/sql/DataSource.html"><code>DataSource</code></a> trong context của bạn và sử dụng nó cho migration. Nếu bạn muốn dùng một <a href="https://docs.oracle.com/en/java/javase/17/docs/api/java.sql/javax/sql/DataSource.html"><code>DataSource</code></a> khác, bạn có thể tạo một cái và đánh dấu <a href="https://docs.spring.io/spring-framework/docs/6.2.x/javadoc-api/org/springframework/context/annotation/Bean.html"><code>@Bean</code></a> của nó là <a href="https://docs.spring.io/spring-boot/3.5.14/api/java/org/springframework/boot/autoconfigure/flyway/FlywayDataSource.html"><code>@FlywayDataSource</code></a>. Nếu bạn làm vậy và muốn có hai data source (ví dụ bằng cách giữ lại <a href="https://docs.oracle.com/en/java/javase/17/docs/api/java.sql/javax/sql/DataSource.html"><code>DataSource</code></a> được auto-configure chính), hãy nhớ đặt thuộc tính <code>defaultCandidate</code> của annotation <a href="https://docs.spring.io/spring-framework/docs/6.2.x/javadoc-api/org/springframework/context/annotation/Bean.html"><code>@Bean</code></a> thành <code>false</code>. Hoặc, bạn có thể dùng <a href="https://docs.oracle.com/en/java/javase/17/docs/api/java.sql/javax/sql/DataSource.html"><code>DataSource</code></a> native của Flyway bằng cách đặt <code>spring.flyway.[url,user,password]</code> trong external properties. Việc đặt một trong <code>spring.flyway.url</code> hoặc <code>spring.flyway.user</code> là đủ để Flyway dùng <a href="https://docs.oracle.com/en/java/javase/17/docs/api/java.sql/javax/sql/DataSource.html"><code>DataSource</code></a> riêng của nó. Nếu bất kỳ thuộc tính nào trong ba thuộc tính chưa được đặt, giá trị của thuộc tính <code>spring.datasource</code> tương đương sẽ được dùng.</p>
+
+        <p>Bạn cũng có thể dùng Flyway để cung cấp dữ liệu cho các kịch bản cụ thể. Ví dụ, bạn có thể đặt các migration đặc thù cho test trong <code>src/test/resources</code> và chúng sẽ chỉ được chạy khi ứng dụng của bạn khởi động cho mục đích testing. Ngoài ra, bạn có thể dùng cấu hình đặc thù theo profile để tùy chỉnh <code>spring.flyway.locations</code> sao cho một số migration nhất định chỉ chạy khi một profile cụ thể đang active. Ví dụ, trong <code>application-dev.properties</code>, bạn có thể chỉ định thiết lập sau:</p>
+
+        <div class="tabs">
+          <h4>Properties</h4>
+          <pre><code class="language-properties">spring.flyway.locations=classpath:/db/migration,classpath:/dev/db/migration</code></pre>
+
+          <h4>YAML</h4>
+          <pre><code class="language-yaml">spring:
+  flyway:
+    locations: "classpath:/db/migration,classpath:/dev/db/migration"</code></pre>
+        </div>
+
+        <p>Với thiết lập đó, các migration trong <code>dev/db/migration</code> chỉ chạy khi profile <code>dev</code> đang active.</p>
+      </section>
+
+      <section id="howto.data-initialization.migration-tool.liquibase">
+        <h3>Thực thi Liquibase Database Migrations khi khởi động</h3>
+        <p>Để tự động chạy Liquibase database migration khi khởi động, hãy thêm <code>org.liquibase:liquibase-core</code> vào classpath của bạn.</p>
+
+        <div class="admonition note">
+          <p><strong>Ghi chú:</strong> Khi bạn thêm <code>org.liquibase:liquibase-core</code> vào classpath, các database migration mặc định sẽ chạy cả khi ứng dụng khởi động và trước khi các test của bạn chạy. Hành vi này có thể được tùy chỉnh bằng cách dùng thuộc tính <code>spring.liquibase.enabled</code>, đặt các giá trị khác nhau trong cấu hình <code>main</code> và <code>test</code>. Không thể dùng hai cách khác nhau để khởi tạo database (ví dụ Liquibase cho khởi động ứng dụng, JPA cho việc chạy test).</p>
+        </div>
+
+        <p>Mặc định, master change log được đọc từ <code>db/changelog/db.changelog-master.yaml</code>, nhưng bạn có thể thay đổi vị trí bằng cách đặt <code>spring.liquibase.change-log</code>. Ngoài YAML, Liquibase còn hỗ trợ các định dạng change log JSON, XML và SQL.</p>
+
+        <p>Mặc định, Liquibase tự động wire (<code>@Primary</code>) <a href="https://docs.oracle.com/en/java/javase/17/docs/api/java.sql/javax/sql/DataSource.html"><code>DataSource</code></a> trong context của bạn và dùng nó cho migration. Nếu bạn cần dùng một <a href="https://docs.oracle.com/en/java/javase/17/docs/api/java.sql/javax/sql/DataSource.html"><code>DataSource</code></a> khác, bạn có thể tạo một cái và đánh dấu <a href="https://docs.spring.io/spring-framework/docs/6.2.x/javadoc-api/org/springframework/context/annotation/Bean.html"><code>@Bean</code></a> của nó là <a href="https://docs.spring.io/spring-boot/3.5.14/api/java/org/springframework/boot/autoconfigure/liquibase/LiquibaseDataSource.html"><code>@LiquibaseDataSource</code></a>. Nếu bạn làm vậy và muốn có hai data source (ví dụ bằng cách giữ lại <a href="https://docs.oracle.com/en/java/javase/17/docs/api/java.sql/javax/sql/DataSource.html"><code>DataSource</code></a> được auto-configure chính), hãy nhớ đặt thuộc tính <code>defaultCandidate</code> của annotation <a href="https://docs.spring.io/spring-framework/docs/6.2.x/javadoc-api/org/springframework/context/annotation/Bean.html"><code>@Bean</code></a> thành <code>false</code>. Hoặc, bạn có thể dùng <a href="https://docs.oracle.com/en/java/javase/17/docs/api/java.sql/javax/sql/DataSource.html"><code>DataSource</code></a> native của Liquibase bằng cách đặt <code>spring.liquibase.[driver-class-name,url,user,password]</code> trong external properties. Việc đặt một trong <code>spring.liquibase.url</code> hoặc <code>spring.liquibase.user</code> là đủ để Liquibase dùng <a href="https://docs.oracle.com/en/java/javase/17/docs/api/java.sql/javax/sql/DataSource.html"><code>DataSource</code></a> riêng của nó. Nếu bất kỳ thuộc tính nào trong ba thuộc tính chưa được đặt, giá trị của thuộc tính <code>spring.datasource</code> tương đương sẽ được dùng.</p>
+
+        <p>Xem <a href="https://docs.spring.io/spring-boot/3.5.14/api/java/org/springframework/boot/autoconfigure/liquibase/LiquibaseProperties.html"><code>LiquibaseProperties</code></a> để biết chi tiết về các thiết lập có sẵn như contexts, schema mặc định, và các thiết lập khác.</p>
+
+        <p>Bạn cũng có thể dùng <code>Customizer&lt;Liquibase&gt;</code> bean nếu muốn tùy chỉnh instance <a href="https://javadoc.io/doc/org.liquibase/liquibase-core/4.31.1/liquibase/Liquibase.html"><code>Liquibase</code></a> trước khi nó được sử dụng.</p>
+      </section>
+
+      <section id="howto.data-initialization.migration-tool.flyway-tests">
+        <h3>Sử dụng Flyway cho các Migration chỉ dành cho Test</h3>
+        <p>Nếu bạn muốn tạo các Flyway migration để populate database test của bạn, hãy đặt chúng trong <code>src/test/resources/db/migration</code>. Một file có tên, ví dụ, <code>src/test/resources/db/migration/V9999__test-data.sql</code> sẽ được thực thi sau các production migration của bạn và chỉ khi bạn đang chạy test. Bạn có thể dùng file này để tạo dữ liệu test cần thiết. File này sẽ không được đóng gói trong uber jar hoặc container của bạn.</p>
+      </section>
+
+      <section id="howto.data-initialization.migration-tool.liquibase-tests">
+        <h3>Sử dụng Liquibase cho các Migration chỉ dành cho Test</h3>
+        <p>Nếu bạn muốn tạo các Liquibase migration để populate database test của bạn, bạn có thể tận dụng <a href="https://docs.liquibase.com/reference-guide/changelog-attributes/what-are-contexts">Liquibase contexts</a>. Xem thêm <a href="https://www.liquibase.com/blog/contexts-vs-labels">bài blog liên quan</a>.</p>
+
+        <p>Về mặt thực tế, điều này có nghĩa là thêm thuộc tính <code>context:@test</code> vào các changeset chứa dữ liệu test, ví dụ:</p>
+
+        <pre><code class="language-sql">--liquibase formatted sql
+
+--changeset alice:1 context:@test
+insert into project (id, name) values (1, 'Spring Boot');</code></pre>
+
+        <p>Và dùng <code>spring.liquibase.contexts=test</code> trong môi trường mà bạn muốn các changeset chứa dữ liệu test được áp dụng.</p>
+      </section>
+    </section>
+
+    <section id="howto.data-initialization.dependencies">
+      <h2>Phụ thuộc vào Database đã được Khởi tạo</h2>
+      <p>Việc khởi tạo database được thực hiện trong khi ứng dụng đang khởi động như một phần của quá trình refresh application context. Để cho phép một database đã được khởi tạo có thể được truy cập trong quá trình khởi động, các bean đóng vai trò là database initializer và các bean yêu cầu database đó phải được khởi tạo sẽ được phát hiện tự động. Các bean mà việc khởi tạo của chúng phụ thuộc vào việc database đã được khởi tạo sẽ được cấu hình để phụ thuộc vào những bean khởi tạo nó. Nếu, trong quá trình khởi động, ứng dụng của bạn cố gắng truy cập database và nó chưa được khởi tạo, bạn có thể cấu hình thêm việc phát hiện các bean khởi tạo database và yêu cầu database phải được khởi tạo.</p>
+
+      <section id="howto.data-initialization.dependencies.initializer-detection">
+        <h3>Phát hiện một Database Initializer</h3>
+        <p>Spring Boot sẽ tự động phát hiện các bean của các kiểu sau đây mà khởi tạo một SQL database:</p>
+        <ul>
+          <li><a href="https://docs.spring.io/spring-boot/3.5.14/api/java/org/springframework/boot/jdbc/init/DataSourceScriptDatabaseInitializer.html"><code>DataSourceScriptDatabaseInitializer</code></a></li>
+          <li><a href="https://jakarta.ee/specifications/persistence/3.1/apidocs/jakarta.persistence/jakarta/persistence/EntityManagerFactory.html"><code>EntityManagerFactory</code></a></li>
+          <li><a href="https://javadoc.io/doc/org.flywaydb/flyway-core/11.7.2/org/flywaydb/core/Flyway.html"><code>Flyway</code></a></li>
+          <li><a href="https://docs.spring.io/spring-boot/3.5.14/api/java/org/springframework/boot/autoconfigure/flyway/FlywayMigrationInitializer.html"><code>FlywayMigrationInitializer</code></a></li>
+          <li><a href="https://docs.spring.io/spring-boot/3.5.14/api/java/org/springframework/boot/r2dbc/init/R2dbcScriptDatabaseInitializer.html"><code>R2dbcScriptDatabaseInitializer</code></a></li>
+          <li><a href="https://javadoc.io/doc/org.liquibase/liquibase-core/4.31.1/liquibase/integration/spring/SpringLiquibase.html"><code>SpringLiquibase</code></a></li>
+        </ul>
+
+        <p>Nếu bạn đang dùng third-party starter cho thư viện database initialization, nó có thể cung cấp một detector để các bean của các kiểu khác cũng được phát hiện tự động. Để các bean khác được phát hiện, hãy đăng ký một implementation của <a href="https://docs.spring.io/spring-boot/3.5.14/api/java/org/springframework/boot/sql/init/dependency/DatabaseInitializerDetector.html"><code>DatabaseInitializerDetector</code></a> trong <code>META-INF/spring.factories</code>.</p>
+      </section>
+
+      <section id="howto.data-initialization.dependencies.depends-on-initialization-detection">
+        <h3>Phát hiện Bean phụ thuộc vào việc Khởi tạo Database</h3>
+        <p>Spring Boot sẽ tự động phát hiện các bean của các kiểu sau đây mà phụ thuộc vào việc khởi tạo database:</p>
+        <ul>
+          <li><a href="https://docs.spring.io/spring-framework/docs/6.2.x/javadoc-api/org/springframework/orm/jpa/AbstractEntityManagerFactoryBean.html"><code>AbstractEntityManagerFactoryBean</code></a> (trừ khi <code>spring.jpa.defer-datasource-initialization</code> được đặt thành <code>true</code>)</li>
+          <li><a href="https://www.jooq.org/javadoc/3.19.32/org/jooq/DSLContext.html"><code>DSLContext</code></a> (jOOQ)</li>
+          <li><a href="https://jakarta.ee/specifications/persistence/3.1/apidocs/jakarta.persistence/jakarta/persistence/EntityManagerFactory.html"><code>EntityManagerFactory</code></a> (trừ khi <code>spring.jpa.defer-datasource-initialization</code> được đặt thành <code>true</code>)</li>
+          <li><a href="https://docs.spring.io/spring-framework/docs/6.2.x/javadoc-api/org/springframework/jdbc/core/simple/JdbcClient.html"><code>JdbcClient</code></a></li>
+          <li><a href="https://docs.spring.io/spring-framework/docs/6.2.x/javadoc-api/org/springframework/jdbc/core/JdbcOperations.html"><code>JdbcOperations</code></a></li>
+          <li><a href="https://docs.spring.io/spring-framework/docs/6.2.x/javadoc-api/org/springframework/jdbc/core/namedparam/NamedParameterJdbcOperations.html"><code>NamedParameterJdbcOperations</code></a></li>
+        </ul>
+
+        <p>Nếu bạn đang dùng third-party starter data access library, nó có thể cung cấp một detector để các bean của các kiểu khác cũng được phát hiện tự động. Để các bean khác được phát hiện, hãy đăng ký một implementation của <a href="https://docs.spring.io/spring-boot/3.5.14/api/java/org/springframework/boot/sql/init/dependency/DependsOnDatabaseInitializationDetector.html"><code>DependsOnDatabaseInitializationDetector</code></a> trong <code>META-INF/spring.factories</code>. Hoặc, hãy đánh dấu class của bean hoặc method <a href="https://docs.spring.io/spring-framework/docs/6.2.x/javadoc-api/org/springframework/context/annotation/Bean.html"><code>@Bean</code></a> của nó với <a href="https://docs.spring.io/spring-boot/3.5.14/api/java/org/springframework/boot/sql/init/dependency/DependsOnDatabaseInitialization.html"><code>@DependsOnDatabaseInitialization</code></a>.</p>
+      </section>
+    </section>
+
+    <nav id="page-nav" class="page-nav" aria-label="Điều hướng trang"></nav>
+  </main>
+</div>
+
+<footer id="site-footer" class="site-footer"></footer>
+
+</body>
+</html>

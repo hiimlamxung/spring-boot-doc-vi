@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Reacting to Other Plugins - Gradle Plugin - Spring Boot 3.5.14 (Tiếng Việt)</title>
+<meta name="description" content="Bản dịch tiếng Việt của tài liệu Spring Boot 3.5.14 - Gradle Plugin: Reacting">
+<link rel="stylesheet" href="../../styles.css">
+<script src="../../nav.js" defer></script>
+<script src="../../app.js" defer></script>
+</head>
+<body data-page="build-tool-plugins/gradle-plugin/reacting.html">
+
+<header id="site-header" class="site-header"></header>
+
+<div class="layout">
+  <aside id="sidebar" class="sidebar" aria-label="Mục lục"></aside>
+
+  <main class="main">
+    <h1>Reacting to Other Plugins</h1>
+
+    <p>Khi một plugin khác được áp dụng (apply) cho project, Spring Boot Gradle plugin sẽ tự động phản ứng (react) bằng cách thực hiện nhiều thay đổi cấu hình khác nhau. Tài liệu này mô tả chi tiết những phản ứng đó cho từng plugin được hỗ trợ.</p>
+
+    <h2 id="reacting-to-the-java-plugin">Reacting to the Java Plugin</h2>
+
+    <p>Khi Gradle's <a href="https://docs.gradle.org/current/userguide/java_plugin.html"><code>java</code> plugin</a> được áp dụng, Spring Boot plugin sẽ:</p>
+
+    <ol>
+      <li><strong>Tạo một task <code>BootJar</code></strong> tên là <code>bootJar</code> để tạo ra một uber jar (jar thực thi được) chứa mọi thứ trong runtime classpath của main source set:
+        <ul>
+          <li>Các class được đóng gói trong <code>BOOT-INF/classes</code></li>
+          <li>Các JAR được đóng gói trong <code>BOOT-INF/lib</code></li>
+        </ul>
+      </li>
+      <li><strong>Cấu hình task <code>assemble</code></strong> phụ thuộc vào task <code>bootJar</code></li>
+      <li><strong>Cấu hình task <code>jar</code></strong> sử dụng <code>plain</code> làm convention cho archive classifier của nó</li>
+      <li><strong>Tạo một task <code>BootBuildImage</code></strong> tên là <code>bootBuildImage</code> để tạo một OCI image bằng cách dùng <a href="https://buildpacks.io">buildpack</a></li>
+      <li><strong>Tạo một task <code>BootRun</code></strong> tên là <code>bootRun</code> để chạy ứng dụng của bạn, sử dụng <code>main</code> source set để tìm phương thức main và cung cấp runtime classpath</li>
+      <li><strong>Tạo một task <code>BootRun</code></strong> tên là <code>bootTestRun</code> để chạy ứng dụng của bạn sử dụng <code>test</code> source set</li>
+      <li><strong>Tạo một configuration <code>bootArchives</code></strong> chứa artifact được tạo ra bởi task <code>bootJar</code></li>
+      <li><strong>Tạo một configuration <code>developmentOnly</code></strong> dành cho các dependency chỉ cần thiết tại thời điểm phát triển (Spring Boot Devtools, v.v.) — không được đóng gói vào các JAR và WAR thực thi</li>
+      <li><strong>Tạo một configuration <code>testAndDevelopmentOnly</code></strong> dành cho các dependency cần thiết khi phát triển và testing — không được đóng gói vào các JAR và WAR thực thi</li>
+      <li><strong>Tạo một configuration <code>productionRuntimeClasspath</code></strong> tương đương với <code>runtimeClasspath</code> trừ đi các dependency xuất hiện trong configuration <code>developmentOnly</code> hoặc <code>testAndDevelopmentOnly</code></li>
+      <li><strong>Cấu hình các task <code>JavaCompile</code></strong> chưa được cấu hình encoding để dùng <code>UTF-8</code></li>
+      <li><strong>Cấu hình các task <code>JavaCompile</code></strong> sử dụng tham số biên dịch <code>-parameters</code></li>
+    </ol>
+
+    <h2 id="reacting-to-the-kotlin-plugin">Reacting to the Kotlin Plugin</h2>
+
+    <p>Khi <a href="https://kotlinlang.org/docs/reference/using-gradle.html">Kotlin's Gradle plugin</a> được áp dụng, Spring Boot plugin sẽ:</p>
+
+    <ol>
+      <li><strong>Đồng bộ phiên bản Kotlin</strong> được dùng trong dependency management của Spring Boot với phiên bản plugin bằng cách thiết lập property <code>kotlin.version</code></li>
+      <li><strong>Cấu hình các task <code>KotlinCompile</code></strong> sử dụng tham số biên dịch <code>-java-parameters</code></li>
+    </ol>
+
+    <h2 id="reacting-to-the-war-plugin">Reacting to the War Plugin</h2>
+
+    <p>Khi Gradle's <a href="https://docs.gradle.org/current/userguide/war_plugin.html"><code>war</code> plugin</a> được áp dụng, Spring Boot plugin sẽ:</p>
+
+    <ol>
+      <li><strong>Tạo một task <code>BootWar</code></strong> tên là <code>bootWar</code> để tạo ra một fat war thực thi được cho project:
+        <ul>
+          <li>Đóng gói tiêu chuẩn cộng với mọi thứ trong configuration <code>providedRuntime</code> được đóng gói trong <code>WEB-INF/lib-provided</code></li>
+        </ul>
+      </li>
+      <li><strong>Cấu hình task <code>assemble</code></strong> phụ thuộc vào task <code>bootWar</code></li>
+      <li><strong>Cấu hình task <code>war</code></strong> sử dụng <code>plain</code> làm convention cho archive classifier của nó</li>
+      <li><strong>Cấu hình configuration <code>bootArchives</code></strong> để chứa artifact được tạo ra bởi task <code>bootWar</code></li>
+    </ol>
+
+    <h2 id="reacting-to-the-dependency-management-plugin">Reacting to the Dependency Management Plugin</h2>
+
+    <p>Khi <a href="https://github.com/spring-gradle-plugins/dependency-management-plugin"><code>io.spring.dependency-management</code> plugin</a> được áp dụng, Spring Boot plugin sẽ:</p>
+
+    <ul>
+      <li><strong>Tự động import</strong> BOM <code>spring-boot-dependencies</code></li>
+    </ul>
+
+    <h2 id="reacting-to-the-application-plugin">Reacting to the Application Plugin</h2>
+
+    <p>Khi Gradle's <a href="https://docs.gradle.org/current/userguide/application_plugin.html"><code>application</code> plugin</a> được áp dụng, Spring Boot plugin sẽ:</p>
+
+    <ol>
+      <li><strong>Tạo một task <code>CreateStartScripts</code></strong> tên là <code>bootStartScripts</code> để tạo các script khởi chạy artifact trong configuration <code>bootArchives</code> bằng <code>java -jar</code>, được cấu hình sử dụng <code>applicationDefaultJvmArgs</code> làm convention cho <code>defaultJvmOpts</code></li>
+      <li><strong>Tạo một distribution mới</strong> tên là <code>boot</code> chứa:
+        <ul>
+          <li>Artifact trong configuration <code>bootArchives</code> nằm trong thư mục <code>lib</code> của distribution</li>
+          <li>Các start script nằm trong thư mục <code>bin</code> của distribution</li>
+        </ul>
+      </li>
+      <li><strong>Cấu hình task <code>bootRun</code></strong> sử dụng property <code>mainClassName</code> làm convention cho property <code>main</code></li>
+      <li><strong>Cấu hình các task <code>bootRun</code> và <code>bootTestRun</code></strong> sử dụng <code>applicationDefaultJvmArgs</code> làm convention cho property <code>jvmArgs</code> của chúng</li>
+      <li><strong>Cấu hình task <code>bootJar</code></strong> sử dụng <code>mainClassName</code> làm convention cho mục manifest <code>Start-Class</code></li>
+      <li><strong>Cấu hình task <code>bootWar</code></strong> sử dụng <code>mainClassName</code> làm convention cho mục manifest <code>Start-Class</code></li>
+    </ol>
+
+    <h2 id="reacting-to-the-graalvm-native-image-plugin">Reacting to the GraalVM Native Image Plugin</h2>
+
+    <p>Khi <a href="https://graalvm.github.io/native-build-tools/0.10.6/gradle-plugin.html">GraalVM Native Image plugin</a> được áp dụng, Spring Boot plugin sẽ:</p>
+
+    <ol>
+      <li><strong>Áp dụng plugin <code>org.springframework.boot.aot</code></strong> mà nó:
+        <ul>
+          <li>Đăng ký các source set <code>aot</code> và <code>aotTest</code></li>
+          <li>Đăng ký một task <code>ProcessAot</code> tên là <code>processAot</code> để sinh ra source code đã được tối ưu AOT trong source set <code>aot</code></li>
+          <li>Cấu hình các task biên dịch Java và xử lý resource cho source set <code>aot</code> phụ thuộc vào <code>processAot</code></li>
+          <li>Đăng ký một task <code>ProcessTestAot</code> tên là <code>processTestAot</code> để sinh ra source code đã được tối ưu AOT cho test trong source set <code>aotTest</code></li>
+          <li>Cấu hình các task biên dịch Java và xử lý resource cho source set <code>aotTest</code> phụ thuộc vào <code>processTestAot</code></li>
+        </ul>
+      </li>
+      <li><strong>Thêm output của source set <code>aot</code></strong> vào classpath của GraalVM native binary <code>main</code></li>
+      <li><strong>Thêm output của source set <code>aotTest</code></strong> vào classpath của GraalVM native binary <code>test</code></li>
+      <li><strong>Cấu hình GraalVM extension</strong> để vô hiệu hóa việc phát hiện Toolchain</li>
+      <li><strong>Cấu hình mỗi GraalVM native binary</strong> yêu cầu GraalVM 22.3 trở lên</li>
+      <li><strong>Cấu hình task <code>bootJar</code></strong> để bao gồm reachability metadata được tạo ra bởi task <code>collectReachabilityMetadata</code></li>
+      <li><strong>Cấu hình task <code>bootJar</code></strong> để thêm mục manifest <code>Spring-Boot-Native-Processed: true</code></li>
+    </ol>
+
+    <h2 id="reacting-to-the-cyclonedx-plugin">Reacting to the CycloneDX Plugin</h2>
+
+    <p>Khi <a href="https://github.com/CycloneDX/cyclonedx-gradle-plugin">CycloneDX plugin</a> được áp dụng, Spring Boot plugin sẽ:</p>
+
+    <ol>
+      <li><strong>Cấu hình task <code>cyclonedxBom</code></strong> để:
+        <ul>
+          <li>Sử dụng project type <code>application</code></li>
+          <li>Xuất SBOM ra file <code>application.cdx</code> dưới định dạng JSON, không kèm văn bản license đầy đủ</li>
+        </ul>
+      </li>
+      <li><strong>Thêm SBOM</strong> vào <code>META-INF/sbom</code> trong file jar hoặc war được tạo ra</li>
+      <li><strong>Thêm <code>Sbom-Format</code> và <code>Sbom-Location</code></strong> vào manifest của file jar hoặc war</li>
+    </ol>
+
+    <h2 id="related-documentation">Tài liệu liên quan</h2>
+
+    <ul>
+      <li><a href="integrating-with-actuator.html">Integrating with Actuator</a></li>
+      <li><a href="../build-tool-plugin/antlib.html">Spring Boot AntLib Module</a></li>
+    </ul>
+
+    <nav id="page-nav" class="page-nav" aria-label="Điều hướng trang"></nav>
+  </main>
+</div>
+
+<footer id="site-footer" class="site-footer"></footer>
+
+</body>
+</html>

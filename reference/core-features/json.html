@@ -1,0 +1,316 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>JSON - Spring Boot 3.5.14 (Tiếng Việt)</title>
+<meta name="description" content="Bản dịch tiếng Việt của tài liệu Spring Boot 3.5.14 - JSON (Jackson, Gson, JSON-B)">
+<link rel="stylesheet" href="../../styles.css">
+<script src="../../nav.js" defer></script>
+<script src="../../app.js" defer></script>
+</head>
+<body data-page="reference/core-features/json.html">
+
+<header id="site-header" class="site-header"></header>
+
+<div class="layout">
+  <aside id="sidebar" class="sidebar" aria-label="Mục lục"></aside>
+
+  <main class="main">
+    <h1>JSON</h1>
+
+    <p>
+      Spring Boot cung cấp tích hợp với ba thư viện ánh xạ (mapping) JSON:
+    </p>
+
+    <ul>
+      <li>Gson</li>
+      <li>Jackson</li>
+      <li>JSON-B</li>
+    </ul>
+
+    <p>
+      Jackson là thư viện được ưu tiên và là mặc định.
+    </p>
+
+    <hr>
+
+    <h2 id="jackson">Jackson</h2>
+
+    <p>
+      Auto-configuration cho Jackson được cung cấp sẵn và Jackson là một phần của
+      <code>spring-boot-starter-json</code>. Khi Jackson có mặt trên classpath, một bean
+      <a href="https://javadoc.io/doc/com.fasterxml.jackson.core/jackson-databind/2.21.2/com/fasterxml/jackson/databind/ObjectMapper.html" target="_blank" rel="noopener"><code>ObjectMapper</code></a>
+      sẽ được tự động cấu hình. Một số thuộc tính cấu hình được cung cấp để
+      <a href="https://docs.spring.io/spring-boot/3.5/how-to/spring-mvc.html#howto.spring-mvc.customize-jackson-objectmapper" target="_blank" rel="noopener">tùy biến cấu hình của</a>
+      <a href="https://javadoc.io/doc/com.fasterxml.jackson.core/jackson-databind/2.21.2/com/fasterxml/jackson/databind/ObjectMapper.html" target="_blank" rel="noopener"><code>ObjectMapper</code></a>.
+    </p>
+
+    <h3 id="jackson.custom-serializers-and-deserializers">Custom Serializers và Deserializers (Tùy biến serializer và deserializer)</h3>
+
+    <p>
+      Nếu bạn dùng Jackson để serialize và deserialize dữ liệu JSON, bạn có thể muốn viết
+      các lớp
+      <a href="https://javadoc.io/doc/com.fasterxml.jackson.core/jackson-databind/2.21.2/com/fasterxml/jackson/databind/JsonSerializer.html" target="_blank" rel="noopener"><code>JsonSerializer</code></a>
+      và
+      <a href="https://javadoc.io/doc/com.fasterxml.jackson.core/jackson-databind/2.21.2/com/fasterxml/jackson/databind/JsonDeserializer.html" target="_blank" rel="noopener"><code>JsonDeserializer</code></a>
+      của riêng mình. Custom serializer thông thường được
+      <a href="https://github.com/FasterXML/jackson-docs/wiki/JacksonHowToCustomSerializers" target="_blank" rel="noopener">đăng ký với Jackson thông qua một module</a>,
+      nhưng Spring Boot cung cấp một annotation thay thế là
+      <a href="https://docs.spring.io/spring-boot/3.5.14/api/java/org/springframework/boot/jackson/JsonComponent.html" target="_blank" rel="noopener"><code>@JsonComponent</code></a>
+      để dễ dàng đăng ký trực tiếp các Spring Bean.
+    </p>
+
+    <p>
+      Bạn có thể dùng annotation
+      <a href="https://docs.spring.io/spring-boot/3.5.14/api/java/org/springframework/boot/jackson/JsonComponent.html" target="_blank" rel="noopener"><code>@JsonComponent</code></a>
+      trực tiếp lên các implementation của
+      <a href="https://javadoc.io/doc/com.fasterxml.jackson.core/jackson-databind/2.21.2/com/fasterxml/jackson/databind/JsonSerializer.html" target="_blank" rel="noopener"><code>JsonSerializer</code></a>,
+      <a href="https://javadoc.io/doc/com.fasterxml.jackson.core/jackson-databind/2.21.2/com/fasterxml/jackson/databind/JsonDeserializer.html" target="_blank" rel="noopener"><code>JsonDeserializer</code></a>
+      hoặc
+      <a href="https://javadoc.io/doc/com.fasterxml.jackson.core/jackson-databind/2.21.2/com/fasterxml/jackson/databind/KeyDeserializer.html" target="_blank" rel="noopener"><code>KeyDeserializer</code></a>.
+      Bạn cũng có thể dùng nó trên các lớp chứa serializer/deserializer dưới dạng
+      lớp lồng (inner class), như ví dụ sau:
+    </p>
+
+    <h4>Java</h4>
+    <pre><code>import java.io.IOException;
+
+import com.fasterxml.jackson.core.JsonGenerator;
+import com.fasterxml.jackson.core.JsonParser;
+import com.fasterxml.jackson.core.ObjectCodec;
+import com.fasterxml.jackson.databind.DeserializationContext;
+import com.fasterxml.jackson.databind.JsonDeserializer;
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.JsonSerializer;
+import com.fasterxml.jackson.databind.SerializerProvider;
+
+import org.springframework.boot.jackson.JsonComponent;
+
+@JsonComponent
+public class MyJsonComponent {
+
+	public static class Serializer extends JsonSerializer&lt;MyObject&gt; {
+
+		@Override
+		public void serialize(MyObject value, JsonGenerator jgen, SerializerProvider serializers) throws IOException {
+			jgen.writeStartObject();
+			jgen.writeStringField("name", value.getName());
+			jgen.writeNumberField("age", value.getAge());
+			jgen.writeEndObject();
+		}
+
+	}
+
+	public static class Deserializer extends JsonDeserializer&lt;MyObject&gt; {
+
+		@Override
+		public MyObject deserialize(JsonParser jsonParser, DeserializationContext ctxt) throws IOException {
+			ObjectCodec codec = jsonParser.getCodec();
+			JsonNode tree = codec.readTree(jsonParser);
+			String name = tree.get("name").textValue();
+			int age = tree.get("age").intValue();
+			return new MyObject(name, age);
+		}
+
+	}
+
+}</code></pre>
+
+    <h4>Kotlin</h4>
+    <pre><code>import com.fasterxml.jackson.core.JsonGenerator
+import com.fasterxml.jackson.core.JsonParser
+import com.fasterxml.jackson.core.JsonProcessingException
+import com.fasterxml.jackson.databind.DeserializationContext
+import com.fasterxml.jackson.databind.JsonDeserializer
+import com.fasterxml.jackson.databind.JsonNode
+import com.fasterxml.jackson.databind.JsonSerializer
+import com.fasterxml.jackson.databind.SerializerProvider
+import org.springframework.boot.jackson.JsonComponent
+import java.io.IOException
+
+@JsonComponent
+class MyJsonComponent {
+
+	class Serializer : JsonSerializer&lt;MyObject&gt;() {
+		@Throws(IOException::class)
+		override fun serialize(value: MyObject, jgen: JsonGenerator, serializers: SerializerProvider) {
+			jgen.writeStartObject()
+			jgen.writeStringField("name", value.name)
+			jgen.writeNumberField("age", value.age)
+			jgen.writeEndObject()
+		}
+	}
+
+	class Deserializer : JsonDeserializer&lt;MyObject&gt;() {
+		@Throws(IOException::class, JsonProcessingException::class)
+		override fun deserialize(jsonParser: JsonParser, ctxt: DeserializationContext): MyObject {
+			val codec = jsonParser.codec
+			val tree = codec.readTree&lt;JsonNode&gt;(jsonParser)
+			val name = tree["name"].textValue()
+			val age = tree["age"].intValue()
+			return MyObject(name, age)
+		}
+	}
+
+}</code></pre>
+
+    <p>
+      Tất cả các bean
+      <a href="https://docs.spring.io/spring-boot/3.5.14/api/java/org/springframework/boot/jackson/JsonComponent.html" target="_blank" rel="noopener"><code>@JsonComponent</code></a>
+      trong
+      <a href="https://docs.spring.io/spring-framework/docs/6.2.x/javadoc-api/org/springframework/context/ApplicationContext.html" target="_blank" rel="noopener"><code>ApplicationContext</code></a>
+      sẽ được tự động đăng ký với Jackson. Vì
+      <a href="https://docs.spring.io/spring-boot/3.5.14/api/java/org/springframework/boot/jackson/JsonComponent.html" target="_blank" rel="noopener"><code>@JsonComponent</code></a>
+      được meta-annotated bằng
+      <a href="https://docs.spring.io/spring-framework/docs/6.2.x/javadoc-api/org/springframework/stereotype/Component.html" target="_blank" rel="noopener"><code>@Component</code></a>,
+      các quy tắc component-scanning thông thường sẽ được áp dụng.
+    </p>
+
+    <p>
+      Spring Boot cũng cung cấp các lớp cơ sở
+      <a href="https://docs.spring.io/spring-boot/3.5.14/api/java/org/springframework/boot/jackson/JsonObjectSerializer.html" target="_blank" rel="noopener"><code>JsonObjectSerializer</code></a>
+      và
+      <a href="https://docs.spring.io/spring-boot/3.5.14/api/java/org/springframework/boot/jackson/JsonObjectDeserializer.html" target="_blank" rel="noopener"><code>JsonObjectDeserializer</code></a>
+      cung cấp các lựa chọn thay thế hữu ích so với phiên bản Jackson chuẩn khi
+      serialize đối tượng. Xem
+      <a href="https://docs.spring.io/spring-boot/3.5.14/api/java/org/springframework/boot/jackson/JsonObjectSerializer.html" target="_blank" rel="noopener"><code>JsonObjectSerializer</code></a>
+      và
+      <a href="https://docs.spring.io/spring-boot/3.5.14/api/java/org/springframework/boot/jackson/JsonObjectDeserializer.html" target="_blank" rel="noopener"><code>JsonObjectDeserializer</code></a>
+      trong tài liệu API để biết chi tiết.
+    </p>
+
+    <p>
+      Ví dụ ở trên có thể được viết lại để dùng
+      <a href="https://docs.spring.io/spring-boot/3.5.14/api/java/org/springframework/boot/jackson/JsonObjectSerializer.html" target="_blank" rel="noopener"><code>JsonObjectSerializer</code></a>
+      và
+      <a href="https://docs.spring.io/spring-boot/3.5.14/api/java/org/springframework/boot/jackson/JsonObjectDeserializer.html" target="_blank" rel="noopener"><code>JsonObjectDeserializer</code></a>
+      như sau:
+    </p>
+
+    <h4>Java</h4>
+    <pre><code>import java.io.IOException;
+
+import com.fasterxml.jackson.core.JsonGenerator;
+import com.fasterxml.jackson.core.JsonParser;
+import com.fasterxml.jackson.core.ObjectCodec;
+import com.fasterxml.jackson.databind.DeserializationContext;
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.SerializerProvider;
+
+import org.springframework.boot.jackson.JsonComponent;
+import org.springframework.boot.jackson.JsonObjectDeserializer;
+import org.springframework.boot.jackson.JsonObjectSerializer;
+
+@JsonComponent
+public class MyJsonComponent {
+
+	public static class Serializer extends JsonObjectSerializer&lt;MyObject&gt; {
+
+		@Override
+		protected void serializeObject(MyObject value, JsonGenerator jgen, SerializerProvider provider)
+				throws IOException {
+			jgen.writeStringField("name", value.getName());
+			jgen.writeNumberField("age", value.getAge());
+		}
+
+	}
+
+	public static class Deserializer extends JsonObjectDeserializer&lt;MyObject&gt; {
+
+		@Override
+		protected MyObject deserializeObject(JsonParser jsonParser, DeserializationContext context, ObjectCodec codec,
+				JsonNode tree) throws IOException {
+			String name = nullSafeValue(tree.get("name"), String.class);
+			int age = nullSafeValue(tree.get("age"), Integer.class);
+			return new MyObject(name, age);
+		}
+
+	}
+
+}</code></pre>
+
+    <h4>Kotlin</h4>
+    <pre><code>import com.fasterxml.jackson.core.JsonGenerator
+import com.fasterxml.jackson.core.JsonParser
+import com.fasterxml.jackson.core.ObjectCodec
+import com.fasterxml.jackson.databind.DeserializationContext
+import com.fasterxml.jackson.databind.JsonNode
+import com.fasterxml.jackson.databind.SerializerProvider
+import org.springframework.boot.jackson.JsonComponent
+import org.springframework.boot.jackson.JsonObjectDeserializer
+import org.springframework.boot.jackson.JsonObjectSerializer
+import java.io.IOException
+
+@JsonComponent
+class MyJsonComponent {
+
+	class Serializer : JsonObjectSerializer&lt;MyObject&gt;() {
+		@Throws(IOException::class)
+		override fun serializeObject(value: MyObject, jgen: JsonGenerator, provider: SerializerProvider) {
+			jgen.writeStringField("name", value.name)
+			jgen.writeNumberField("age", value.age)
+		}
+	}
+
+	class Deserializer : JsonObjectDeserializer&lt;MyObject&gt;() {
+		@Throws(IOException::class)
+		override fun deserializeObject(jsonParser: JsonParser, context: DeserializationContext,
+				codec: ObjectCodec, tree: JsonNode): MyObject {
+			val name = nullSafeValue(tree["name"], String::class.java)
+			val age = nullSafeValue(tree["age"], Int::class.java)
+			return MyObject(name, age)
+		}
+	}
+
+}</code></pre>
+
+    <h3 id="jackson.mixins">Mixins</h3>
+
+    <p>
+      Jackson hỗ trợ <em>mixin</em> — cho phép trộn thêm các annotation vào những
+      annotation đã được khai báo sẵn trên một lớp đích. Auto-configuration của Jackson
+      trong Spring Boot sẽ quét các package của ứng dụng để tìm các lớp được đánh dấu
+      bằng
+      <a href="https://docs.spring.io/spring-boot/3.5.14/api/java/org/springframework/boot/jackson/JsonMixin.html" target="_blank" rel="noopener"><code>@JsonMixin</code></a>
+      và đăng ký chúng với
+      <a href="https://javadoc.io/doc/com.fasterxml.jackson.core/jackson-databind/2.21.2/com/fasterxml/jackson/databind/ObjectMapper.html" target="_blank" rel="noopener"><code>ObjectMapper</code></a>
+      đã được auto-configure. Việc đăng ký này được thực hiện bởi
+      <a href="https://docs.spring.io/spring-boot/3.5.14/api/java/org/springframework/boot/jackson/JsonMixinModule.html" target="_blank" rel="noopener"><code>JsonMixinModule</code></a>
+      của Spring Boot.
+    </p>
+
+    <hr>
+
+    <h2 id="gson">Gson</h2>
+
+    <p>
+      Auto-configuration cho Gson được cung cấp sẵn. Khi Gson có mặt trên classpath,
+      một bean
+      <a href="https://javadoc.io/doc/com.google.code.gson/gson/2.13.2/com/google/gson/Gson.html" target="_blank" rel="noopener"><code>Gson</code></a>
+      sẽ được tự động cấu hình. Một số thuộc tính cấu hình <code>spring.gson.*</code>
+      được cung cấp để tùy biến cấu hình. Để kiểm soát chi tiết hơn, có thể sử dụng một
+      hoặc nhiều bean
+      <a href="https://docs.spring.io/spring-boot/3.5.14/api/java/org/springframework/boot/autoconfigure/gson/GsonBuilderCustomizer.html" target="_blank" rel="noopener"><code>GsonBuilderCustomizer</code></a>.
+    </p>
+
+    <hr>
+
+    <h2 id="json-b">JSON-B</h2>
+
+    <p>
+      Auto-configuration cho JSON-B được cung cấp sẵn. Khi JSON-B API và một
+      implementation có mặt trên classpath, một bean
+      <a href="https://jakarta.ee/specifications/jsonb/3.0/apidocs/jakarta/json/bind/Jsonb.html" target="_blank" rel="noopener"><code>Jsonb</code></a>
+      sẽ được tự động cấu hình. Implementation JSON-B được ưu tiên là Eclipse Yasson, đã
+      có sẵn dependency management.
+    </p>
+
+    <nav id="page-nav" class="page-nav" aria-label="Điều hướng trang"></nav>
+  </main>
+</div>
+
+<footer id="site-footer" class="site-footer"></footer>
+
+</body>
+</html>

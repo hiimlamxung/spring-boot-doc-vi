@@ -1,0 +1,981 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SQL Databases - Spring Boot 3.5.14 (Tiếng Việt)</title>
+<meta name="description" content="Bản dịch tiếng Việt của tài liệu Spring Boot 3.5.14 - SQL Databases">
+<link rel="stylesheet" href="../../styles.css">
+<script src="../../nav.js" defer></script>
+<script src="../../app.js" defer></script>
+</head>
+<body data-page="reference/data/sql.html">
+
+<header id="site-header" class="site-header"></header>
+
+<div class="layout">
+  <aside id="sidebar" class="sidebar" aria-label="Mục lục"></aside>
+
+  <main class="main">
+    <h1>SQL Databases</h1>
+
+    <p><a href="https://spring.io/projects/spring-framework">Spring Framework</a> cung cấp hỗ trợ rộng rãi cho việc làm việc với cơ sở dữ liệu SQL, từ truy cập JDBC trực tiếp bằng <code>JdbcClient</code> hoặc <code>JdbcTemplate</code> đến các công nghệ "object relational mapping" hoàn chỉnh như Hibernate. <a href="https://spring.io/projects/spring-data">Spring Data</a> cung cấp một mức độ chức năng bổ sung: tạo các implementation <code>Repository</code> trực tiếp từ interface và sử dụng các quy ước để sinh truy vấn từ tên phương thức của bạn.</p>
+
+    <h2 id="configure-datasource">Cấu hình DataSource</h2>
+
+    <p>Interface <code>DataSource</code> của Java cung cấp một phương thức tiêu chuẩn để làm việc với các kết nối cơ sở dữ liệu. Theo truyền thống, một <code>DataSource</code> sử dụng <code>URL</code> cùng với một số thông tin xác thực để thiết lập kết nối cơ sở dữ liệu.</p>
+
+    <div class="admonition tip">
+      <div class="admonition-title">MẸO</div>
+      <p>Xem phần <a href="https://docs.spring.io/spring-boot/3.5/how-to/data-access.html#howto.data-access.configure-custom-datasource">Configure a Custom DataSource</a> của "How-to Guides" để có các ví dụ nâng cao hơn, thường là để kiểm soát toàn bộ cấu hình của DataSource.</p>
+    </div>
+
+    <h3 id="embedded-database-support">Hỗ trợ Embedded Database</h3>
+
+    <p>Việc phát triển ứng dụng bằng cách sử dụng cơ sở dữ liệu nhúng in-memory thường rất tiện lợi. Rõ ràng, các cơ sở dữ liệu in-memory không cung cấp lưu trữ bền vững. Bạn cần phải nạp dữ liệu cho cơ sở dữ liệu khi ứng dụng khởi động và sẵn sàng loại bỏ dữ liệu khi ứng dụng kết thúc.</p>
+
+    <div class="admonition tip">
+      <div class="admonition-title">MẸO</div>
+      <p>Phần "How-to Guides" có một <a href="https://docs.spring.io/spring-boot/3.5/how-to/data-initialization.html">section về cách khởi tạo cơ sở dữ liệu</a>.</p>
+    </div>
+
+    <p>Spring Boot có thể auto-configure các cơ sở dữ liệu nhúng <a href="https://www.h2database.com">H2</a>, <a href="https://hsqldb.org/">HSQL</a>, và <a href="https://db.apache.org/derby/">Derby</a>. Bạn không cần cung cấp bất kỳ URL kết nối nào. Bạn chỉ cần thêm một build dependency cho cơ sở dữ liệu nhúng mà bạn muốn sử dụng. Nếu có nhiều cơ sở dữ liệu nhúng trên classpath, hãy đặt thuộc tính cấu hình <code>spring.datasource.embedded-database-connection</code> để kiểm soát loại nào được sử dụng. Đặt thuộc tính này thành <code>none</code> sẽ tắt auto-configuration của cơ sở dữ liệu nhúng.</p>
+
+    <div class="admonition tip">
+      <div class="admonition-title">MẸO</div>
+      <p>Nếu bạn sử dụng tính năng này trong các test của mình, bạn có thể nhận thấy rằng cùng một cơ sở dữ liệu được sử dụng lại bởi toàn bộ test suite bất kể số lượng application context mà bạn sử dụng. Nếu bạn muốn đảm bảo mỗi context có một cơ sở dữ liệu nhúng riêng biệt, bạn nên đặt <code>spring.datasource.generate-unique-name</code> thành <code>true</code>.</p>
+    </div>
+
+    <p>Ví dụ, các dependency POM điển hình sẽ như sau:</p>
+
+    <pre><code>&lt;dependency&gt;
+    &lt;groupId&gt;org.springframework.boot&lt;/groupId&gt;
+    &lt;artifactId&gt;spring-boot-starter-data-jpa&lt;/artifactId&gt;
+&lt;/dependency&gt;
+&lt;dependency&gt;
+    &lt;groupId&gt;org.hsqldb&lt;/groupId&gt;
+    &lt;artifactId&gt;hsqldb&lt;/artifactId&gt;
+    &lt;scope&gt;runtime&lt;/scope&gt;
+&lt;/dependency&gt;</code></pre>
+
+    <div class="admonition note">
+      <div class="admonition-title">LƯU Ý</div>
+      <p>Bạn cần một dependency vào <code>spring-jdbc</code> để cơ sở dữ liệu nhúng được auto-configure. Trong ví dụ này, nó được kéo vào theo kiểu transitive thông qua <code>spring-boot-starter-data-jpa</code>.</p>
+    </div>
+
+    <div class="admonition tip">
+      <div class="admonition-title">MẸO</div>
+      <p>Nếu vì lý do nào đó bạn cấu hình URL kết nối cho một cơ sở dữ liệu nhúng, hãy chú ý đảm bảo rằng tính năng tự động tắt (automatic shutdown) của cơ sở dữ liệu được vô hiệu hóa. Nếu bạn dùng H2, bạn nên dùng <code>DB_CLOSE_ON_EXIT=FALSE</code> để làm điều đó. Nếu bạn dùng HSQLDB, bạn nên đảm bảo rằng <code>shutdown=true</code> không được sử dụng. Việc vô hiệu hóa tính năng tự động tắt của cơ sở dữ liệu cho phép Spring Boot kiểm soát thời điểm cơ sở dữ liệu bị đóng, qua đó đảm bảo rằng việc đó xảy ra khi không còn cần truy cập cơ sở dữ liệu nữa.</p>
+    </div>
+
+    <h3 id="connection-production">Kết nối tới Production Database</h3>
+
+    <p>Các kết nối cơ sở dữ liệu production cũng có thể được auto-configure bằng cách sử dụng một <code>DataSource</code> kiểu pooling.</p>
+
+    <h3 id="datasource-configuration">Cấu hình DataSource</h3>
+
+    <p>Cấu hình DataSource được kiểm soát bởi các thuộc tính cấu hình bên ngoài trong <code>spring.datasource.*</code>. Ví dụ, bạn có thể khai báo phần sau trong <code>application.properties</code>:</p>
+
+    <div class="code-block-wrapper">
+      <div class="code-tabs">
+        <button class="code-tab active">Properties</button>
+        <button class="code-tab">YAML</button>
+      </div>
+      <div class="code-tab-content active"><pre><code>spring.datasource.url=jdbc:mysql://localhost/test
+spring.datasource.username=dbuser
+spring.datasource.password=dbpass</code></pre></div>
+      <div class="code-tab-content"><pre><code>spring:
+  datasource:
+    url: "jdbc:mysql://localhost/test"
+    username: "dbuser"
+    password: "dbpass"</code></pre></div>
+    </div>
+
+    <div class="admonition note">
+      <div class="admonition-title">LƯU Ý</div>
+      <p>Bạn nên ít nhất chỉ định URL bằng cách đặt thuộc tính <code>spring.datasource.url</code>. Nếu không, Spring Boot sẽ cố gắng auto-configure một cơ sở dữ liệu nhúng.</p>
+    </div>
+
+    <div class="admonition tip">
+      <div class="admonition-title">MẸO</div>
+      <p>Spring Boot có thể suy luận class JDBC driver cho hầu hết các cơ sở dữ liệu từ URL. Nếu bạn cần chỉ định một class cụ thể, bạn có thể sử dụng thuộc tính <code>spring.datasource.driver-class-name</code>.</p>
+    </div>
+
+    <div class="admonition note">
+      <div class="admonition-title">LƯU Ý</div>
+      <p>Để một <code>DataSource</code> kiểu pooling được tạo, chúng ta cần có khả năng xác minh rằng một class <code>Driver</code> hợp lệ là sẵn có, vì vậy chúng ta kiểm tra điều đó trước khi làm bất cứ điều gì. Nói cách khác, nếu bạn đặt <code>spring.datasource.driver-class-name=com.mysql.jdbc.Driver</code>, thì class đó phải có thể nạp được.</p>
+    </div>
+
+    <p>Xem tài liệu API <code>DataSourceProperties</code> để biết thêm các tùy chọn được hỗ trợ. Đây là các tùy chọn tiêu chuẩn hoạt động bất kể implementation thực tế. Bạn cũng có thể tinh chỉnh các thiết lập đặc thù theo implementation bằng cách sử dụng prefix tương ứng (<code>spring.datasource.hikari.*</code>, <code>spring.datasource.tomcat.*</code>, <code>spring.datasource.dbcp2.*</code>, và <code>spring.datasource.oracleucp.*</code>). Xem tài liệu của implementation connection pool mà bạn đang sử dụng để biết thêm chi tiết.</p>
+
+    <p>Ví dụ, nếu bạn dùng <a href="https://tomcat.apache.org/tomcat-10.1-doc/jdbc-pool.html#Common_Attributes">Tomcat connection pool</a>, bạn có thể tùy chỉnh nhiều thiết lập bổ sung, như được hiển thị trong ví dụ sau:</p>
+
+    <div class="code-block-wrapper">
+      <div class="code-tabs">
+        <button class="code-tab active">Properties</button>
+        <button class="code-tab">YAML</button>
+      </div>
+      <div class="code-tab-content active"><pre><code>spring.datasource.tomcat.max-wait=10000
+spring.datasource.tomcat.max-active=50
+spring.datasource.tomcat.test-on-borrow=true</code></pre></div>
+      <div class="code-tab-content"><pre><code>spring:
+  datasource:
+    tomcat:
+      max-wait: 10000
+      max-active: 50
+      test-on-borrow: true</code></pre></div>
+    </div>
+
+    <p>Điều này sẽ đặt pool chờ 10000ms trước khi ném ngoại lệ nếu không có kết nối nào sẵn có, giới hạn số lượng kết nối tối đa là 50 và xác thực kết nối trước khi mượn nó từ pool.</p>
+
+    <h3 id="connection-pool">Các Connection Pool được hỗ trợ</h3>
+
+    <p>Spring Boot sử dụng thuật toán sau để chọn một implementation cụ thể:</p>
+
+    <ol>
+      <li>Chúng tôi ưu tiên <a href="https://github.com/brettwooldridge/HikariCP">HikariCP</a> vì hiệu năng và khả năng xử lý đồng thời. Nếu HikariCP có sẵn, chúng tôi luôn chọn nó.</li>
+      <li>Nếu không, nếu Tomcat pooling <code>DataSource</code> có sẵn, chúng tôi sử dụng nó.</li>
+      <li>Nếu không, nếu <a href="https://commons.apache.org/proper/commons-dbcp/">Commons DBCP2</a> có sẵn, chúng tôi sử dụng nó.</li>
+      <li>Nếu không có HikariCP, Tomcat, và DBCP2 nào có sẵn và nếu Oracle UCP có sẵn, chúng tôi sử dụng nó.</li>
+    </ol>
+
+    <div class="admonition note">
+      <div class="admonition-title">LƯU Ý</div>
+      <p>Nếu bạn dùng các starter <code>spring-boot-starter-jdbc</code> hoặc <code>spring-boot-starter-data-jpa</code>, bạn sẽ tự động có dependency tới HikariCP.</p>
+    </div>
+
+    <p>Bạn có thể bỏ qua hoàn toàn thuật toán đó và chỉ định connection pool muốn sử dụng bằng cách đặt thuộc tính <code>spring.datasource.type</code>. Điều này đặc biệt quan trọng nếu bạn chạy ứng dụng của mình trong một Tomcat container, vì <code>tomcat-jdbc</code> được cung cấp mặc định.</p>
+
+    <p>Các connection pool bổ sung luôn có thể được cấu hình thủ công, sử dụng <code>DataSourceBuilder</code>. Nếu bạn định nghĩa bean <code>DataSource</code> của riêng mình, auto-configuration sẽ không xảy ra. Các connection pool sau được hỗ trợ bởi <code>DataSourceBuilder</code>:</p>
+
+    <ul>
+      <li>HikariCP</li>
+      <li>Tomcat pooling <code>DataSource</code></li>
+      <li>Commons DBCP2</li>
+      <li>Oracle UCP &amp; <code>OracleDataSource</code></li>
+      <li>Spring Framework's <code>SimpleDriverDataSource</code></li>
+      <li>H2 <code>JdbcDataSource</code></li>
+      <li>PostgreSQL <code>PGSimpleDataSource</code></li>
+      <li>C3P0</li>
+      <li>Vibur</li>
+    </ul>
+
+    <h3 id="connection-jndi">Kết nối tới một JNDI DataSource</h3>
+
+    <p>Nếu bạn deploy ứng dụng Spring Boot lên một Application Server, bạn có thể muốn cấu hình và quản lý DataSource bằng các tính năng tích hợp của Application Server và truy cập nó bằng cách sử dụng JNDI.</p>
+
+    <p>Thuộc tính <code>spring.datasource.jndi-name</code> có thể được sử dụng làm thay thế cho các thuộc tính <code>spring.datasource.url</code>, <code>spring.datasource.username</code>, và <code>spring.datasource.password</code> để truy cập <code>DataSource</code> từ một vị trí JNDI cụ thể. Ví dụ, phần sau trong <code>application.properties</code> cho thấy cách bạn có thể truy cập một <code>DataSource</code> được định nghĩa trên JBoss AS:</p>
+
+    <div class="code-block-wrapper">
+      <div class="code-tabs">
+        <button class="code-tab active">Properties</button>
+        <button class="code-tab">YAML</button>
+      </div>
+      <div class="code-tab-content active"><pre><code>spring.datasource.jndi-name=java:jboss/datasources/customers</code></pre></div>
+      <div class="code-tab-content"><pre><code>spring:
+  datasource:
+    jndi-name: "java:jboss/datasources/customers"</code></pre></div>
+    </div>
+
+    <h2 id="jdbctemplate">Sử dụng JdbcTemplate</h2>
+
+    <p>Các class <code>JdbcTemplate</code> và <code>NamedParameterJdbcTemplate</code> của Spring được auto-configure, và bạn có thể autowire chúng trực tiếp vào các bean của riêng mình, như được hiển thị trong ví dụ sau:</p>
+
+    <div class="code-block-wrapper">
+      <div class="code-tabs">
+        <button class="code-tab active">Java</button>
+        <button class="code-tab">Kotlin</button>
+      </div>
+      <div class="code-tab-content active"><pre><code>import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.stereotype.Component;
+
+@Component
+public class MyBean {
+
+    private final JdbcTemplate jdbcTemplate;
+
+    public MyBean(JdbcTemplate jdbcTemplate) {
+        this.jdbcTemplate = jdbcTemplate;
+    }
+
+    public void doSomething() {
+        this.jdbcTemplate ...
+    }
+
+}</code></pre></div>
+      <div class="code-tab-content"><pre><code>import org.springframework.jdbc.core.JdbcTemplate
+import org.springframework.stereotype.Component
+
+@Component
+class MyBean(private val jdbcTemplate: JdbcTemplate) {
+
+    fun doSomething() {
+        jdbcTemplate.execute("delete from customer")
+    }
+
+}</code></pre></div>
+    </div>
+
+    <p>Bạn có thể tùy chỉnh một số thuộc tính của template bằng cách sử dụng các thuộc tính <code>spring.jdbc.template.*</code>, như được hiển thị trong ví dụ sau:</p>
+
+    <div class="code-block-wrapper">
+      <div class="code-tabs">
+        <button class="code-tab active">Properties</button>
+        <button class="code-tab">YAML</button>
+      </div>
+      <div class="code-tab-content active"><pre><code>spring.jdbc.template.max-rows=500</code></pre></div>
+      <div class="code-tab-content"><pre><code>spring:
+  jdbc:
+    template:
+      max-rows: 500</code></pre></div>
+    </div>
+
+    <p>Nếu cần điều chỉnh các SQL exception, bạn có thể định nghĩa một bean <code>SQLExceptionTranslator</code> riêng để nó được liên kết với <code>JdbcTemplate</code> được auto-configure.</p>
+
+    <div class="admonition note">
+      <div class="admonition-title">LƯU Ý</div>
+      <p><code>NamedParameterJdbcTemplate</code> sử dụng lại cùng một instance <code>JdbcTemplate</code> ở phía sau. Nếu nhiều hơn một <code>JdbcTemplate</code> được định nghĩa và không có ứng cử viên primary nào tồn tại, <code>NamedParameterJdbcTemplate</code> sẽ không được auto-configure.</p>
+    </div>
+
+    <h2 id="jdbcclient">Sử dụng JdbcClient</h2>
+
+    <p><code>JdbcClient</code> của Spring được auto-configure dựa trên sự hiện diện của <code>NamedParameterJdbcTemplate</code>. Bạn cũng có thể inject nó trực tiếp vào các bean của riêng mình, như được hiển thị trong ví dụ sau:</p>
+
+    <div class="code-block-wrapper">
+      <div class="code-tabs">
+        <button class="code-tab active">Java</button>
+        <button class="code-tab">Kotlin</button>
+      </div>
+      <div class="code-tab-content active"><pre><code>import org.springframework.jdbc.core.simple.JdbcClient;
+import org.springframework.stereotype.Component;
+
+@Component
+public class MyBean {
+
+    private final JdbcClient jdbcClient;
+
+    public MyBean(JdbcClient jdbcClient) {
+        this.jdbcClient = jdbcClient;
+    }
+
+    public void doSomething() {
+        this.jdbcClient ...
+    }
+
+}</code></pre></div>
+      <div class="code-tab-content"><pre><code>import org.springframework.jdbc.core.simple.JdbcClient
+import org.springframework.stereotype.Component
+
+@Component
+class MyBean(private val jdbcClient: JdbcClient) {
+
+    fun doSomething() {
+        jdbcClient.sql("delete from customer").update()
+    }
+
+}</code></pre></div>
+    </div>
+
+    <p>Nếu bạn dựa vào auto-configuration để tạo <code>JdbcTemplate</code> bên dưới, bất kỳ tùy chỉnh nào sử dụng các thuộc tính <code>spring.jdbc.template.*</code> cũng được tính đến trong client.</p>
+
+    <h2 id="jpa">JPA và Spring Data JPA</h2>
+
+    <p>Java Persistence API là một công nghệ tiêu chuẩn cho phép bạn "ánh xạ" các đối tượng vào cơ sở dữ liệu quan hệ. POM <code>spring-boot-starter-data-jpa</code> cung cấp một cách nhanh chóng để bắt đầu. Nó cung cấp các dependency chính sau:</p>
+
+    <ul>
+      <li>Hibernate: Một trong những implementation JPA phổ biến nhất.</li>
+      <li>Spring Data JPA: Giúp bạn triển khai các repository dựa trên JPA.</li>
+      <li>Spring ORM: Hỗ trợ ORM cốt lõi từ Spring Framework.</li>
+    </ul>
+
+    <div class="admonition tip">
+      <div class="admonition-title">MẸO</div>
+      <p>Chúng tôi không đi quá sâu vào chi tiết về JPA hoặc <a href="https://spring.io/projects/spring-data">Spring Data</a> ở đây. Bạn có thể theo dõi hướng dẫn <a href="https://spring.io/guides/gs/accessing-data-jpa/">Accessing Data with JPA</a> từ <a href="https://spring.io">spring.io</a> và đọc tài liệu tham khảo của <a href="https://spring.io/projects/spring-data-jpa">Spring Data JPA</a> và <a href="https://hibernate.org/orm/documentation/">Hibernate</a>.</p>
+    </div>
+
+    <h3 id="entity-classes">Entity Classes</h3>
+
+    <p>Theo truyền thống, các class JPA "Entity" được chỉ định trong file <code>persistence.xml</code>. Với Spring Boot, file này không cần thiết và "Entity Scanning" được sử dụng thay thế. Theo mặc định, các <a href="https://docs.spring.io/spring-boot/3.5/reference/using/auto-configuration.html#using.auto-configuration.packages">auto-configuration packages</a> được quét.</p>
+
+    <p>Bất kỳ class nào được annotate với <code>@Entity</code>, <code>@Embeddable</code>, hoặc <code>@MappedSuperclass</code> đều được xem xét. Một class entity điển hình giống như ví dụ sau:</p>
+
+    <div class="code-block-wrapper">
+      <div class="code-tabs">
+        <button class="code-tab active">Java</button>
+        <button class="code-tab">Kotlin</button>
+      </div>
+      <div class="code-tab-content active"><pre><code>import java.io.Serializable;
+
+import jakarta.persistence.Column;
+import jakarta.persistence.Entity;
+import jakarta.persistence.GeneratedValue;
+import jakarta.persistence.Id;
+
+@Entity
+public class City implements Serializable {
+
+    @Id
+    @GeneratedValue
+    private Long id;
+
+    @Column(nullable = false)
+    private String name;
+
+    @Column(nullable = false)
+    private String state;
+
+    // ... additional members, often include @OneToMany mappings
+
+    protected City() {
+        // no-args constructor required by JPA spec
+        // this one is protected since it should not be used directly
+    }
+
+    public City(String name, String state) {
+        this.name = name;
+        this.state = state;
+    }
+
+    public String getName() {
+        return this.name;
+    }
+
+    public String getState() {
+        return this.state;
+    }
+
+    // ... etc
+
+}</code></pre></div>
+      <div class="code-tab-content"><pre><code>import jakarta.persistence.Column
+import jakarta.persistence.Entity
+import jakarta.persistence.GeneratedValue
+import jakarta.persistence.Id
+import java.io.Serializable
+
+@Entity
+class City : Serializable {
+
+    @Id
+    @GeneratedValue
+    private val id: Long? = null
+
+    @Column(nullable = false)
+    var name: String? = null
+        private set
+
+    // ... etc
+    @Column(nullable = false)
+    var state: String? = null
+        private set
+
+    // ... additional members, often include @OneToMany mappings
+
+    protected constructor() {
+        // no-args constructor required by JPA spec
+        // this one is protected since it should not be used directly
+    }
+
+    constructor(name: String?, state: String?) {
+        this.name = name
+        this.state = state
+    }
+
+}</code></pre></div>
+    </div>
+
+    <div class="admonition tip">
+      <div class="admonition-title">MẸO</div>
+      <p>Bạn có thể tùy chỉnh các vị trí entity scanning bằng cách sử dụng annotation <code>@EntityScan</code>. Xem phần <a href="https://docs.spring.io/spring-boot/3.5/how-to/data-access.html#howto.data-access.separate-entity-definitions-from-spring-configuration">Separate @Entity Definitions from Spring Configuration</a> của "How-to Guides".</p>
+    </div>
+
+    <h3 id="spring-data-jpa-repositories">Spring Data JPA Repositories</h3>
+
+    <p>Các repository của <a href="https://spring.io/projects/spring-data-jpa">Spring Data JPA</a> là các interface mà bạn có thể định nghĩa để truy cập dữ liệu. Các truy vấn JPA được tạo tự động từ tên phương thức của bạn. Ví dụ, một interface <code>CityRepository</code> có thể khai báo phương thức <code>findAllByState(String state)</code> để tìm tất cả các thành phố trong một bang nhất định.</p>
+
+    <p>Đối với các truy vấn phức tạp hơn, bạn có thể annotate phương thức của mình bằng annotation <code>Query</code> của Spring Data.</p>
+
+    <p>Các repository Spring Data thường extend từ các interface <code>Repository</code> hoặc <code>CrudRepository</code>. Nếu bạn dùng auto-configuration, các <a href="https://docs.spring.io/spring-boot/3.5/reference/using/auto-configuration.html#using.auto-configuration.packages">auto-configuration packages</a> được tìm kiếm để tìm các repository.</p>
+
+    <p>Bạn có thể tùy chỉnh các vị trí để tìm các repository bằng cách sử dụng <code>@EnableJpaRepositories</code>.</p>
+
+    <p>Ví dụ sau cho thấy một định nghĩa interface repository điển hình của Spring Data:</p>
+
+    <div class="code-block-wrapper">
+      <div class="code-tabs">
+        <button class="code-tab active">Java</button>
+        <button class="code-tab">Kotlin</button>
+      </div>
+      <div class="code-tab-content active"><pre><code>import org.springframework.boot.docs.data.sql.jpaandspringdata.entityclasses.City;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.repository.Repository;
+
+public interface CityRepository extends Repository&lt;City, Long&gt; {
+
+    Page&lt;City&gt; findAll(Pageable pageable);
+
+    City findByNameAndStateAllIgnoringCase(String name, String state);
+
+}</code></pre></div>
+      <div class="code-tab-content"><pre><code>import org.springframework.boot.docs.data.sql.jpaandspringdata.entityclasses.City
+import org.springframework.data.domain.Page
+import org.springframework.data.domain.Pageable
+import org.springframework.data.repository.Repository
+
+interface CityRepository : Repository&lt;City?, Long?&gt; {
+
+    fun findAll(pageable: Pageable?): Page&lt;City?&gt;?
+
+    fun findByNameAndStateAllIgnoringCase(name: String?, state: String?): City?
+
+}</code></pre></div>
+    </div>
+
+    <p>Spring Data JPA repositories hỗ trợ ba chế độ bootstrapping khác nhau: default, deferred, và lazy. Để bật bootstrapping deferred hoặc lazy, đặt thuộc tính <code>spring.data.jpa.repositories.bootstrap-mode</code> thành <code>deferred</code> hoặc <code>lazy</code> tương ứng. Khi sử dụng bootstrapping deferred hoặc lazy, <code>EntityManagerFactoryBuilder</code> được auto-configure sẽ sử dụng <code>AsyncTaskExecutor</code> của context, nếu có, làm bootstrap executor. Nếu có nhiều hơn một, cái được đặt tên là <code>applicationTaskExecutor</code> sẽ được sử dụng.</p>
+
+    <div class="admonition note">
+      <div class="admonition-title">LƯU Ý</div>
+      <p>Khi sử dụng bootstrapping deferred hoặc lazy, hãy đảm bảo trì hoãn bất kỳ truy cập nào tới hạ tầng JPA sau giai đoạn bootstrap của application context. Bạn có thể sử dụng <code>SmartInitializingSingleton</code> để gọi bất kỳ khởi tạo nào yêu cầu hạ tầng JPA. Đối với các thành phần JPA (như converter) được tạo dưới dạng Spring bean, hãy sử dụng <code>ObjectProvider</code> để trì hoãn việc giải quyết các dependency, nếu có.</p>
+    </div>
+
+    <p>Chúng tôi mới chỉ chạm vào bề mặt của Spring Data JPA. Để biết chi tiết đầy đủ, xem <a href="https://docs.spring.io/spring-data/jpa/reference/3.5">tài liệu tham khảo Spring Data JPA</a>.</p>
+
+    <h3 id="spring-data-envers">Spring Data Envers Repositories</h3>
+
+    <p>Nếu <a href="https://spring.io/projects/spring-data-envers">Spring Data Envers</a> có sẵn, các JPA repository được auto-configure để hỗ trợ các truy vấn Envers điển hình.</p>
+
+    <p>Để dùng Spring Data Envers, hãy đảm bảo repository của bạn extend từ <code>RevisionRepository</code> như được hiển thị trong ví dụ sau:</p>
+
+    <div class="code-block-wrapper">
+      <div class="code-tabs">
+        <button class="code-tab active">Java</button>
+        <button class="code-tab">Kotlin</button>
+      </div>
+      <div class="code-tab-content active"><pre><code>import org.springframework.boot.docs.data.sql.jpaandspringdata.entityclasses.Country;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.repository.Repository;
+import org.springframework.data.repository.history.RevisionRepository;
+
+public interface CountryRepository extends RevisionRepository&lt;Country, Long, Integer&gt;, Repository&lt;Country, Long&gt; {
+
+    Page&lt;Country&gt; findAll(Pageable pageable);
+
+}</code></pre></div>
+      <div class="code-tab-content"><pre><code>import org.springframework.boot.docs.data.sql.jpaandspringdata.entityclasses.Country
+import org.springframework.data.domain.Page
+import org.springframework.data.domain.Pageable
+import org.springframework.data.repository.Repository
+import org.springframework.data.repository.history.RevisionRepository
+
+interface CountryRepository :
+        RevisionRepository&lt;Country?, Long?, Int&gt;,
+        Repository&lt;Country?, Long?&gt; {
+
+    fun findAll(pageable: Pageable?): Page&lt;Country?&gt;?
+
+}</code></pre></div>
+    </div>
+
+    <p>Để biết thêm chi tiết, xem <a href="https://docs.spring.io/spring-data/jpa/reference/3.5/envers.html">tài liệu tham khảo Spring Data Envers</a>.</p>
+
+    <h3 id="creating-dropping-jpa-databases">Tạo và Hủy JPA Databases</h3>
+
+    <p>Theo mặc định, các cơ sở dữ liệu JPA được tạo tự động <strong>chỉ</strong> nếu bạn dùng cơ sở dữ liệu nhúng (H2, HSQL, hoặc Derby). Bạn có thể cấu hình rõ ràng các thiết lập JPA bằng cách sử dụng các thuộc tính <code>spring.jpa.*</code>. Ví dụ, để tạo và hủy bảng, bạn có thể thêm dòng sau vào <code>application.properties</code>:</p>
+
+    <div class="code-block-wrapper">
+      <div class="code-tabs">
+        <button class="code-tab active">Properties</button>
+        <button class="code-tab">YAML</button>
+      </div>
+      <div class="code-tab-content active"><pre><code>spring.jpa.hibernate.ddl-auto=create-drop</code></pre></div>
+      <div class="code-tab-content"><pre><code>spring:
+  jpa:
+    hibernate.ddl-auto: "create-drop"</code></pre></div>
+    </div>
+
+    <div class="admonition note">
+      <div class="admonition-title">LƯU Ý</div>
+      <p>Tên thuộc tính nội bộ của Hibernate cho việc này (nếu bạn nhớ rõ hơn) là <code>hibernate.hbm2ddl.auto</code>. Bạn có thể đặt nó, cùng với các thuộc tính native khác của Hibernate, bằng cách sử dụng <code>spring.jpa.properties.*</code> (prefix bị tước đi trước khi thêm chúng vào entity manager). Dòng sau cho thấy một ví dụ về việc đặt các thuộc tính JPA cho Hibernate:</p>
+    </div>
+
+    <div class="code-block-wrapper">
+      <div class="code-tabs">
+        <button class="code-tab active">Properties</button>
+        <button class="code-tab">YAML</button>
+      </div>
+      <div class="code-tab-content active"><pre><code>spring.jpa.properties.hibernate.globally_quoted_identifiers=true</code></pre></div>
+      <div class="code-tab-content"><pre><code>spring:
+  jpa:
+    properties:
+      hibernate:
+        "globally_quoted_identifiers": "true"</code></pre></div>
+    </div>
+
+    <p>Dòng trong ví dụ trên truyền giá trị <code>true</code> cho thuộc tính <code>hibernate.globally_quoted_identifiers</code> tới Hibernate entity manager.</p>
+
+    <p>Theo mặc định, việc thực thi DDL (hoặc validation) bị trì hoãn cho đến khi <code>ApplicationContext</code> đã khởi động.</p>
+
+    <h3 id="open-entitymanager-in-view">Open EntityManager in View</h3>
+
+    <p>Nếu bạn đang chạy một ứng dụng web, theo mặc định Spring Boot đăng ký <code>OpenEntityManagerInViewInterceptor</code> để áp dụng pattern "Open EntityManager in View", cho phép lazy loading trong các view web. Nếu bạn không muốn hành vi này, bạn nên đặt <code>spring.jpa.open-in-view</code> thành <code>false</code> trong <code>application.properties</code>.</p>
+
+    <h2 id="spring-data-jdbc">Spring Data JDBC</h2>
+
+    <p>Spring Data bao gồm hỗ trợ repository cho JDBC và sẽ tự động sinh SQL cho các phương thức trên <code>CrudRepository</code>. Đối với các truy vấn nâng cao hơn, một annotation <code>@Query</code> được cung cấp.</p>
+
+    <p>Spring Boot sẽ auto-configure các repository JDBC của Spring Data khi các dependency cần thiết có trên classpath. Chúng có thể được thêm vào dự án của bạn với một dependency duy nhất tới <code>spring-boot-starter-data-jdbc</code>. Nếu cần, bạn có thể kiểm soát cấu hình của Spring Data JDBC bằng cách thêm annotation <code>@EnableJdbcRepositories</code> hoặc một subclass của <code>AbstractJdbcConfiguration</code> vào ứng dụng của bạn.</p>
+
+    <p>Để biết chi tiết đầy đủ về Spring Data JDBC, xem <a href="https://docs.spring.io/spring-data/relational/reference/3.5">tài liệu tham khảo</a>.</p>
+
+    <h2 id="h2-web-console">Sử dụng Web Console của H2</h2>
+
+    <p><a href="https://www.h2database.com">Cơ sở dữ liệu H2</a> cung cấp một <a href="https://www.h2database.com/html/quickstart.html#h2_console">console dựa trên trình duyệt</a> mà Spring Boot có thể auto-configure cho bạn. Console được auto-configure khi các điều kiện sau được đáp ứng:</p>
+
+    <ul>
+      <li>Bạn đang phát triển một ứng dụng web dựa trên servlet.</li>
+      <li><code>com.h2database:h2</code> có trên classpath.</li>
+      <li>Bạn đang dùng <a href="https://docs.spring.io/spring-boot/3.5/reference/using/devtools.html">Spring Boot's developer tools</a>.</li>
+    </ul>
+
+    <div class="admonition tip">
+      <div class="admonition-title">MẸO</div>
+      <p>Nếu bạn không dùng Spring Boot's developer tools nhưng vẫn muốn sử dụng console của H2, bạn có thể cấu hình thuộc tính <code>spring.h2.console.enabled</code> với giá trị <code>true</code>.</p>
+    </div>
+
+    <div class="admonition note">
+      <div class="admonition-title">LƯU Ý</div>
+      <p>Console H2 chỉ được dùng trong quá trình phát triển, vì vậy bạn nên cẩn thận đảm bảo rằng <code>spring.h2.console.enabled</code> không được đặt thành <code>true</code> trong môi trường production.</p>
+    </div>
+
+    <h3 id="changing-h2-console-path">Thay đổi đường dẫn của H2 Console</h3>
+
+    <p>Theo mặc định, console có sẵn tại <code>/h2-console</code>. Bạn có thể tùy chỉnh đường dẫn của console bằng cách sử dụng thuộc tính <code>spring.h2.console.path</code>.</p>
+
+    <h3 id="accessing-h2-console-secured">Truy cập H2 Console trong một ứng dụng được bảo mật</h3>
+
+    <p>H2 Console sử dụng frame và, vì nó chỉ được dùng cho phát triển, không triển khai các biện pháp bảo vệ CSRF. Nếu ứng dụng của bạn dùng Spring Security, bạn cần cấu hình nó để</p>
+
+    <ul>
+      <li>vô hiệu hóa bảo vệ CSRF cho các yêu cầu đối với console,</li>
+      <li>đặt header <code>X-Frame-Options</code> thành <code>SAMEORIGIN</code> trên các phản hồi từ console.</li>
+    </ul>
+
+    <p>Thông tin thêm về <a href="https://docs.spring.io/spring-security/reference/6.5/features/exploits/csrf.html">CSRF</a> và header <a href="https://docs.spring.io/spring-security/reference/6.5/features/exploits/headers.html#headers-frame-options">X-Frame-Options</a> có thể được tìm thấy trong Spring Security Reference Guide.</p>
+
+    <p>Trong các thiết lập đơn giản, một <code>SecurityFilterChain</code> như sau có thể được sử dụng:</p>
+
+    <div class="code-block-wrapper">
+      <div class="code-tabs">
+        <button class="code-tab active">Java</button>
+        <button class="code-tab">Kotlin</button>
+      </div>
+      <div class="code-tab-content active"><pre><code>import org.springframework.boot.autoconfigure.security.servlet.PathRequest;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Configuration;
+import org.springframework.context.annotation.Profile;
+import org.springframework.core.Ordered;
+import org.springframework.core.annotation.Order;
+import org.springframework.security.config.Customizer;
+import org.springframework.security.config.annotation.web.builders.HttpSecurity;
+import org.springframework.security.config.annotation.web.configurers.CsrfConfigurer;
+import org.springframework.security.config.annotation.web.configurers.HeadersConfigurer.FrameOptionsConfig;
+import org.springframework.security.web.SecurityFilterChain;
+
+@Profile("dev")
+@Configuration(proxyBeanMethods = false)
+public class DevProfileSecurityConfiguration {
+
+    @Bean
+    @Order(Ordered.HIGHEST_PRECEDENCE)
+    SecurityFilterChain h2ConsoleSecurityFilterChain(HttpSecurity http) throws Exception {
+        http.securityMatcher(PathRequest.toH2Console());
+        http.authorizeHttpRequests(yourCustomAuthorization());
+        http.csrf(CsrfConfigurer::disable);
+        http.headers((headers) -&gt; headers.frameOptions(FrameOptionsConfig::sameOrigin));
+        return http.build();
+    }
+
+
+}</code></pre></div>
+      <div class="code-tab-content"><pre><code>import org.springframework.context.annotation.Bean
+import org.springframework.context.annotation.Configuration
+import org.springframework.context.annotation.Profile
+import org.springframework.core.Ordered
+import org.springframework.core.annotation.Order
+import org.springframework.security.config.Customizer
+import org.springframework.security.config.annotation.web.builders.HttpSecurity
+import org.springframework.security.web.SecurityFilterChain
+
+@Profile("dev")
+@Configuration(proxyBeanMethods = false)
+class DevProfileSecurityConfiguration {
+
+    @Bean
+    @Order(Ordered.HIGHEST_PRECEDENCE)
+    fun h2ConsoleSecurityFilterChain(http: HttpSecurity): SecurityFilterChain {
+        return http.authorizeHttpRequests(yourCustomAuthorization())
+            .csrf { csrf -&gt; csrf.disable() }
+            .headers { headers -&gt; headers.frameOptions { frameOptions -&gt; frameOptions.sameOrigin() } }
+            .build()
+    }
+
+
+}</code></pre></div>
+    </div>
+
+    <div class="admonition warn">
+      <div class="admonition-title">CẢNH BÁO</div>
+      <p>H2 console chỉ được dùng trong quá trình phát triển. Trong môi trường production, việc vô hiệu hóa bảo vệ CSRF hoặc cho phép frame trên một website có thể tạo ra các rủi ro bảo mật nghiêm trọng.</p>
+    </div>
+
+    <div class="admonition tip">
+      <div class="admonition-title">MẸO</div>
+      <p><code>PathRequest.toH2Console()</code> trả về request matcher chính xác ngay cả khi đường dẫn của console đã được tùy chỉnh.</p>
+    </div>
+
+    <h2 id="jooq">Sử dụng jOOQ</h2>
+
+    <p>jOOQ Object Oriented Querying (<a href="https://www.jooq.org/">jOOQ</a>) là một sản phẩm phổ biến từ <a href="https://www.datageekery.com/">Data Geekery</a>, sinh mã Java từ cơ sở dữ liệu của bạn và cho phép bạn xây dựng các truy vấn SQL kiểu an toàn (type-safe) thông qua API fluent của nó. Cả phiên bản thương mại và mã nguồn mở đều có thể được dùng với Spring Boot.</p>
+
+    <h3 id="jooq-code-generation">Code Generation</h3>
+
+    <p>Để sử dụng các truy vấn type-safe của jOOQ, bạn cần sinh các class Java từ schema cơ sở dữ liệu của mình. Bạn có thể làm theo hướng dẫn trong <a href="https://www.jooq.org/doc/3.19.32/manual-single-page/#jooq-in-7-steps-step3">jOOQ user manual</a>. Nếu bạn dùng plugin <code>jooq-codegen-maven</code> và bạn cũng dùng "parent POM" <code>spring-boot-starter-parent</code>, bạn có thể bỏ qua an toàn tag <code>&lt;version&gt;</code> của plugin. Bạn cũng có thể sử dụng các biến phiên bản do Spring Boot định nghĩa (như <code>h2.version</code>) để khai báo dependency cơ sở dữ liệu của plugin. Listing sau cho thấy một ví dụ:</p>
+
+    <pre><code>&lt;plugin&gt;
+    &lt;groupId&gt;org.jooq&lt;/groupId&gt;
+    &lt;artifactId&gt;jooq-codegen-maven&lt;/artifactId&gt;
+    &lt;executions&gt;
+        ...
+    &lt;/executions&gt;
+    &lt;dependencies&gt;
+        &lt;dependency&gt;
+            &lt;groupId&gt;com.h2database&lt;/groupId&gt;
+            &lt;artifactId&gt;h2&lt;/artifactId&gt;
+            &lt;version&gt;${h2.version}&lt;/version&gt;
+        &lt;/dependency&gt;
+    &lt;/dependencies&gt;
+    &lt;configuration&gt;
+        &lt;jdbc&gt;
+            &lt;driver&gt;org.h2.Driver&lt;/driver&gt;
+            &lt;url&gt;jdbc:h2:~/yourdatabase&lt;/url&gt;
+        &lt;/jdbc&gt;
+        &lt;generator&gt;
+            ...
+        &lt;/generator&gt;
+    &lt;/configuration&gt;
+&lt;/plugin&gt;</code></pre>
+
+    <h3 id="jooq-dslcontext">Sử dụng DSLContext</h3>
+
+    <p>API fluent được cung cấp bởi jOOQ được khởi tạo thông qua interface <code>DSLContext</code>. Spring Boot auto-configure một <code>DSLContext</code> dưới dạng Spring Bean và kết nối nó với <code>DataSource</code> của ứng dụng bạn. Để dùng <code>DSLContext</code>, bạn có thể inject nó, như được hiển thị trong ví dụ sau:</p>
+
+    <div class="code-block-wrapper">
+      <div class="code-tabs">
+        <button class="code-tab active">Java</button>
+        <button class="code-tab">Kotlin</button>
+      </div>
+      <div class="code-tab-content active"><pre><code>import java.util.GregorianCalendar;
+import java.util.List;
+
+import org.jooq.DSLContext;
+
+import org.springframework.stereotype.Component;
+
+import static org.springframework.boot.docs.data.sql.jooq.dslcontext.Tables.AUTHOR;
+
+@Component
+public class MyBean {
+
+    private final DSLContext create;
+
+    public MyBean(DSLContext dslContext) {
+        this.create = dslContext;
+    }
+
+
+}</code></pre></div>
+      <div class="code-tab-content"><pre><code>import org.jooq.DSLContext
+import org.springframework.stereotype.Component
+import java.util.GregorianCalendar
+
+@Component
+class MyBean(private val create: DSLContext) {
+
+
+}</code></pre></div>
+    </div>
+
+    <div class="admonition tip">
+      <div class="admonition-title">MẸO</div>
+      <p>jOOQ manual có xu hướng sử dụng một biến tên là <code>create</code> để giữ <code>DSLContext</code>.</p>
+    </div>
+
+    <p>Sau đó, bạn có thể dùng <code>DSLContext</code> để xây dựng các truy vấn của mình, như được hiển thị trong ví dụ sau:</p>
+
+    <div class="code-block-wrapper">
+      <div class="code-tabs">
+        <button class="code-tab active">Java</button>
+        <button class="code-tab">Kotlin</button>
+      </div>
+      <div class="code-tab-content active"><pre><code>    public List&lt;GregorianCalendar&gt; authorsBornAfter1980() {
+        return this.create.selectFrom(AUTHOR)
+            .where(AUTHOR.DATE_OF_BIRTH.greaterThan(new GregorianCalendar(1980, 0, 1)))
+            .fetch(AUTHOR.DATE_OF_BIRTH);</code></pre></div>
+      <div class="code-tab-content"><pre><code>    fun authorsBornAfter1980(): List&lt;GregorianCalendar&gt; {
+        return create.selectFrom&lt;Tables.TAuthorRecord&gt;(Tables.AUTHOR)
+            .where(Tables.AUTHOR?.DATE_OF_BIRTH?.greaterThan(GregorianCalendar(1980, 0, 1)))
+            .fetch(Tables.AUTHOR?.DATE_OF_BIRTH)
+    }</code></pre></div>
+    </div>
+
+    <h3 id="jooq-sql-dialect">jOOQ SQL Dialect</h3>
+
+    <p>Trừ khi thuộc tính <code>spring.jooq.sql-dialect</code> đã được cấu hình, Spring Boot sẽ xác định SQL dialect để sử dụng cho datasource của bạn. Nếu Spring Boot không thể phát hiện dialect, nó sẽ dùng <code>DEFAULT</code>.</p>
+
+    <div class="admonition note">
+      <div class="admonition-title">LƯU Ý</div>
+      <p>Spring Boot chỉ có thể auto-configure các dialect được hỗ trợ bởi phiên bản mã nguồn mở của jOOQ.</p>
+    </div>
+
+    <h3 id="customizing-jooq">Tùy chỉnh jOOQ</h3>
+
+    <p>Các tùy chỉnh nâng cao hơn có thể đạt được bằng cách định nghĩa bean <code>DefaultConfigurationCustomizer</code> của riêng bạn, sẽ được gọi trước khi tạo <code>Configuration</code> <code>@Bean</code>. Cái này có ưu tiên hơn bất cứ thứ gì được áp dụng bởi auto-configuration.</p>
+
+    <p>Bạn cũng có thể tạo <code>Configuration</code> <code>@Bean</code> của riêng mình nếu muốn kiểm soát hoàn toàn cấu hình jOOQ.</p>
+
+    <h2 id="r2dbc">Sử dụng R2DBC</h2>
+
+    <p>Project Reactive Relational Database Connectivity (<a href="https://r2dbc.io">R2DBC</a>) mang các API lập trình reactive đến với các cơ sở dữ liệu quan hệ. <code>Connection</code> của R2DBC cung cấp một phương thức tiêu chuẩn để làm việc với các kết nối cơ sở dữ liệu non-blocking. Các kết nối được cung cấp bằng cách sử dụng <code>ConnectionFactory</code>, tương tự như <code>DataSource</code> với jdbc.</p>
+
+    <p>Cấu hình <code>ConnectionFactory</code> được kiểm soát bởi các thuộc tính cấu hình bên ngoài trong <code>spring.r2dbc.*</code>. Ví dụ, bạn có thể khai báo phần sau trong <code>application.properties</code>:</p>
+
+    <div class="code-block-wrapper">
+      <div class="code-tabs">
+        <button class="code-tab active">Properties</button>
+        <button class="code-tab">YAML</button>
+      </div>
+      <div class="code-tab-content active"><pre><code>spring.r2dbc.url=r2dbc:postgresql://localhost/test
+spring.r2dbc.username=dbuser
+spring.r2dbc.password=dbpass</code></pre></div>
+      <div class="code-tab-content"><pre><code>spring:
+  r2dbc:
+    url: "r2dbc:postgresql://localhost/test"
+    username: "dbuser"
+    password: "dbpass"</code></pre></div>
+    </div>
+
+    <div class="admonition tip">
+      <div class="admonition-title">MẸO</div>
+      <p>Bạn không cần chỉ định tên class driver, vì Spring Boot lấy driver từ Connection Factory discovery của R2DBC.</p>
+    </div>
+
+    <div class="admonition note">
+      <div class="admonition-title">LƯU Ý</div>
+      <p>Ít nhất url phải được cung cấp. Thông tin được chỉ định trong URL có ưu tiên hơn các thuộc tính riêng lẻ, đó là <code>name</code>, <code>username</code>, <code>password</code> và các tùy chọn pooling.</p>
+    </div>
+
+    <div class="admonition tip">
+      <div class="admonition-title">MẸO</div>
+      <p>Phần "How-to Guides" có một <a href="https://docs.spring.io/spring-boot/3.5/how-to/data-initialization.html#howto.data-initialization.using-basic-sql-scripts">section về cách khởi tạo cơ sở dữ liệu</a>.</p>
+    </div>
+
+    <p>Để tùy chỉnh các kết nối được tạo bởi <code>ConnectionFactory</code>, tức là, đặt các tham số cụ thể mà bạn không muốn (hoặc không thể) cấu hình trong cấu hình cơ sở dữ liệu trung tâm, bạn có thể sử dụng một <code>ConnectionFactoryOptionsBuilderCustomizer</code> <code>@Bean</code>. Ví dụ sau cho thấy cách ghi đè thủ công cổng cơ sở dữ liệu trong khi các tùy chọn còn lại được lấy từ cấu hình ứng dụng:</p>
+
+    <div class="code-block-wrapper">
+      <div class="code-tabs">
+        <button class="code-tab active">Java</button>
+        <button class="code-tab">Kotlin</button>
+      </div>
+      <div class="code-tab-content active"><pre><code>import io.r2dbc.spi.ConnectionFactoryOptions;
+
+import org.springframework.boot.autoconfigure.r2dbc.ConnectionFactoryOptionsBuilderCustomizer;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Configuration;
+
+@Configuration(proxyBeanMethods = false)
+public class MyR2dbcConfiguration {
+
+    @Bean
+    public ConnectionFactoryOptionsBuilderCustomizer connectionFactoryPortCustomizer() {
+        return (builder) -&gt; builder.option(ConnectionFactoryOptions.PORT, 5432);
+    }
+
+}</code></pre></div>
+      <div class="code-tab-content"><pre><code>import io.r2dbc.spi.ConnectionFactoryOptions
+import org.springframework.boot.autoconfigure.r2dbc.ConnectionFactoryOptionsBuilderCustomizer
+import org.springframework.context.annotation.Bean
+import org.springframework.context.annotation.Configuration
+
+@Configuration(proxyBeanMethods = false)
+class MyR2dbcConfiguration {
+
+    @Bean
+    fun connectionFactoryPortCustomizer(): ConnectionFactoryOptionsBuilderCustomizer {
+        return ConnectionFactoryOptionsBuilderCustomizer { builder -&gt;
+            builder.option(ConnectionFactoryOptions.PORT, 5432)
+        }
+    }
+
+}</code></pre></div>
+    </div>
+
+    <p>Các ví dụ sau cho thấy cách đặt một số tùy chọn kết nối PostgreSQL:</p>
+
+    <div class="code-block-wrapper">
+      <div class="code-tabs">
+        <button class="code-tab active">Java</button>
+        <button class="code-tab">Kotlin</button>
+      </div>
+      <div class="code-tab-content active"><pre><code>import java.util.HashMap;
+import java.util.Map;
+
+import io.r2dbc.postgresql.PostgresqlConnectionFactoryProvider;
+
+import org.springframework.boot.autoconfigure.r2dbc.ConnectionFactoryOptionsBuilderCustomizer;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Configuration;
+
+@Configuration(proxyBeanMethods = false)
+public class MyPostgresR2dbcConfiguration {
+
+    @Bean
+    public ConnectionFactoryOptionsBuilderCustomizer postgresCustomizer() {
+        Map&lt;String, String&gt; options = new HashMap&lt;&gt;();
+        options.put("lock_timeout", "30s");
+        options.put("statement_timeout", "60s");
+        return (builder) -&gt; builder.option(PostgresqlConnectionFactoryProvider.OPTIONS, options);
+    }
+
+}</code></pre></div>
+      <div class="code-tab-content"><pre><code>import io.r2dbc.postgresql.PostgresqlConnectionFactoryProvider
+import org.springframework.boot.autoconfigure.r2dbc.ConnectionFactoryOptionsBuilderCustomizer
+import org.springframework.context.annotation.Bean
+import org.springframework.context.annotation.Configuration
+
+@Configuration(proxyBeanMethods = false)
+class MyPostgresR2dbcConfiguration {
+
+    @Bean
+    fun postgresCustomizer(): ConnectionFactoryOptionsBuilderCustomizer {
+        val options: MutableMap&lt;String, String&gt; = HashMap()
+        options["lock_timeout"] = "30s"
+        options["statement_timeout"] = "60s"
+        return ConnectionFactoryOptionsBuilderCustomizer { builder -&gt;
+            builder.option(PostgresqlConnectionFactoryProvider.OPTIONS, options)
+        }
+    }
+
+}</code></pre></div>
+    </div>
+
+    <p>Khi một bean <code>ConnectionFactory</code> có sẵn, auto-configuration <code>DataSource</code> JDBC thông thường sẽ rút lui (back off). Nếu bạn muốn giữ lại auto-configuration của <code>DataSource</code> JDBC, và chấp nhận rủi ro của việc sử dụng JDBC API blocking trong một ứng dụng reactive, hãy thêm <code>@Import(DataSourceAutoConfiguration.class)</code> trên một class <code>@Configuration</code> trong ứng dụng của bạn để bật lại nó.</p>
+
+    <h3 id="r2dbc-embedded-database">Hỗ trợ Embedded Database</h3>
+
+    <p>Tương tự như <a href="#embedded-database-support">hỗ trợ JDBC</a>, Spring Boot có thể tự động cấu hình một cơ sở dữ liệu nhúng cho việc sử dụng reactive. Bạn không cần cung cấp bất kỳ URL kết nối nào. Bạn chỉ cần thêm một build dependency vào cơ sở dữ liệu nhúng mà bạn muốn sử dụng, như được hiển thị trong ví dụ sau:</p>
+
+    <pre><code>&lt;dependency&gt;
+    &lt;groupId&gt;io.r2dbc&lt;/groupId&gt;
+    &lt;artifactId&gt;r2dbc-h2&lt;/artifactId&gt;
+    &lt;scope&gt;runtime&lt;/scope&gt;
+&lt;/dependency&gt;</code></pre>
+
+    <div class="admonition tip">
+      <div class="admonition-title">MẸO</div>
+      <p>Nếu bạn dùng tính năng này trong các test của mình, bạn có thể nhận thấy rằng cùng một cơ sở dữ liệu được sử dụng lại bởi toàn bộ test suite bất kể số lượng application context mà bạn sử dụng. Nếu bạn muốn đảm bảo mỗi context có một cơ sở dữ liệu nhúng riêng biệt, bạn nên đặt <code>spring.r2dbc.generate-unique-name</code> thành <code>true</code>.</p>
+    </div>
+
+    <h3 id="r2dbc-databaseclient">Sử dụng DatabaseClient</h3>
+
+    <p>Một bean <code>DatabaseClient</code> được auto-configure, và bạn có thể autowire nó trực tiếp vào các bean của riêng mình, như được hiển thị trong ví dụ sau:</p>
+
+    <div class="code-block-wrapper">
+      <div class="code-tabs">
+        <button class="code-tab active">Java</button>
+        <button class="code-tab">Kotlin</button>
+      </div>
+      <div class="code-tab-content active"><pre><code>import java.util.Map;
+
+import reactor.core.publisher.Flux;
+
+import org.springframework.r2dbc.core.DatabaseClient;
+import org.springframework.stereotype.Component;
+
+@Component
+public class MyBean {
+
+    private final DatabaseClient databaseClient;
+
+    public MyBean(DatabaseClient databaseClient) {
+        this.databaseClient = databaseClient;
+    }
+
+    // ...
+
+    public Flux&lt;Map&lt;String, Object&gt;&gt; someMethod() {
+        return this.databaseClient.sql("select * from user").fetch().all();
+    }
+
+}</code></pre></div>
+      <div class="code-tab-content"><pre><code>import org.springframework.r2dbc.core.DatabaseClient
+import org.springframework.stereotype.Component
+import reactor.core.publisher.Flux
+
+@Component
+class MyBean(private val databaseClient: DatabaseClient) {
+
+    // ...
+
+    fun someMethod(): Flux&lt;Map&lt;String, Any&gt;&gt; {
+        return databaseClient.sql("select * from user").fetch().all()
+    }
+
+}</code></pre></div>
+    </div>
+
+    <h3 id="spring-data-r2dbc-repositories">Spring Data R2DBC Repositories</h3>
+
+    <p>Các repository của <a href="https://spring.io/projects/spring-data-r2dbc">Spring Data R2DBC</a> là các interface mà bạn có thể định nghĩa để truy cập dữ liệu. Các truy vấn được tạo tự động từ tên phương thức của bạn. Ví dụ, một interface <code>CityRepository</code> có thể khai báo phương thức <code>findAllByState(String state)</code> để tìm tất cả các thành phố trong một bang nhất định.</p>
+
+    <p>Đối với các truy vấn phức tạp hơn, bạn có thể annotate phương thức của mình bằng annotation <code>@Query</code> của Spring Data.</p>
+
+    <p>Các repository Spring Data thường extend từ các interface <code>Repository</code> hoặc <code>CrudRepository</code>. Nếu bạn dùng auto-configuration, các <a href="https://docs.spring.io/spring-boot/3.5/reference/using/auto-configuration.html#using.auto-configuration.packages">auto-configuration packages</a> được tìm kiếm để tìm các repository.</p>
+
+    <p>Ví dụ sau cho thấy một định nghĩa interface repository điển hình của Spring Data:</p>
+
+    <div class="code-block-wrapper">
+      <div class="code-tabs">
+        <button class="code-tab active">Java</button>
+        <button class="code-tab">Kotlin</button>
+      </div>
+      <div class="code-tab-content active"><pre><code>import reactor.core.publisher.Mono;
+
+import org.springframework.data.repository.Repository;
+
+public interface CityRepository extends Repository&lt;City, Long&gt; {
+
+    Mono&lt;City&gt; findByNameAndStateAllIgnoringCase(String name, String state);
+
+}</code></pre></div>
+      <div class="code-tab-content"><pre><code>import org.springframework.data.repository.Repository
+import reactor.core.publisher.Mono
+
+interface CityRepository : Repository&lt;City?, Long?&gt; {
+
+    fun findByNameAndStateAllIgnoringCase(name: String?, state: String?): Mono&lt;City?&gt;?
+
+}</code></pre></div>
+    </div>
+
+    <p>Chúng tôi mới chỉ chạm vào bề mặt của Spring Data R2DBC. Để biết chi tiết đầy đủ, xem <a href="https://docs.spring.io/spring-data/relational/reference/3.5">tài liệu tham khảo Spring Data R2DBC</a>.</p>
+
+    <nav id="page-nav" class="page-nav" aria-label="Điều hướng trang"></nav>
+  </main>
+</div>
+
+<footer id="site-footer" class="site-footer"></footer>
+
+</body>
+</html>

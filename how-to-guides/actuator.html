@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Actuator - Spring Boot 3.5.14 (Tiếng Việt)</title>
+<meta name="description" content="Bản dịch tiếng Việt của tài liệu Spring Boot 3.5.14 - How-to: Actuator">
+<link rel="stylesheet" href="../styles.css">
+<script src="../nav.js" defer></script>
+<script src="../app.js" defer></script>
+</head>
+<body data-page="how-to-guides/actuator.html">
+
+<header id="site-header" class="site-header"></header>
+
+<div class="layout">
+  <aside id="sidebar" class="sidebar" aria-label="Mục lục"></aside>
+
+  <main class="main">
+    <h1>Actuator</h1>
+
+    <p>Spring Boot bao gồm Spring Boot Actuator. Phần này giải đáp các câu hỏi thường gặp khi sử dụng nó.</p>
+
+    <h2 id="thay-doi-cong-http-hoac-dia-chi-cua-actuator-endpoints">Thay Đổi Cổng HTTP hoặc Địa Chỉ của Actuator Endpoints</h2>
+
+    <p>Trong một ứng dụng standalone, cổng HTTP của Actuator mặc định giống với cổng HTTP chính. Để ứng dụng lắng nghe trên một cổng khác, hãy đặt thuộc tính bên ngoài: <code>management.server.port</code>. Để lắng nghe trên một địa chỉ mạng hoàn toàn khác (ví dụ khi bạn có một mạng nội bộ cho việc quản lý và một mạng bên ngoài cho các ứng dụng người dùng), bạn cũng có thể đặt <code>management.server.address</code> thành một địa chỉ IP hợp lệ mà server có thể bind tới.</p>
+
+    <p>Để biết thêm chi tiết, xem mã nguồn <a href="https://docs.spring.io/spring-boot/3.5.14/api/java/org/springframework/boot/actuate/autoconfigure/web/server/ManagementServerProperties.html"><code>ManagementServerProperties</code></a> và <a href="https://docs.spring.io/spring-boot/3.5/reference/actuator/monitoring.html#actuator.monitoring.customizing-management-server-port">Tùy Chỉnh Cổng Management Server</a> trong phần "Các Tính Năng Sẵn Sàng cho Production".</p>
+
+    <h2 id="tuy-chinh-sanitization">Tùy Chỉnh Sanitization</h2>
+
+    <p>Để kiểm soát việc sanitization, hãy định nghĩa một bean <a href="https://docs.spring.io/spring-boot/3.5.14/api/java/org/springframework/boot/actuate/endpoint/SanitizingFunction.html"><code>SanitizingFunction</code></a>. Đối tượng <a href="https://docs.spring.io/spring-boot/3.5.14/api/java/org/springframework/boot/actuate/endpoint/SanitizableData.html"><code>SanitizableData</code></a> mà hàm được gọi với cung cấp quyền truy cập vào key và value cũng như <a href="https://docs.spring.io/spring-framework/docs/6.2.x/javadoc-api/org/springframework/core/env/PropertySource.html"><code>PropertySource</code></a> mà chúng đến từ đó. Điều này cho phép bạn, ví dụ, sanitize mọi giá trị đến từ một property source cụ thể. Mỗi <a href="https://docs.spring.io/spring-boot/3.5.14/api/java/org/springframework/boot/actuate/endpoint/SanitizingFunction.html"><code>SanitizingFunction</code></a> được gọi theo thứ tự cho đến khi một hàm thay đổi giá trị của dữ liệu có thể sanitize.</p>
+
+    <h2 id="anh-xa-health-indicators-thanh-micrometer-metrics">Ánh Xạ Health Indicators thành Micrometer Metrics</h2>
+
+    <p>Các health indicator của Spring Boot trả về một kiểu <a href="https://docs.spring.io/spring-boot/3.5.14/api/java/org/springframework/boot/actuate/health/Status.html"><code>Status</code></a> để thể hiện tình trạng tổng thể của hệ thống. Nếu bạn muốn giám sát hoặc cảnh báo về các mức độ tình trạng cho một ứng dụng cụ thể, bạn có thể xuất các trạng thái này dưới dạng metrics với Micrometer. Theo mặc định, các mã trạng thái "UP", "DOWN", "OUT_OF_SERVICE" và "UNKNOWN" được Spring Boot sử dụng. Để xuất chúng, bạn sẽ cần chuyển đổi các trạng thái này thành một tập hợp số nào đó để chúng có thể được sử dụng với Micrometer <a href="https://javadoc.io/doc/io.micrometer/micrometer-core/1.15.11/io/micrometer/core/instrument/Gauge.html"><code>Gauge</code></a>.</p>
+
+    <p>Ví dụ sau đây minh họa một cách để viết một exporter như vậy:</p>
+
+    <div class="tabs">
+      <div class="tab-headers">
+        <button class="tab-header active" data-tab="java-1">Java</button>
+        <button class="tab-header" data-tab="kotlin-1">Kotlin</button>
+      </div>
+      <div class="tab-content active" data-tab-content="java-1">
+<pre><code class="language-java">import io.micrometer.core.instrument.Gauge;
+import io.micrometer.core.instrument.MeterRegistry;
+
+import org.springframework.boot.actuate.health.HealthEndpoint;
+import org.springframework.boot.actuate.health.Status;
+import org.springframework.context.annotation.Configuration;
+
+@Configuration(proxyBeanMethods = false)
+public class MyHealthMetricsExportConfiguration {
+
+	public MyHealthMetricsExportConfiguration(MeterRegistry registry, HealthEndpoint healthEndpoint) {
+		// Ví dụ này giả định các tag chung (như app) được áp dụng ở nơi khác
+		Gauge.builder("health", healthEndpoint, this::getStatusCode).strongReference(true).register(registry);
+	}
+
+	private int getStatusCode(HealthEndpoint health) {
+		Status status = health.health().getStatus();
+		if (Status.UP.equals(status)) {
+			return 3;
+		}
+		if (Status.OUT_OF_SERVICE.equals(status)) {
+			return 2;
+		}
+		if (Status.DOWN.equals(status)) {
+			return 1;
+		}
+		return 0;
+	}
+
+}</code></pre>
+      </div>
+      <div class="tab-content" data-tab-content="kotlin-1">
+<pre><code class="language-kotlin">import io.micrometer.core.instrument.Gauge
+import io.micrometer.core.instrument.MeterRegistry
+import org.springframework.boot.actuate.health.HealthEndpoint
+import org.springframework.boot.actuate.health.Status
+import org.springframework.context.annotation.Configuration
+
+@Configuration(proxyBeanMethods = false)
+class MyHealthMetricsExportConfiguration(registry: MeterRegistry, healthEndpoint: HealthEndpoint) {
+
+	init {
+		// Ví dụ này giả định các tag chung (như app) được áp dụng ở nơi khác
+		Gauge.builder("health", healthEndpoint) { health -&gt;
+			getStatusCode(health).toDouble()
+		}.strongReference(true).register(registry)
+	}
+
+	private fun getStatusCode(health: HealthEndpoint) = when (health.health().status) {
+		Status.UP -&gt; 3
+		Status.OUT_OF_SERVICE -&gt; 2
+		Status.DOWN -&gt; 1
+		else -&gt; 0
+	}
+
+}</code></pre>
+      </div>
+    </div>
+
+    <nav id="page-nav" class="page-nav" aria-label="Điều hướng trang"></nav>
+  </main>
+</div>
+
+<footer id="site-footer" class="site-footer"></footer>
+
+</body>
+</html>

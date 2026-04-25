@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Testing GraalVM Native Images - Spring Boot 3.5.14 (Tiếng Việt)</title>
+<meta name="description" content="Bản dịch tiếng Việt của tài liệu Spring Boot 3.5.14 - How-to: Testing GraalVM Native Images">
+<link rel="stylesheet" href="../../styles.css">
+<script src="../../nav.js" defer></script>
+<script src="../../app.js" defer></script>
+</head>
+<body data-page="how-to-guides/native-image/testing-native-applications.html">
+
+<header id="site-header" class="site-header"></header>
+
+<div class="layout">
+  <aside id="sidebar" class="sidebar" aria-label="Mục lục"></aside>
+
+  <main class="main">
+    <h1>Testing GraalVM Native Images</h1>
+
+    <div id="preamble">
+      <p>Khi viết các ứng dụng native image, chúng tôi khuyến nghị bạn nên tiếp tục sử dụng JVM bất cứ khi nào có thể để phát triển phần lớn các unit test và integration test.
+      Điều này sẽ giúp giữ thời gian build của developer ở mức thấp và cho phép bạn sử dụng các tích hợp IDE hiện có.
+      Với độ phủ test rộng trên JVM, sau đó bạn có thể tập trung việc kiểm thử native image vào các khu vực có khả năng khác biệt.</p>
+
+      <p>Đối với việc kiểm thử native image, nhìn chung bạn cần đảm bảo các khía cạnh sau hoạt động:</p>
+
+      <ul>
+        <li>Spring AOT engine có thể xử lý ứng dụng của bạn, và ứng dụng sẽ chạy ở chế độ AOT-processed.</li>
+        <li>GraalVM có đủ các hint (gợi ý) để đảm bảo có thể tạo ra một native image hợp lệ.</li>
+      </ul>
+    </div>
+
+    <section class="sect1">
+      <h2 id="howto.native-image.testing.with-the-jvm">Testing Ahead-of-Time Processing With the JVM</h2>
+
+      <p>Khi một ứng dụng Spring Boot chạy, nó sẽ cố gắng phát hiện xem có đang chạy như một native image hay không.
+      Nếu đang chạy như một native image, nó sẽ khởi tạo ứng dụng bằng cách sử dụng code đã được sinh ra tại thời điểm build bởi Spring AOT engine.</p>
+
+      <p>Nếu ứng dụng đang chạy trên một JVM thông thường, thì bất kỳ code nào do AOT sinh ra sẽ bị bỏ qua.</p>
+
+      <p>Vì giai đoạn biên dịch <code>native-image</code> có thể mất một khoảng thời gian để hoàn tất, đôi khi sẽ hữu ích nếu bạn chạy ứng dụng trên JVM nhưng vẫn yêu cầu nó sử dụng code khởi tạo do AOT sinh ra.
+      Làm như vậy giúp bạn nhanh chóng xác thực rằng không có lỗi nào trong code do AOT sinh ra và không có gì bị thiếu khi ứng dụng cuối cùng được chuyển đổi thành một native image.</p>
+
+      <p>Để chạy một ứng dụng Spring Boot trên JVM và yêu cầu nó sử dụng code do AOT sinh ra, bạn có thể đặt thuộc tính hệ thống <code>spring.aot.enabled</code> thành <code>true</code>.</p>
+
+      <p>Ví dụ:</p>
+
+      <pre><code class="language-shell">$ java -Dspring.aot.enabled=true -jar myapplication.jar</code></pre>
+
+      <div class="admonition note">
+        <p><strong>Ghi chú:</strong> Bạn cần đảm bảo rằng file jar bạn đang test đã bao gồm code do AOT sinh ra.
+        Đối với Maven, điều này có nghĩa là bạn nên build với <code>-Pnative</code> để kích hoạt profile <code>native</code>.
+        Đối với Gradle, bạn cần đảm bảo rằng build của bạn bao gồm plugin <code>org.graalvm.buildtools.native</code>.</p>
+      </div>
+
+      <p>Nếu ứng dụng của bạn khởi động với thuộc tính <code>spring.aot.enabled</code> được đặt thành <code>true</code>, thì bạn sẽ có độ tin cậy cao hơn rằng nó sẽ hoạt động khi được chuyển đổi thành native image.</p>
+
+      <p>Bạn cũng có thể cân nhắc chạy các integration test đối với ứng dụng đang chạy.
+      Ví dụ, bạn có thể sử dụng Spring <a href="https://docs.spring.io/spring-framework/docs/6.2.x/javadoc-api/org/springframework/web/reactive/function/client/WebClient.html"><code>WebClient</code></a> để gọi các REST endpoint của ứng dụng.
+      Hoặc bạn có thể cân nhắc sử dụng một dự án như Selenium để kiểm tra các response HTML của ứng dụng.</p>
+    </section>
+
+    <section class="sect1">
+      <h2 id="howto.native-image.testing.with-native-build-tools">Testing With Native Build Tools</h2>
+
+      <p>GraalVM Native Build Tools cung cấp khả năng chạy các test bên trong một native image.
+      Điều này có thể hữu ích khi bạn muốn kiểm thử sâu rằng các phần bên trong (internals) của ứng dụng hoạt động trong một GraalVM native image.</p>
+
+      <p>Việc sinh ra native image chứa các test cần chạy có thể là một thao tác tốn nhiều thời gian, do đó hầu hết các developer có lẽ sẽ thích sử dụng JVM ở local hơn.
+      Tuy nhiên, chúng có thể rất hữu ích như một phần của CI pipeline.
+      Ví dụ, bạn có thể chọn chạy native test mỗi ngày một lần.</p>
+
+      <p>Spring Framework bao gồm hỗ trợ ahead-of-time cho việc chạy các test.
+      Tất cả các tính năng test thông thường của Spring đều hoạt động với native image test.
+      Ví dụ, bạn có thể tiếp tục sử dụng annotation <a href="https://docs.spring.io/spring-boot/3.5.14/api/java/org/springframework/boot/test/context/SpringBootTest.html"><code>@SpringBootTest</code></a>.
+      Bạn cũng có thể sử dụng <a href="https://docs.spring.io/spring-boot/3.5/reference/testing/spring-boot-applications.html#testing.spring-boot-applications.autoconfigured-tests">test slice</a> của Spring Boot để chỉ test các phần cụ thể của ứng dụng.</p>
+
+      <p>Hỗ trợ native testing của Spring Framework hoạt động theo cách sau:</p>
+
+      <ul>
+        <li>Các test được phân tích để khám phá bất kỳ instance <a href="https://docs.spring.io/spring-framework/docs/6.2.x/javadoc-api/org/springframework/context/ApplicationContext.html"><code>ApplicationContext</code></a> nào sẽ được yêu cầu.</li>
+        <li>Quá trình xử lý ahead-of-time được áp dụng cho từng application context này và các tài nguyên (asset) được sinh ra.</li>
+        <li>Một native image được tạo ra, với các asset đã sinh được xử lý bởi GraalVM.</li>
+        <li>Native image cũng bao gồm JUnit <a href="https://junit.org/junit5/docs/5.12.2/api/org.junit.platform.engine/org/junit/platform/engine/TestEngine.html"><code>TestEngine</code></a> được cấu hình với danh sách các test đã khám phá.</li>
+        <li>Native image được khởi động, kích hoạt engine để chạy từng test và báo cáo kết quả.</li>
+      </ul>
+
+      <section class="sect2">
+        <h3 id="howto.native-image.testing.with-native-build-tools.maven">Using Maven</h3>
+
+        <p>Để chạy native test bằng Maven, hãy đảm bảo rằng file <code>pom.xml</code> của bạn sử dụng <code>spring-boot-starter-parent</code>.
+        Bạn nên có một section <code>&lt;parent&gt;</code> trông như sau:</p>
+
+        <pre><code class="language-xml">&lt;parent&gt;
+    &lt;groupId&gt;org.springframework.boot&lt;/groupId&gt;
+    &lt;artifactId&gt;spring-boot-starter-parent&lt;/artifactId&gt;
+    &lt;version&gt;3.5.14&lt;/version&gt;
+&lt;/parent&gt;</code></pre>
+
+        <p><code>spring-boot-starter-parent</code> định nghĩa một profile <code>nativeTest</code> cung cấp cấu hình cần thiết cho các plugin Spring Boot và Native Build Tools.
+        Trước tiên bạn cần thêm hai plugin đó vào module để opt-in cho tính năng này.
+        Các test của bạn chỉ được thực thi ở chế độ native khi <code>nativeTest</code> được kích hoạt.
+        Bạn có thể kích hoạt các profile bằng cách sử dụng cờ <code>-P</code> trên dòng lệnh.</p>
+
+        <div class="admonition tip">
+          <p><strong>Mẹo:</strong> Nếu bạn không muốn sử dụng <code>spring-boot-starter-parent</code>, bạn sẽ cần cấu hình các execution cho goal <code>process-test-aot</code> từ plugin Spring Boot và goal <code>test</code> từ plugin Native Build Tools.</p>
+        </div>
+
+        <p>Để build image và chạy các test, sử dụng goal <code>test</code> với profile <code>nativeTest</code> được kích hoạt:</p>
+
+        <pre><code class="language-shell">$ mvn -PnativeTest test</code></pre>
+      </section>
+
+      <section class="sect2">
+        <h3 id="howto.native-image.testing.with-native-build-tools.gradle">Using Gradle</h3>
+
+        <p>Plugin Spring Boot Gradle tự động cấu hình các task AOT test khi plugin GraalVM Native Image được áp dụng.
+        Bạn nên kiểm tra rằng build Gradle của bạn chứa một block <code>plugins</code> bao gồm <code>org.graalvm.buildtools.native</code>.</p>
+
+        <p>Để chạy native test bằng Gradle, bạn có thể sử dụng task <code>nativeTest</code>:</p>
+
+        <pre><code class="language-shell">$ gradle nativeTest</code></pre>
+      </section>
+    </section>
+
+    <nav class="page-pagination">
+      <span class="prev"><a href="developing-your-first-application.html">Developing Your First GraalVM Native Application</a></span>
+      <span class="next"><a href="../class-data-sharing.html">Class Data Sharing and AOT Cache</a></span>
+    </nav>
+
+    <nav id="page-nav" class="page-nav" aria-label="Điều hướng trang"></nav>
+  </main>
+</div>
+
+<footer id="site-footer" class="site-footer"></footer>
+
+</body>
+</html>

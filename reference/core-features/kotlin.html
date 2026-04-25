@@ -1,0 +1,293 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Kotlin Support - Spring Boot 3.5.14 (Tiếng Việt)</title>
+<meta name="description" content="Bản dịch tiếng Việt của tài liệu Spring Boot 3.5.14 - Kotlin Support">
+<link rel="stylesheet" href="../../styles.css">
+<script src="../../nav.js" defer></script>
+<script src="../../app.js" defer></script>
+</head>
+<body data-page="reference/core-features/kotlin.html">
+
+<header id="site-header" class="site-header"></header>
+
+<div class="layout">
+  <aside id="sidebar" class="sidebar" aria-label="Mục lục"></aside>
+
+  <main class="main">
+    <h1>Hỗ trợ Kotlin (Kotlin Support)</h1>
+
+    <p>
+      <a href="https://kotlinlang.org" target="_blank" rel="noopener">Kotlin</a> là một ngôn ngữ
+      <em>statically-typed</em> (kiểu tĩnh) nhắm tới JVM, cho phép viết code ngắn gọn và thanh lịch
+      đồng thời <em>khả năng tương tác</em> (interoperability) tuyệt vời với các thư viện Java sẵn có.
+    </p>
+
+    <p>
+      Spring Boot cung cấp hỗ trợ Kotlin thông qua việc tận dụng hỗ trợ ở các dự án Spring khác như
+      Spring Framework, Spring Data và Reactor. Xem thêm
+      <a href="https://docs.spring.io/spring-framework/reference/languages/kotlin.html" target="_blank" rel="noopener">tài liệu Spring Framework Kotlin</a>
+      để biết chi tiết.
+    </p>
+
+    <p>
+      Cách dễ nhất để bắt đầu với Spring Boot và Kotlin là theo dõi
+      <a href="https://spring.io/guides/tutorials/spring-boot-kotlin/" target="_blank" rel="noopener">hướng dẫn toàn diện này</a>.
+      Bạn có thể tạo các dự án Kotlin mới qua
+      <a href="https://start.spring.io/#!language=kotlin" target="_blank" rel="noopener">start.spring.io</a>.
+      Đừng ngần ngại tham gia
+      <a href="https://slack.kotlinlang.org/" target="_blank" rel="noopener">kênh #spring trên Kotlin Slack</a>
+      hoặc đặt câu hỏi với các thẻ <code>spring</code> và <code>kotlin</code> trên
+      <a href="https://stackoverflow.com/questions/tagged/spring+kotlin" target="_blank" rel="noopener">Stack Overflow</a>
+      nếu bạn cần hỗ trợ.
+    </p>
+
+    <h2 id="requirements">Yêu cầu (Requirements)</h2>
+
+    <p>
+      Spring Boot hỗ trợ Kotlin từ phiên bản 1.7.x trở lên. Để dùng Kotlin, các phụ thuộc
+      <code>org.jetbrains.kotlin:kotlin-stdlib</code> và <code>org.jetbrains.kotlin:kotlin-reflect</code>
+      phải có mặt trên classpath. Các biến thể <code>kotlin-stdlib</code> như
+      <code>kotlin-stdlib-jdk7</code> và <code>kotlin-stdlib-jdk8</code> cũng có thể được sử dụng.
+    </p>
+
+    <p>
+      Vì <a href="https://discuss.kotlinlang.org/t/classes-final-by-default/166" target="_blank" rel="noopener">các class trong Kotlin mặc định là <code>final</code></a>,
+      bạn có thể muốn cấu hình
+      <a href="https://kotlinlang.org/docs/reference/compiler-plugins.html#spring-support" target="_blank" rel="noopener">plugin kotlin-spring</a>
+      để tự động <em>open</em> các class được chú thích bằng annotation của Spring nhằm cho phép proxy hoạt động.
+    </p>
+
+    <p>
+      <a href="https://github.com/FasterXML/jackson-module-kotlin" target="_blank" rel="noopener">jackson-module-kotlin</a>
+      là cần thiết để serialize/deserialize JSON cho các class Kotlin. Module này được tự động đăng ký
+      khi tìm thấy trên classpath. Một cảnh báo sẽ được ghi log nếu phát hiện Jackson và Kotlin nhưng
+      không có module Jackson Kotlin.
+    </p>
+
+    <div class="admonition tip">
+      <p>
+        Tất cả các phụ thuộc và plugin nói trên đều được cung cấp mặc định khi bootstrap một dự án Kotlin
+        trên <a href="https://start.spring.io/#!language=kotlin" target="_blank" rel="noopener">start.spring.io</a>.
+      </p>
+    </div>
+
+    <h2 id="null-safety">Null-safety</h2>
+
+    <p>
+      Một trong những tính năng nổi bật của Kotlin là <a href="https://kotlinlang.org/docs/reference/null-safety.html" target="_blank" rel="noopener">null-safety</a>.
+      Nó xử lý giá trị <code>null</code> tại thời điểm biên dịch (compile time) thay vì lùi vấn đề
+      tới lúc chạy (runtime) và gặp <code>NullPointerException</code>. Điều này giúp loại bỏ một
+      nguồn lỗi phổ biến mà không cần phải dùng các <em>wrapper</em> như <code>Optional</code>:
+      Kotlin cho phép có các kiểu <em>nullable</em> đối với những cấu trúc đến từ một database
+      hoặc các nguồn người dùng khác.
+    </p>
+
+    <p>
+      Lưu ý rằng Kotlin không cung cấp null-safety cho các kiểu generic, varargs và phần tử mảng,
+      hãy xem <a href="https://jira.spring.io/browse/SPR-15942" target="_blank" rel="noopener">SPR-15942</a>
+      để biết thêm thông tin. Cũng cần lưu ý là Spring Boot không cung cấp các thông tin null-safety
+      cho API riêng của nó, hãy theo dõi vấn đề
+      <a href="https://github.com/spring-projects/spring-boot/issues/10712" target="_blank" rel="noopener">10712</a>.
+    </p>
+
+    <p>
+      Mặc dù Spring Framework đã hỗ trợ null-safety, vẫn nên bật chế độ Spring API trong dự án Kotlin của bạn
+      với cờ trình biên dịch <code>-Xjsr305</code> với các tùy chọn <code>-Xjsr305={strict|warn|ignore}</code>
+      để fine-tune (tinh chỉnh) cách Kotlin xử lý các API có chú thích nullability đến từ Spring API.
+    </p>
+
+    <p>
+      Giá trị mặc định là <code>-Xjsr305=warn</code>. Giá trị <code>strict</code> được khuyến nghị để
+      có null-safety được áp dụng đầy đủ cho các kiểu Kotlin được suy luận từ Spring API, nhưng cần lưu ý
+      Spring API nullability có thể thay đổi giữa các bản phát hành nhỏ (minor releases) và nhiều cải tiến
+      sẽ được bổ sung theo thời gian.
+    </p>
+
+    <div class="admonition note">
+      <p>
+        Tính chất null-safety của các đối số kiểu generic, varargs và các phần tử mảng hiện chưa được hỗ trợ.
+        Xem <a href="https://jira.spring.io/browse/SPR-15942" target="_blank" rel="noopener">SPR-15942</a>
+        để cập nhật thông tin mới nhất.
+      </p>
+    </div>
+
+    <h2 id="kotlin-api">Kotlin API</h2>
+
+    <h3 id="runapplication"><code>runApplication</code></h3>
+
+    <p>
+      Spring Boot cung cấp một cách thức Kotlin <em>idiomatic</em> (đậm chất Kotlin) để chạy ứng dụng,
+      thông qua <code>runApplication&lt;MyApplication&gt;(*args)</code> như ví dụ dưới đây:
+    </p>
+
+    <pre><code>import org.springframework.boot.autoconfigure.SpringBootApplication
+import org.springframework.boot.runApplication
+
+@SpringBootApplication
+class MyApplication
+
+fun main(args: Array&lt;String&gt;) {
+	runApplication&lt;MyApplication&gt;(*args)
+}
+</code></pre>
+
+    <p>
+      Đây là cách thay thế <em>drop-in</em> (thay trực tiếp không cần sửa gì khác) cho
+      <code>SpringApplication.run(MyApplication::class.java, *args)</code>. Nó cũng cho phép tùy biến ứng dụng
+      như trong ví dụ sau:
+    </p>
+
+    <pre><code>runApplication&lt;MyApplication&gt;(*args) {
+	setBannerMode(OFF)
+}
+</code></pre>
+
+    <h3 id="extensions">Extensions (mở rộng)</h3>
+
+    <p>
+      Kotlin <a href="https://kotlinlang.org/docs/reference/extensions.html" target="_blank" rel="noopener">extensions</a>
+      cung cấp khả năng mở rộng các class hoặc interface có sẵn với chức năng mới mà không phải kế thừa
+      class đó hoặc dùng các kiểu design pattern như <em>Decorator</em>. Spring Boot cung cấp một số
+      extension Kotlin cụ thể cho <code>TestRestTemplate</code>.
+    </p>
+
+    <p>
+      Tương tự như extension dành cho <code>RestOperations</code> mà Spring Framework cung cấp,
+      Spring Boot cung cấp các extension cho phép tận dụng những lợi ích của
+      <em>reified type parameters</em> (tham số kiểu được đặc tả tại runtime) trong Kotlin.
+    </p>
+
+    <h2 id="dependency-management">Quản lý phụ thuộc (Dependency management)</h2>
+
+    <p>
+      Để tránh xung đột phiên bản giữa các artifact Kotlin trên classpath, Spring Boot import
+      <em>Kotlin BOM</em>.
+    </p>
+
+    <p>
+      Với Maven, phiên bản Kotlin có thể được tùy biến qua thuộc tính <code>kotlin.version</code>,
+      và Spring Boot cung cấp <em>plugin management</em> cho <code>kotlin-maven-plugin</code>.
+    </p>
+
+    <p>
+      Với Gradle, plugin Spring Boot tự động <em>align</em> (đồng bộ) thuộc tính <code>kotlin.version</code>
+      với phiên bản của plugin Kotlin.
+    </p>
+
+    <p>
+      Spring Boot cũng quản lý phiên bản các phụ thuộc Coroutines bằng cách import
+      <em>Kotlin Coroutines BOM</em>. Phiên bản này có thể được tùy biến qua thuộc tính
+      <code>kotlin-coroutines.version</code>.
+    </p>
+
+    <div class="admonition tip">
+      <p>
+        <code>org.jetbrains.kotlinx:kotlinx-coroutines-reactor</code> được cung cấp mặc định khi bootstrap
+        một dự án Kotlin có ít nhất một phụ thuộc reactive trên
+        <a href="https://start.spring.io/#!language=kotlin" target="_blank" rel="noopener">start.spring.io</a>.
+      </p>
+    </div>
+
+    <h2 id="configuration-properties">@ConfigurationProperties</h2>
+
+    <p>
+      <code>@ConfigurationProperties</code> khi được dùng kết hợp với
+      <a href="external-config.html">constructor binding</a>
+      hỗ trợ các class với thuộc tính bất biến (immutable), như được trình bày trong ví dụ sau:
+    </p>
+
+    <pre><code>@ConfigurationProperties("example.kotlin")
+data class KotlinExampleProperties(
+		val name: String,
+		val description: String,
+		val myService: MyService
+) {
+
+	data class MyService(
+			val apiToken: String,
+			val uri: URI
+	)
+}
+</code></pre>
+
+    <div class="admonition note">
+      <p>
+        Để sinh
+        <a href="../../specification/configuration-metadata/index.html">metadata cho thuộc tính cấu hình của bạn</a>
+        bằng annotation processor, <a href="https://kotlinlang.org/docs/reference/kapt.html" target="_blank" rel="noopener"><code>kapt</code> nên được cấu hình</a>
+        với phụ thuộc <code>spring-boot-configuration-processor</code>. Lưu ý rằng một số tính năng
+        (như phát hiện giá trị mặc định hoặc các phần tử <em>deprecated</em>) chưa hoạt động do hạn chế
+        ở mô hình mà kapt cung cấp.
+      </p>
+    </div>
+
+    <div class="admonition warn">
+      <p>
+        Hiện tại, <em>value classes</em> chưa được hỗ trợ đầy đủ và đặc biệt là chúng không hỗ trợ
+        giá trị mặc định khi binding cấu hình. Bạn nên dùng các <em>data class</em> với constructor
+        binding thay thế.
+      </p>
+    </div>
+
+    <h2 id="testing">Testing (kiểm thử)</h2>
+
+    <p>
+      Mặc dù vẫn có thể dùng JUnit 4 để kiểm thử code Kotlin, JUnit 5 được khuyến nghị làm mặc định.
+      JUnit 5 cho phép một class kiểm thử được khởi tạo một lần và sử dụng lại cho tất cả các phương thức
+      test của class đó. Điều này khiến các annotation <code>@BeforeAll</code> và <code>@AfterAll</code>
+      có thể được dùng trên các phương thức không phải <code>static</code>, thuận tiện cho Kotlin.
+    </p>
+
+    <p>
+      Để mock code Kotlin, <a href="https://mockk.io/" target="_blank" rel="noopener">MockK</a>
+      được khuyến nghị. Nếu bạn cần các tương đương kiểu Mockk của
+      <a href="../testing/spring-boot-applications.html#testing.spring-boot-applications.mocking-beans"><code>@MockitoBean</code> và <code>@MockitoSpyBean</code> Mockito</a>,
+      bạn có thể dùng <a href="https://github.com/Ninja-Squad/springmockk" target="_blank" rel="noopener">SpringMockK</a>
+      cung cấp các annotation tương tự là <code>@MockkBean</code> và <code>@SpykBean</code>.
+    </p>
+
+    <h2 id="resources">Tài nguyên (Resources)</h2>
+
+    <h3 id="further-reading">Đọc thêm (Further reading)</h3>
+
+    <ul>
+      <li><a href="https://kotlinlang.org/docs/reference/" target="_blank" rel="noopener">Tài liệu tham khảo ngôn ngữ Kotlin</a></li>
+      <li><a href="https://kotlinlang.slack.com/" target="_blank" rel="noopener">Kotlin Slack</a> (đặc biệt là kênh #spring)</li>
+      <li><a href="https://stackoverflow.com/questions/tagged/spring+kotlin" target="_blank" rel="noopener">Stack Overflow với các thẻ <code>spring</code> và <code>kotlin</code></a></li>
+      <li><a href="https://try.kotlinlang.org/" target="_blank" rel="noopener">Thử Kotlin trực tiếp trong trình duyệt</a></li>
+      <li><a href="https://blog.jetbrains.com/kotlin/" target="_blank" rel="noopener">Blog Kotlin</a></li>
+      <li><a href="https://kotlin.link/" target="_blank" rel="noopener">Awesome Kotlin</a></li>
+    </ul>
+
+    <p>Một số bài viết blog hữu ích:</p>
+
+    <ul>
+      <li><a href="https://spring.io/guides/tutorials/spring-boot-kotlin/" target="_blank" rel="noopener">Tutorial: xây dựng ứng dụng web với Spring Boot và Kotlin</a></li>
+      <li><a href="https://spring.io/blog/2016/02/15/developing-spring-boot-applications-with-kotlin" target="_blank" rel="noopener">Phát triển ứng dụng Spring Boot với Kotlin</a></li>
+      <li><a href="https://spring.io/blog/2016/03/20/a-geospatial-messenger-with-kotlin-spring-boot-and-postgresql" target="_blank" rel="noopener">Một messenger geospatial với Kotlin, Spring Boot và PostgreSQL</a></li>
+      <li><a href="https://spring.io/blog/2017/01/04/introducing-kotlin-support-in-spring-framework-5-0" target="_blank" rel="noopener">Giới thiệu hỗ trợ Kotlin trong Spring Framework 5.0</a></li>
+      <li><a href="https://spring.io/blog/2017/08/01/spring-framework-5-kotlin-apis-the-functional-way" target="_blank" rel="noopener">Spring Framework 5 Kotlin APIs, theo phong cách <em>functional</em></a></li>
+    </ul>
+
+    <h3 id="examples">Ví dụ (Examples)</h3>
+
+    <ul>
+      <li><a href="https://github.com/sdeleuze/spring-boot-kotlin-demo" target="_blank" rel="noopener">spring-boot-kotlin-demo</a>: Spring Boot thông thường + Spring Data JPA</li>
+      <li><a href="https://github.com/mixitconf/mixit" target="_blank" rel="noopener">mixit</a>: Spring Boot 2 + WebFlux + Reactive Spring Data MongoDB</li>
+      <li><a href="https://github.com/sdeleuze/spring-kotlin-fullstack" target="_blank" rel="noopener">spring-kotlin-fullstack</a>: WebFlux Kotlin fullstack với Kotlin2js cho frontend</li>
+      <li><a href="https://github.com/spring-petclinic/spring-petclinic-kotlin" target="_blank" rel="noopener">spring-petclinic-kotlin</a>: phiên bản Kotlin của Spring PetClinic</li>
+      <li><a href="https://github.com/sdeleuze/spring-kotlin-deepdive" target="_blank" rel="noopener">spring-kotlin-deepdive</a>: hướng dẫn migration từng bước từ Boot 1.0 + Java sang Boot 2.0 + Kotlin</li>
+      <li><a href="https://github.com/sdeleuze/spring-boot-coroutines-demo" target="_blank" rel="noopener">spring-boot-coroutines-demo</a>: ví dụ Coroutines</li>
+    </ul>
+
+    <nav id="page-nav" class="page-nav" aria-label="Điều hướng trang"></nav>
+  </main>
+</div>
+
+<footer id="site-footer" class="site-footer"></footer>
+
+</body>
+</html>

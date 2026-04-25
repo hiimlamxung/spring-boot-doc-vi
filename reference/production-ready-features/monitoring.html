@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Monitoring and Management Over HTTP - Spring Boot 3.5.14 (Tiếng Việt)</title>
+<meta name="description" content="Bản dịch tiếng Việt của tài liệu Spring Boot 3.5.14 - Monitoring and Management Over HTTP">
+<link rel="stylesheet" href="../../styles.css">
+<script src="../../nav.js" defer></script>
+<script src="../../app.js" defer></script>
+</head>
+<body data-page="reference/production-ready-features/monitoring.html">
+
+<header id="site-header" class="site-header"></header>
+
+<div class="layout">
+  <aside id="sidebar" class="sidebar" aria-label="Mục lục"></aside>
+
+  <main class="main">
+    <h1>Monitoring and Management Over HTTP</h1>
+
+    <p>Nếu bạn đang phát triển một ứng dụng web, Spring Boot Actuator sẽ tự động cấu hình tất cả các endpoint được kích hoạt để được expose qua HTTP. Quy ước mặc định là sử dụng <code>id</code> của endpoint với tiền tố <code>/actuator</code> làm URL path. Ví dụ, <code>health</code> được expose tại <code>/actuator/health</code>.</p>
+
+    <p>Actuator được hỗ trợ nguyên gốc với Spring MVC, Spring WebFlux, và Jersey. Nếu cả Jersey và Spring MVC đều khả dụng, Spring MVC sẽ được sử dụng.</p>
+
+    <p>Jackson là một dependency bắt buộc để có được các phản hồi JSON đúng như được mô tả trong <a href="https://docs.spring.io/spring-boot/3.5/api/rest/actuator/index.html">tài liệu API</a>.</p>
+
+    <h2 id="customizing-management-endpoint-paths">Tùy chỉnh đường dẫn của Management Endpoint</h2>
+
+    <p>Đôi khi, việc tùy chỉnh tiền tố cho các management endpoint là hữu ích. Ví dụ, ứng dụng của bạn có thể đang sử dụng <code>/actuator</code> cho mục đích khác. Bạn có thể sử dụng property <code>management.endpoints.web.base-path</code> để thay đổi tiền tố cho management endpoint của mình.</p>
+
+    <h3>Ví dụ: Thay đổi base path</h3>
+
+    <p><strong>Properties:</strong></p>
+    <pre><code>management.endpoints.web.base-path=/manage
+</code></pre>
+
+    <p><strong>YAML:</strong></p>
+    <pre><code>management:
+  endpoints:
+    web:
+      base-path: "/manage"
+</code></pre>
+
+    <p>Ví dụ trên thay đổi endpoint từ <code>/actuator/{id}</code> thành <code>/manage/{id}</code> (ví dụ, <code>/manage/info</code>).</p>
+
+    <div class="admonition note">
+      <p><strong>Lưu ý về path mapping:</strong></p>
+      <p>Trừ khi management port đã được cấu hình để <a href="#customizing-management-server-port">expose endpoint qua một HTTP port khác</a>, <code>management.endpoints.web.base-path</code> là tương đối so với:</p>
+      <ul>
+        <li><code>server.servlet.context-path</code> (đối với ứng dụng web servlet)</li>
+        <li><code>spring.webflux.base-path</code> (đối với ứng dụng web reactive)</li>
+      </ul>
+      <p>Nếu <code>management.server.port</code> được cấu hình, thì <code>management.endpoints.web.base-path</code> là tương đối so với <code>management.server.base-path</code>.</p>
+    </div>
+
+    <h3>Remap từng endpoint riêng lẻ</h3>
+
+    <p>Nếu bạn muốn map các endpoint sang một path khác, bạn có thể sử dụng property <code>management.endpoints.web.path-mapping</code>.</p>
+
+    <p>Ví dụ sau remap <code>/actuator/health</code> thành <code>/healthcheck</code>:</p>
+
+    <p><strong>Properties:</strong></p>
+    <pre><code>management.endpoints.web.base-path=/
+management.endpoints.web.path-mapping.health=healthcheck
+</code></pre>
+
+    <p><strong>YAML:</strong></p>
+    <pre><code>management:
+  endpoints:
+    web:
+      base-path: "/"
+      path-mapping:
+        health: "healthcheck"
+</code></pre>
+
+    <h2 id="customizing-management-server-port">Tùy chỉnh Management Server Port</h2>
+
+    <p>Việc expose các management endpoint qua HTTP port mặc định là một lựa chọn hợp lý cho các triển khai dựa trên cloud. Tuy nhiên, nếu ứng dụng của bạn chạy trong data center riêng, bạn có thể muốn expose các endpoint qua một HTTP port khác.</p>
+
+    <p>Bạn có thể đặt property <code>management.server.port</code> để thay đổi HTTP port.</p>
+
+    <h3>Ví dụ: Sử dụng một management port tùy chỉnh</h3>
+
+    <p><strong>Properties:</strong></p>
+    <pre><code>management.server.port=8081
+</code></pre>
+
+    <p><strong>YAML:</strong></p>
+    <pre><code>management:
+  server:
+    port: 8081
+</code></pre>
+
+    <div class="admonition note">
+      <p><strong>Lưu ý về Cloud Foundry:</strong></p>
+      <p>Trên Cloud Foundry, theo mặc định, các ứng dụng chỉ nhận yêu cầu trên port 8080 cho cả định tuyến HTTP và TCP. Nếu bạn muốn sử dụng một management port tùy chỉnh trên Cloud Foundry, bạn cần thiết lập rõ ràng các route của ứng dụng để chuyển tiếp lưu lượng đến port tùy chỉnh đó.</p>
+    </div>
+
+    <h2 id="management-specific-ssl">Cấu hình SSL riêng cho Management</h2>
+
+    <p>Khi được cấu hình để sử dụng một port tùy chỉnh, bạn cũng có thể cấu hình management server với SSL riêng của nó bằng cách sử dụng các property <code>management.server.ssl.*</code>. Điều này cho phép management server có thể truy cập qua HTTP trong khi ứng dụng chính sử dụng HTTPS.</p>
+
+    <h3>Ví dụ 1: Management Server HTTP, Main Server HTTPS</h3>
+
+    <p><strong>Properties:</strong></p>
+    <pre><code>server.port=8443
+server.ssl.enabled=true
+server.ssl.key-store=classpath:store.jks
+server.ssl.key-password=secret
+management.server.port=8080
+management.server.ssl.enabled=false
+</code></pre>
+
+    <p><strong>YAML:</strong></p>
+    <pre><code>server:
+  port: 8443
+  ssl:
+    enabled: true
+    key-store: "classpath:store.jks"
+    key-password: "secret"
+management:
+  server:
+    port: 8080
+    ssl:
+      enabled: false
+</code></pre>
+
+    <h3>Ví dụ 2: Cả hai server đều dùng SSL nhưng với key store khác nhau</h3>
+
+    <p><strong>Properties:</strong></p>
+    <pre><code>server.port=8443
+server.ssl.enabled=true
+server.ssl.key-store=classpath:main.jks
+server.ssl.key-password=secret
+management.server.port=8080
+management.server.ssl.enabled=true
+management.server.ssl.key-store=classpath:management.jks
+management.server.ssl.key-password=secret
+</code></pre>
+
+    <p><strong>YAML:</strong></p>
+    <pre><code>server:
+  port: 8443
+  ssl:
+    enabled: true
+    key-store: "classpath:main.jks"
+    key-password: "secret"
+management:
+  server:
+    port: 8080
+    ssl:
+      enabled: true
+      key-store: "classpath:management.jks"
+      key-password: "secret"
+</code></pre>
+
+    <h2 id="customizing-management-server-address">Tùy chỉnh Management Server Address</h2>
+
+    <p>Bạn có thể tùy chỉnh address mà các management endpoint sẽ khả dụng trên đó bằng cách đặt property <code>management.server.address</code>. Điều này có thể hữu ích nếu bạn chỉ muốn lắng nghe trên một mạng nội bộ hoặc mạng dành cho ops, hoặc chỉ lắng nghe các kết nối từ <code>localhost</code>.</p>
+
+    <div class="admonition note">
+      <p>Bạn chỉ có thể lắng nghe trên một address khác khi port khác với port của main server.</p>
+    </div>
+
+    <h3>Ví dụ: Hạn chế truy cập management chỉ ở localhost</h3>
+
+    <p>Ví dụ sau chỉ cho phép các kết nối management cục bộ:</p>
+
+    <p><strong>Properties:</strong></p>
+    <pre><code>management.server.port=8081
+management.server.address=127.0.0.1
+</code></pre>
+
+    <p><strong>YAML:</strong></p>
+    <pre><code>management:
+  server:
+    port: 8081
+    address: "127.0.0.1"
+</code></pre>
+
+    <h2 id="disabling-http-endpoints">Vô hiệu hóa các HTTP Endpoint</h2>
+
+    <p>Nếu bạn không muốn expose các endpoint qua HTTP, bạn có thể đặt management port thành <code>-1</code>.</p>
+
+    <h3>Ví dụ 1: Vô hiệu hóa thông qua port</h3>
+
+    <p><strong>Properties:</strong></p>
+    <pre><code>management.server.port=-1
+</code></pre>
+
+    <p><strong>YAML:</strong></p>
+    <pre><code>management:
+  server:
+    port: -1
+</code></pre>
+
+    <h3>Ví dụ 2: Vô hiệu hóa thông qua exposure exclusion</h3>
+
+    <p>Bạn cũng có thể đạt được điều này bằng cách sử dụng property <code>management.endpoints.web.exposure.exclude</code>:</p>
+
+    <p><strong>Properties:</strong></p>
+    <pre><code>management.endpoints.web.exposure.exclude=*
+</code></pre>
+
+    <p><strong>YAML:</strong></p>
+    <pre><code>management:
+  endpoints:
+    web:
+      exposure:
+        exclude: "*"
+</code></pre>
+
+    <nav id="page-nav" class="page-nav" aria-label="Điều hướng trang"></nav>
+  </main>
+</div>
+
+<footer id="site-footer" class="site-footer"></footer>
+
+</body>
+</html>

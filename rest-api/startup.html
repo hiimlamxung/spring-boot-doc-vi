@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Application Startup (startup) - Actuator REST APIs - Spring Boot 3.5.14 (Tiếng Việt)</title>
+<meta name="description" content="Bản dịch tiếng Việt của tài liệu Spring Boot 3.5.14 - Actuator endpoint: Application Startup">
+<link rel="stylesheet" href="../styles.css">
+<script src="../nav.js" defer></script>
+<script src="../app.js" defer></script>
+</head>
+<body data-page="rest-api/startup.html">
+
+<header id="site-header" class="site-header"></header>
+
+<div class="layout">
+  <aside id="sidebar" class="sidebar" aria-label="Mục lục"></aside>
+
+  <main class="main">
+    <h1>Application Startup (startup)</h1>
+
+    <p>Endpoint <code>startup</code> cung cấp thông tin về các startup step của ứng dụng.</p>
+
+    <div class="admonition note">
+      <p><strong>Lưu ý:</strong> Để các startup step được ghi lại, ứng dụng phải được cấu hình với một implementation <code>ApplicationStartup</code> dạng buffering, chẳng hạn như <code>BufferingApplicationStartup</code>. Xem tài liệu tham khảo của Spring Boot để biết chi tiết về cách cấu hình.</p>
+    </div>
+
+    <h2 id="retrieving">Lấy các Application Startup Step</h2>
+
+    <p>Các startup step có thể được lấy về dưới dạng một snapshot (giữ nguyên trong buffer) hoặc bị drain khỏi buffer.</p>
+
+    <h3 id="retrieving-snapshot">Lấy Snapshot của các Application Startup Step</h3>
+
+    <p>Để lấy về các step đã được ghi lại trong giai đoạn startup của ứng dụng, hãy thực hiện một request <code>GET</code> tới <code>/actuator/startup</code>, như được minh họa trong ví dụ curl bên dưới:</p>
+
+    <pre><code>$ curl 'http://localhost:8080/actuator/startup' -i -X GET</code></pre>
+
+    <p>Kết quả là một response tương tự như sau:</p>
+
+    <pre><code>HTTP/1.1 200 OK
+Content-Type: application/vnd.spring-boot.actuator.v3+json
+Content-Length: 890
+
+{
+  "springBootVersion" : "3.5.14",
+  "timeline" : {
+    "startTime" : "2026-04-23T13:48:26.471300429Z",
+    "events" : [ {
+      "endTime" : "2026-04-23T13:48:26.827052206Z",
+      "duration" : "PT0.000005581S",
+      "startTime" : "2026-04-23T13:48:26.827046625Z",
+      "startupStep" : {
+        "name" : "spring.beans.instantiate",
+        "id" : 3,
+        "tags" : [ {
+          "key" : "beanName",
+          "value" : "homeController"
+        } ],
+        "parentId" : 2
+      }
+    }, {
+      "endTime" : "2026-04-23T13:48:26.827058057Z",
+      "duration" : "PT0.000018314S",
+      "startTime" : "2026-04-23T13:48:26.827039743Z",
+      "startupStep" : {
+        "name" : "spring.boot.application.starting",
+        "id" : 2,
+        "tags" : [ {
+          "key" : "mainApplicationClass",
+          "value" : "com.example.startup.StartupApplication"
+        } ]
+      }
+    } ]
+  }
+}</code></pre>
+
+    <h2 id="draining">Drain các Application Startup Step</h2>
+
+    <p>Để drain và trả về các step đã được ghi lại trong giai đoạn startup của ứng dụng, hãy thực hiện một request <code>POST</code> tới <code>/actuator/startup</code>, như được minh họa trong ví dụ curl bên dưới:</p>
+
+    <pre><code>$ curl 'http://localhost:8080/actuator/startup' -i -X POST</code></pre>
+
+    <p>Kết quả là một response tương tự như sau:</p>
+
+    <pre><code>HTTP/1.1 200 OK
+Content-Type: application/vnd.spring-boot.actuator.v3+json
+Content-Length: 888
+
+{
+  "springBootVersion" : "3.5.14",
+  "timeline" : {
+    "startTime" : "2026-04-23T13:48:26.471300429Z",
+    "events" : [ {
+      "endTime" : "2026-04-23T13:48:26.780330411Z",
+      "duration" : "PT0.000284471S",
+      "startTime" : "2026-04-23T13:48:26.780045940Z",
+      "startupStep" : {
+        "name" : "spring.beans.instantiate",
+        "id" : 1,
+        "tags" : [ {
+          "key" : "beanName",
+          "value" : "homeController"
+        } ],
+        "parentId" : 0
+      }
+    }, {
+      "endTime" : "2026-04-23T13:48:26.780362911Z",
+      "duration" : "PT0.0058769S",
+      "startTime" : "2026-04-23T13:48:26.774486011Z",
+      "startupStep" : {
+        "name" : "spring.boot.application.starting",
+        "id" : 0,
+        "tags" : [ {
+          "key" : "mainApplicationClass",
+          "value" : "com.example.startup.StartupApplication"
+        } ]
+      }
+    } ]
+  }
+}</code></pre>
+
+    <h2 id="response-structure">Cấu trúc Response</h2>
+
+    <p>Response chứa thông tin chi tiết về các application startup step. Bảng sau mô tả cấu trúc của response:</p>
+
+    <table>
+      <thead>
+        <tr>
+          <th>Path</th>
+          <th>Type</th>
+          <th>Mô tả</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><code>springBootVersion</code></td>
+          <td><code>String</code></td>
+          <td>Phiên bản Spring Boot của ứng dụng này.</td>
+        </tr>
+        <tr>
+          <td><code>timeline.startTime</code></td>
+          <td><code>String</code></td>
+          <td>Thời điểm bắt đầu của ứng dụng.</td>
+        </tr>
+        <tr>
+          <td><code>timeline.events</code></td>
+          <td><code>Array</code></td>
+          <td>Một mảng các step được thu thập trong quá trình startup của ứng dụng cho đến thời điểm hiện tại.</td>
+        </tr>
+        <tr>
+          <td><code>timeline.events.[].startTime</code></td>
+          <td><code>String</code></td>
+          <td>Timestamp đánh dấu thời điểm bắt đầu của event này.</td>
+        </tr>
+        <tr>
+          <td><code>timeline.events.[].endTime</code></td>
+          <td><code>String</code></td>
+          <td>Timestamp đánh dấu thời điểm kết thúc của event này.</td>
+        </tr>
+        <tr>
+          <td><code>timeline.events.[].duration</code></td>
+          <td><code>String</code></td>
+          <td>Khoảng thời gian (duration) chính xác của event này.</td>
+        </tr>
+        <tr>
+          <td><code>timeline.events.[].startupStep.name</code></td>
+          <td><code>String</code></td>
+          <td>Tên (name) của StartupStep.</td>
+        </tr>
+        <tr>
+          <td><code>timeline.events.[].startupStep.id</code></td>
+          <td><code>Number</code></td>
+          <td>Id của StartupStep này.</td>
+        </tr>
+        <tr>
+          <td><code>timeline.events.[].startupStep.parentId</code></td>
+          <td><code>Number</code></td>
+          <td>Parent id của StartupStep này.</td>
+        </tr>
+        <tr>
+          <td><code>timeline.events.[].startupStep.tags</code></td>
+          <td><code>Array</code></td>
+          <td>Một mảng các cặp key/value chứa thông tin bổ sung của step.</td>
+        </tr>
+        <tr>
+          <td><code>timeline.events.[].startupStep.tags[].key</code></td>
+          <td><code>String</code></td>
+          <td>Key của StartupStep Tag.</td>
+        </tr>
+        <tr>
+          <td><code>timeline.events.[].startupStep.tags[].value</code></td>
+          <td><code>String</code></td>
+          <td>Value của StartupStep Tag.</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <nav id="page-nav" class="page-nav" aria-label="Điều hướng trang"></nav>
+  </main>
+</div>
+
+<footer id="site-footer" class="site-footer"></footer>
+
+</body>
+</html>

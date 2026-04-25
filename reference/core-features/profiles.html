@@ -1,0 +1,330 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Profiles - Spring Boot 3.5.14 (Tiếng Việt)</title>
+<meta name="description" content="Bản dịch tiếng Việt của tài liệu Spring Boot 3.5.14 - Profiles">
+<link rel="stylesheet" href="../../styles.css">
+<script src="../../nav.js" defer></script>
+<script src="../../app.js" defer></script>
+</head>
+<body data-page="reference/core-features/profiles.html">
+
+<header id="site-header" class="site-header"></header>
+
+<div class="layout">
+  <aside id="sidebar" class="sidebar" aria-label="Mục lục"></aside>
+
+  <main class="main">
+    <h1>Profiles</h1>
+
+    <p>
+      Spring Profiles cung cấp một cách để <em>tách biệt</em> các phần trong cấu hình ứng dụng của bạn
+      và làm cho chúng chỉ khả dụng trong những môi trường (<em>environment</em>) nhất định. Bất kỳ
+      <code>@Component</code>, <code>@Configuration</code> hoặc <code>@ConfigurationProperties</code>
+      nào cũng có thể được đánh dấu bằng <code>@Profile</code> để giới hạn thời điểm nó được nạp.
+    </p>
+
+    <h2 id="basic-usage">Sử dụng Profile cơ bản</h2>
+
+    <p>
+      Ví dụ dưới đây minh họa cách dùng <code>@Profile</code> để giới hạn class cấu hình chỉ được
+      nạp khi profile <code>production</code> đang được kích hoạt.
+    </p>
+
+    <h3>Ví dụ Java</h3>
+
+<pre><code class="language-java">import org.springframework.context.annotation.Configuration;
+import org.springframework.context.annotation.Profile;
+
+@Configuration(proxyBeanMethods = false)
+@Profile("production")
+public class ProductionConfiguration {
+
+	// ...
+
+}
+</code></pre>
+
+    <h3>Ví dụ Kotlin</h3>
+
+<pre><code class="language-kotlin">import org.springframework.context.annotation.Configuration
+import org.springframework.context.annotation.Profile
+
+@Configuration(proxyBeanMethods = false)
+@Profile("production")
+class ProductionConfiguration {
+
+	// ...
+
+}
+</code></pre>
+
+    <h2 id="configuration-properties">ConfigurationProperties và Profiles</h2>
+
+    <p>
+      Nếu các bean <code>@ConfigurationProperties</code> được đăng ký thông qua
+      <code>@EnableConfigurationProperties</code> thay vì <em>automatic scanning</em> (quét tự động),
+      thì annotation <code>@Profile</code> cần được đặt trên class <code>@Configuration</code>
+      có annotation <code>@EnableConfigurationProperties</code>. Trong trường hợp các
+      <code>@ConfigurationProperties</code> được quét tự động, bạn có thể đặt <code>@Profile</code>
+      trực tiếp trên chính class <code>@ConfigurationProperties</code>.
+    </p>
+
+    <h2 id="active-profiles">Chỉ định Active Profiles</h2>
+
+    <p>
+      Bạn có thể dùng property <code>spring.profiles.active</code> trong <code>Environment</code> để
+      chỉ định những profile nào đang hoạt động (<em>active</em>). Bạn có thể khai báo property này
+      theo bất kỳ cách nào được mô tả trong chương này.
+    </p>
+
+    <h3>Properties</h3>
+
+<pre><code class="language-properties">spring.profiles.active=dev,hsqldb
+</code></pre>
+
+    <h3>YAML</h3>
+
+<pre><code class="language-yaml">spring:
+  profiles:
+    active: "dev,hsqldb"
+</code></pre>
+
+    <h3>Dòng lệnh (Command Line)</h3>
+
+<pre><code class="language-bash">--spring.profiles.active=dev,hsqldb
+</code></pre>
+
+    <h2 id="default-profile">Default Profile</h2>
+
+    <p>
+      Nếu không có profile nào đang active, một <em>default profile</em> sẽ được kích hoạt. Tên của
+      default profile là <code>default</code> và có thể tùy chỉnh bằng property
+      <code>spring.profiles.default</code> trong <code>Environment</code>.
+    </p>
+
+    <h3>Properties</h3>
+
+<pre><code class="language-properties">spring.profiles.default=none
+</code></pre>
+
+    <h3>YAML</h3>
+
+<pre><code class="language-yaml">spring:
+  profiles:
+    default: "none"
+</code></pre>
+
+    <h2 id="constraints">Ràng buộc quan trọng</h2>
+
+    <p>
+      <code>spring.profiles.active</code> và <code>spring.profiles.default</code> chỉ có thể được
+      dùng trong các <em>document</em> không thuộc về một profile cụ thể (non-profile-specific).
+      Điều này có nghĩa chúng <strong>không thể</strong> được đưa vào những file/document riêng cho
+      profile cụ thể hoặc các document được kích hoạt qua <code>spring.config.activate.on-profile</code>.
+    </p>
+
+    <h3>Ví dụ không hợp lệ</h3>
+
+    <p><strong>Properties</strong></p>
+
+<pre><code class="language-properties">spring.profiles.active=prod
+#---
+spring.config.activate.on-profile=prod
+spring.profiles.active=metrics
+</code></pre>
+
+    <p><strong>YAML</strong></p>
+
+<pre><code class="language-yaml"># document này hợp lệ
+spring:
+  profiles:
+    active: "prod"
+---
+# document này không hợp lệ
+spring:
+  config:
+    activate:
+      on-profile: "prod"
+  profiles:
+    active: "metrics"
+</code></pre>
+
+    <h2 id="property-source-ordering">Thứ tự Property Source</h2>
+
+    <p>
+      Property <code>spring.profiles.active</code> tuân theo cùng quy tắc thứ tự như các property
+      khác. <code>PropertySource</code> có ưu tiên cao nhất sẽ thắng. Điều này nghĩa là bạn có thể
+      khai báo các active profile trong <code>application.properties</code> rồi
+      <strong>thay thế</strong> chúng bằng tham số dòng lệnh.
+    </p>
+
+    <p>
+      Xem <a href="external-config.html#features.external-config.order">"Externalized Configuration"</a>
+      để biết thêm chi tiết về thứ tự xét đến của các property source.
+    </p>
+
+    <h2 id="validation">Xác thực tên Profile</h2>
+
+    <p>
+      Mặc định, tên profile trong Spring Boot có thể chứa chữ cái, chữ số, hoặc các ký tự được phép
+      (<code>-</code>, <code>_</code>, <code>.</code>, <code>+</code>, <code>@</code>). Ngoài ra,
+      tên profile chỉ có thể bắt đầu và kết thúc bằng chữ cái hoặc chữ số.
+    </p>
+
+    <p>
+      Hạn chế này giúp tránh các vấn đề phân tích cú pháp (<em>parsing</em>) phổ biến. Tuy nhiên,
+      nếu bạn muốn tên profile linh hoạt hơn, bạn có thể đặt <code>spring.profiles.validate</code>
+      thành <code>false</code> trong file <code>application.properties</code> hoặc
+      <code>application.yaml</code>:
+    </p>
+
+    <h3>Properties</h3>
+
+<pre><code class="language-properties">spring.profiles.validate=false
+</code></pre>
+
+    <h3>YAML</h3>
+
+<pre><code class="language-yaml">spring:
+  profiles:
+    validate: false
+</code></pre>
+
+    <h2 id="adding-active-profiles">Thêm Active Profiles</h2>
+
+    <p>
+      Đôi khi sẽ hữu ích khi có những property <strong>cộng thêm</strong> vào các active profile
+      thay vì thay thế chúng. Property <code>spring.profiles.include</code> có thể được dùng để
+      thêm active profile lên trên những profile đã được kích hoạt bởi
+      <code>spring.profiles.active</code>. Lớp <code>SpringApplication</code> cũng cung cấp một
+      Java API để đặt thêm profile. Xem phương thức <code>setAdditionalProfiles()</code> trong
+      <code>SpringApplication</code>.
+    </p>
+
+    <p>
+      Ví dụ, khi một ứng dụng có các property dưới đây được chạy, các profile <code>common</code>
+      và <code>local</code> sẽ được kích hoạt — kể cả khi nó chạy bằng tham số
+      <code>--spring.profiles.active</code>:
+    </p>
+
+    <h3>Properties</h3>
+
+<pre><code class="language-properties">spring.profiles.include[0]=common
+spring.profiles.include[1]=local
+</code></pre>
+
+    <h3>YAML</h3>
+
+<pre><code class="language-yaml">spring:
+  profiles:
+    include:
+      - "common"
+      - "local"
+</code></pre>
+
+    <div class="admonition note">
+      <p>
+        Các profile được <em>include</em> sẽ được thêm vào <strong>trước</strong> bất kỳ profile
+        nào trong <code>spring.profiles.active</code>.
+      </p>
+    </div>
+
+    <div class="admonition note">
+      <p>
+        Property <code>spring.profiles.include</code> được xử lý theo từng property source, nên
+        các quy tắc gộp (merging) phức tạp thông thường cho danh sách (list) <strong>không</strong>
+        áp dụng ở đây.
+      </p>
+    </div>
+
+    <p>
+      Tương tự như <code>spring.profiles.active</code>, <code>spring.profiles.include</code> chỉ có
+      thể được dùng trong các document non-profile-specific. Nghĩa là nó không thể được đưa vào
+      các file/document dành riêng cho profile, hoặc các document được kích hoạt qua
+      <code>spring.config.activate.on-profile</code>.
+    </p>
+
+    <p>
+      Profile groups, được mô tả trong <a href="#groups">phần kế tiếp</a>, cũng có thể được dùng
+      để thêm active profile khi một profile cho trước đang hoạt động.
+    </p>
+
+    <h2 id="groups">Profile Groups</h2>
+
+    <p>
+      Đôi khi các profile bạn định nghĩa và sử dụng trong ứng dụng quá <em>fine-grained</em>
+      (mịn/chi tiết) và trở nên cồng kềnh khi sử dụng. Ví dụ, bạn có thể có profile
+      <code>proddb</code> và <code>prodmq</code> để bật các tính năng database và messaging
+      một cách độc lập.
+    </p>
+
+    <p>
+      Để hỗ trợ điều này, Spring Boot cho phép bạn định nghĩa <em>profile groups</em>. Profile
+      group cho phép bạn định nghĩa một tên logic cho một nhóm các profile có liên quan.
+    </p>
+
+    <p>
+      Ví dụ, ta có thể tạo nhóm <code>production</code> bao gồm các profile <code>proddb</code>
+      và <code>prodmq</code>:
+    </p>
+
+    <h3>Properties</h3>
+
+<pre><code class="language-properties">spring.profiles.group.production[0]=proddb
+spring.profiles.group.production[1]=prodmq
+</code></pre>
+
+    <h3>YAML</h3>
+
+<pre><code class="language-yaml">spring:
+  profiles:
+    group:
+      production:
+      - "proddb"
+      - "prodmq"
+</code></pre>
+
+    <p>
+      Ứng dụng của bạn giờ đây có thể được khởi động với
+      <code>--spring.profiles.active=production</code> để kích hoạt cả ba profile
+      <code>production</code>, <code>proddb</code> và <code>prodmq</code> chỉ trong một lần.
+    </p>
+
+    <div class="admonition note">
+      <p>
+        Tương tự như <code>spring.profiles.active</code> và <code>spring.profiles.include</code>,
+        <code>spring.profiles.group</code> chỉ có thể được dùng trong các document
+        non-profile-specific. Nghĩa là nó không thể được đưa vào các file/document dành riêng cho
+        profile, hoặc các document được kích hoạt qua <code>spring.config.activate.on-profile</code>.
+      </p>
+    </div>
+
+    <h2 id="programmatically-setting">Đặt Profile bằng lập trình</h2>
+
+    <p>
+      Bạn có thể đặt active profile bằng lập trình bằng cách gọi
+      <code>SpringApplication.setAdditionalProfiles(…)</code> trước khi ứng dụng chạy. Bạn cũng có
+      thể kích hoạt các profile thông qua interface <code>ConfigurableEnvironment</code> của Spring.
+    </p>
+
+    <h2 id="profile-specific-files">Các file cấu hình theo Profile</h2>
+
+    <p>
+      Các biến thể theo profile của cả <code>application.properties</code> (hoặc
+      <code>application.yaml</code>) và những file được tham chiếu qua
+      <code>@ConfigurationProperties</code> đều được xem là file và được nạp tương ứng.
+      Xem <a href="external-config.html#features.external-config.files.profile-specific">Profile Specific Files</a>
+      để biết chi tiết.
+    </p>
+
+    <nav id="page-nav" class="page-nav" aria-label="Điều hướng trang"></nav>
+  </main>
+</div>
+
+<footer id="site-footer" class="site-footer"></footer>
+
+</body>
+</html>

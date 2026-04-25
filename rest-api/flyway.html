@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Flyway (flyway) - Actuator REST APIs - Spring Boot 3.5.14 (Tiếng Việt)</title>
+<meta name="description" content="Bản dịch tiếng Việt của tài liệu Spring Boot 3.5.14 - Actuator endpoint: Flyway">
+<link rel="stylesheet" href="../styles.css">
+<script src="../nav.js" defer></script>
+<script src="../app.js" defer></script>
+</head>
+<body data-page="rest-api/flyway.html">
+
+<header id="site-header" class="site-header"></header>
+
+<div class="layout">
+  <aside id="sidebar" class="sidebar" aria-label="Mục lục"></aside>
+
+  <main class="main">
+    <h1>Flyway (flyway)</h1>
+
+    <p>
+      Endpoint <code>flyway</code> cung cấp thông tin về các migration (các bước thay đổi schema cơ sở dữ liệu) đã được Flyway thực thi.
+    </p>
+
+    <h2 id="retrieving-migrations">Truy xuất danh sách Migration</h2>
+
+    <p>
+      Để truy xuất danh sách các migration, hãy gửi một request <code>GET</code> đến <code>/actuator/flyway</code>, như được minh họa bởi ví dụ curl mẫu dưới đây:
+    </p>
+
+    <pre><code>$ curl 'http://localhost:8080/actuator/flyway' -i -X GET</code></pre>
+
+    <p>Response (phản hồi) trả về có dạng như sau:</p>
+
+    <pre><code>HTTP/1.1 200 OK
+Content-Type: application/vnd.spring-boot.actuator.v3+json
+Content-Length: 515
+
+{
+  "contexts" : {
+    "application" : {
+      "flywayBeans" : {
+        "flyway" : {
+          "migrations" : [ {
+            "type" : "SQL",
+            "checksum" : -156244537,
+            "version" : "1",
+            "description" : "init",
+            "script" : "V1__init.sql",
+            "state" : "SUCCESS",
+            "installedBy" : "SA",
+            "installedOn" : "2026-04-23T13:48:09.637Z",
+            "installedRank" : 1,
+            "executionTime" : 7
+          } ]
+        }
+      }
+    }
+  }
+}</code></pre>
+
+    <h3 id="response-structure">Cấu trúc Response</h3>
+
+    <p>Response chứa các thông tin chi tiết về các migration của Flyway. Bảng sau mô tả cấu trúc của response:</p>
+
+    <table>
+      <thead>
+        <tr>
+          <th>Path (đường dẫn)</th>
+          <th>Type (kiểu)</th>
+          <th>Description (mô tả)</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><code>contexts</code></td>
+          <td><code>Object</code></td>
+          <td>Các application context, được khóa (keyed) theo id.</td>
+        </tr>
+        <tr>
+          <td><code>contexts.*.flywayBeans.*.migrations</code></td>
+          <td><code>Array</code></td>
+          <td>Danh sách các migration được thực thi bởi instance Flyway, được khóa theo tên của Flyway bean.</td>
+        </tr>
+        <tr>
+          <td><code>contexts.*.flywayBeans.*.migrations.[].checksum</code></td>
+          <td><code>Number</code></td>
+          <td>Checksum (mã kiểm tra tính toàn vẹn) của migration, nếu có.</td>
+        </tr>
+        <tr>
+          <td><code>contexts.*.flywayBeans.*.migrations.[].description</code></td>
+          <td><code>String</code></td>
+          <td>Mô tả của migration, nếu có.</td>
+        </tr>
+        <tr>
+          <td><code>contexts.*.flywayBeans.*.migrations.[].executionTime</code></td>
+          <td><code>Number</code></td>
+          <td>executionTime (thời gian thực thi) tính bằng mili-giây của một migration đã được áp dụng.</td>
+        </tr>
+        <tr>
+          <td><code>contexts.*.flywayBeans.*.migrations.[].installedBy</code></td>
+          <td><code>String</code></td>
+          <td>Người dùng (user) đã cài đặt migration đã áp dụng, nếu có.</td>
+        </tr>
+        <tr>
+          <td><code>contexts.*.flywayBeans.*.migrations.[].installedOn</code></td>
+          <td><code>String</code></td>
+          <td>Timestamp (mốc thời gian) thời điểm migration đã áp dụng được cài đặt, nếu có.</td>
+        </tr>
+        <tr>
+          <td><code>contexts.*.flywayBeans.*.migrations.[].installedRank</code></td>
+          <td><code>Number</code></td>
+          <td>Rank (thứ hạng) của migration đã áp dụng, nếu có. Các migration được áp dụng sau sẽ có rank cao hơn.</td>
+        </tr>
+        <tr>
+          <td><code>contexts.*.flywayBeans.*.migrations.[].script</code></td>
+          <td><code>String</code></td>
+          <td>Tên của script được dùng để thực thi migration, nếu có.</td>
+        </tr>
+        <tr>
+          <td><code>contexts.*.flywayBeans.*.migrations.[].state</code></td>
+          <td><code>String</code></td>
+          <td>Trạng thái (state) của migration. (<code>PENDING</code>, <code>ABOVE_TARGET</code>, <code>BELOW_BASELINE</code>, <code>BASELINE_IGNORED</code>, <code>BASELINE</code>, <code>IGNORED</code>, <code>MISSING_SUCCESS</code>, <code>MISSING_FAILED</code>, <code>SUCCESS</code>, <code>UNDONE</code>, <code>AVAILABLE</code>, <code>FAILED</code>, <code>OUT_OF_ORDER</code>, <code>FUTURE_SUCCESS</code>, <code>FUTURE_FAILED</code>, <code>OUTDATED</code>, <code>SUPERSEDED</code>, <code>DELETED</code>)</td>
+        </tr>
+        <tr>
+          <td><code>contexts.*.flywayBeans.*.migrations.[].type</code></td>
+          <td><code>String</code></td>
+          <td>Loại (type) của migration.</td>
+        </tr>
+        <tr>
+          <td><code>contexts.*.flywayBeans.*.migrations.[].version</code></td>
+          <td><code>String</code></td>
+          <td>Phiên bản (version) của cơ sở dữ liệu sau khi migration được áp dụng, nếu có.</td>
+        </tr>
+        <tr>
+          <td><code>contexts.*.parentId</code></td>
+          <td><code>String</code></td>
+          <td>Id của application context cha (parent), nếu có.</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <div class="admonition">
+      <p>
+        <strong>Ghi chú:</strong> Cấu trúc response sử dụng wildcard (<code>*</code>) để biểu thị các khóa động — ví dụ <code>contexts.*</code> đại diện cho từng application context (được khóa theo id của context), còn <code>flywayBeans.*</code> đại diện cho từng Flyway bean (được khóa theo tên bean).
+      </p>
+    </div>
+
+    <nav id="page-nav" class="page-nav" aria-label="Điều hướng trang"></nav>
+  </main>
+</div>
+
+<footer id="site-footer" class="site-footer"></footer>
+
+</body>
+</html>

@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Liquibase (liquibase) - Actuator REST APIs - Spring Boot 3.5.14 (Tiếng Việt)</title>
+<meta name="description" content="Bản dịch tiếng Việt của tài liệu Spring Boot 3.5.14 - Actuator endpoint: Liquibase">
+<link rel="stylesheet" href="../styles.css">
+<script src="../nav.js" defer></script>
+<script src="../app.js" defer></script>
+</head>
+<body data-page="rest-api/liquibase.html">
+
+<header id="site-header" class="site-header"></header>
+
+<div class="layout">
+  <aside id="sidebar" class="sidebar" aria-label="Mục lục"></aside>
+
+  <main class="main">
+    <h1>Liquibase (liquibase)</h1>
+
+    <p>Endpoint <code>liquibase</code> cung cấp thông tin về các change set của cơ sở dữ liệu đã được Liquibase áp dụng.</p>
+
+    <h2 id="retrieving-the-changes">Truy xuất các thay đổi (Retrieving the Changes)</h2>
+
+    <p>Để truy xuất các change set, hãy thực hiện một yêu cầu <code>GET</code> tới <code>/actuator/liquibase</code>, như được minh họa trong ví dụ curl sau:</p>
+
+    <pre><code>$ curl 'http://localhost:8080/actuator/liquibase' -i -X GET
+</code></pre>
+
+    <p>Yêu cầu trên tạo ra một phản hồi tương tự như sau:</p>
+
+    <pre><code>HTTP/1.1 200 OK
+Content-Type: application/vnd.spring-boot.actuator.v3+json
+Content-Length: 721
+
+{
+  "contexts" : {
+    "application" : {
+      "liquibaseBeans" : {
+        "liquibase" : {
+          "changeSets" : [ {
+            "author" : "marceloverdijk",
+            "changeLog" : "org/springframework/boot/actuate/autoconfigure/liquibase/db.changelog-master.yaml",
+            "comments" : "",
+            "contexts" : [ ],
+            "dateExecuted" : "2026-04-23T13:48:14.846Z",
+            "deploymentId" : "6952093323",
+            "description" : "createTable tableName=customer",
+            "execType" : "EXECUTED",
+            "id" : "1",
+            "labels" : [ ],
+            "checksum" : "9:d3589feb2baad02e15540750499ba311",
+            "orderExecuted" : 1
+          } ]
+        }
+      }
+    }
+  }
+}
+</code></pre>
+
+    <h3 id="response-structure">Cấu trúc phản hồi (Response Structure)</h3>
+
+    <p>Phản hồi chứa thông tin chi tiết về các change set của Liquibase trong ứng dụng. Bảng sau đây mô tả cấu trúc của phản hồi:</p>
+
+    <table>
+      <thead>
+        <tr>
+          <th>Đường dẫn (Path)</th>
+          <th>Kiểu (Type)</th>
+          <th>Mô tả</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><code>contexts</code></td>
+          <td><code>Object</code></td>
+          <td>Các application context được khóa theo id.</td>
+        </tr>
+        <tr>
+          <td><code>contexts.*.liquibaseBeans.*.changeSets</code></td>
+          <td><code>Array</code></td>
+          <td>Các change set được tạo bởi các Liquibase bean, được khóa theo tên bean.</td>
+        </tr>
+        <tr>
+          <td><code>contexts.*.liquibaseBeans.*.changeSets[].author</code></td>
+          <td><code>String</code></td>
+          <td>Tác giả của change set.</td>
+        </tr>
+        <tr>
+          <td><code>contexts.*.liquibaseBeans.*.changeSets[].changeLog</code></td>
+          <td><code>String</code></td>
+          <td>Change log chứa change set.</td>
+        </tr>
+        <tr>
+          <td><code>contexts.*.liquibaseBeans.*.changeSets[].comments</code></td>
+          <td><code>String</code></td>
+          <td>Bình luận về change set.</td>
+        </tr>
+        <tr>
+          <td><code>contexts.*.liquibaseBeans.*.changeSets[].contexts</code></td>
+          <td><code>Array</code></td>
+          <td>Các contexts của change set.</td>
+        </tr>
+        <tr>
+          <td><code>contexts.*.liquibaseBeans.*.changeSets[].dateExecuted</code></td>
+          <td><code>String</code></td>
+          <td>Dấu thời gian (timestamp) khi change set được thực thi.</td>
+        </tr>
+        <tr>
+          <td><code>contexts.*.liquibaseBeans.*.changeSets[].deploymentId</code></td>
+          <td><code>String</code></td>
+          <td>ID của deployment đã chạy change set.</td>
+        </tr>
+        <tr>
+          <td><code>contexts.*.liquibaseBeans.*.changeSets[].description</code></td>
+          <td><code>String</code></td>
+          <td>Mô tả của change set.</td>
+        </tr>
+        <tr>
+          <td><code>contexts.*.liquibaseBeans.*.changeSets[].execType</code></td>
+          <td><code>String</code></td>
+          <td>Loại thực thi của change set (<code>EXECUTED</code>, <code>FAILED</code>, <code>SKIPPED</code>, <code>RERAN</code>, <code>MARK_RAN</code>).</td>
+        </tr>
+        <tr>
+          <td><code>contexts.*.liquibaseBeans.*.changeSets[].id</code></td>
+          <td><code>String</code></td>
+          <td>ID của change set.</td>
+        </tr>
+        <tr>
+          <td><code>contexts.*.liquibaseBeans.*.changeSets[].labels</code></td>
+          <td><code>Array</code></td>
+          <td>Các label được liên kết với change set.</td>
+        </tr>
+        <tr>
+          <td><code>contexts.*.liquibaseBeans.*.changeSets[].checksum</code></td>
+          <td><code>String</code></td>
+          <td>Checksum của change set.</td>
+        </tr>
+        <tr>
+          <td><code>contexts.*.liquibaseBeans.*.changeSets[].orderExecuted</code></td>
+          <td><code>Number</code></td>
+          <td>Thứ tự thực thi của change set.</td>
+        </tr>
+        <tr>
+          <td><code>contexts.*.liquibaseBeans.*.changeSets[].tag</code></td>
+          <td><code>String</code></td>
+          <td>Tag được liên kết với change set, nếu có.</td>
+        </tr>
+        <tr>
+          <td><code>contexts.*.parentId</code></td>
+          <td><code>String</code></td>
+          <td>Id của application context cha, nếu có.</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <nav id="page-nav" class="page-nav" aria-label="Điều hướng trang"></nav>
+  </main>
+</div>
+
+<footer id="site-footer" class="site-footer"></footer>
+
+</body>
+</html>

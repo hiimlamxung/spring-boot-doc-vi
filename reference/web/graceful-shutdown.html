@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Graceful Shutdown - Spring Boot 3.5.14 (Tiếng Việt)</title>
+<meta name="description" content="Bản dịch tiếng Việt của tài liệu Spring Boot 3.5.14 - Graceful Shutdown (tắt máy chủ web một cách êm dịu)">
+<link rel="stylesheet" href="../../styles.css">
+<script src="../../nav.js" defer></script>
+<script src="../../app.js" defer></script>
+</head>
+<body data-page="reference/web/graceful-shutdown.html">
+
+<header id="site-header" class="site-header"></header>
+
+<div class="layout">
+  <aside id="sidebar" class="sidebar" aria-label="Mục lục"></aside>
+
+  <main class="main">
+    <h1>Graceful Shutdown</h1>
+
+    <p>
+      <em>Graceful shutdown</em> (tắt máy chủ một cách êm dịu) được bật mặc định
+      với cả bốn <em>embedded web server</em> (Jetty, Reactor Netty, Tomcat và
+      Undertow), và cho cả ứng dụng web kiểu <em>reactive</em> lẫn <em>servlet</em>.
+      Quá trình này diễn ra như một phần của việc đóng <em>application context</em>
+      và được thực hiện ở pha sớm nhất khi dừng các bean
+      <a href="https://docs.spring.io/spring-framework/docs/6.2.x/javadoc-api/org/springframework/context/SmartLifecycle.html" target="_blank" rel="noopener"><code>SmartLifecycle</code></a>.
+      Quá trình dừng này sử dụng một <em>timeout</em> làm <em>grace period</em>
+      (khoảng thời gian ân hạn), trong đó các <em>request</em> đang xử lý
+      (<em>in-flight request</em>) sẽ được phép hoàn tất, nhưng không có
+      <em>request</em> mới nào được chấp nhận.
+    </p>
+
+    <h2>Cấu hình thời lượng timeout</h2>
+
+    <p>
+      Để cấu hình thời lượng <em>timeout</em>, hãy thiết lập property
+      <code>spring.lifecycle.timeout-per-shutdown-phase</code>, như ví dụ sau:
+    </p>
+
+    <p><strong>Properties</strong></p>
+    <pre><code>spring.lifecycle.timeout-per-shutdown-phase=20s</code></pre>
+
+    <p><strong>YAML</strong></p>
+    <pre><code>spring:
+  lifecycle:
+    timeout-per-shutdown-phase: "20s"</code></pre>
+
+    <div class="admonition warn">
+      <strong>Lưu ý về việc tắt từ IDE:</strong> Việc tắt ứng dụng trong IDE của
+      bạn có thể diễn ra ngay lập tức thay vì <em>graceful</em>, nếu IDE không
+      gửi tín hiệu <code>SIGTERM</code> đúng cách. Hãy xem tài liệu của IDE để
+      biết thêm chi tiết.
+    </div>
+
+    <h2>Từ chối request trong khoảng grace period</h2>
+
+    <p>
+      Cách thức cụ thể để không cho phép các <em>request</em> mới sẽ thay đổi
+      tùy thuộc vào <em>web server</em> đang được sử dụng. Các cài đặt
+      (<em>implementation</em>) có thể dừng chấp nhận <em>request</em> ở tầng
+      mạng (<em>network layer</em>), hoặc chúng có thể trả về một
+      <em>response</em> với mã trạng thái HTTP hoặc HTTP header cụ thể. Việc sử
+      dụng <em>persistent connection</em> (kết nối được duy trì) cũng có thể
+      thay đổi cách các <em>request</em> ngừng được chấp nhận.
+    </p>
+
+    <p>
+      Để biết thêm chi tiết về phương thức cụ thể được sử dụng với
+      <em>web server</em> của bạn, hãy xem tài liệu API của
+      <code>shutDownGracefully</code>:
+    </p>
+
+    <ul>
+      <li>
+        <a href="https://docs.spring.io/spring-boot/3.5.14/api/java/org/springframework/boot/web/embedded/tomcat/TomcatWebServer.html#shutDownGracefully(org.springframework.boot.web.server.GracefulShutdownCallback)" target="_blank" rel="noopener"><code>TomcatWebServer.shutDownGracefully(GracefulShutdownCallback)</code></a>
+      </li>
+      <li>
+        <a href="https://docs.spring.io/spring-boot/3.5.14/api/java/org/springframework/boot/web/embedded/netty/NettyWebServer.html#shutDownGracefully(org.springframework.boot.web.server.GracefulShutdownCallback)" target="_blank" rel="noopener"><code>NettyWebServer.shutDownGracefully(GracefulShutdownCallback)</code></a>
+      </li>
+      <li>
+        <a href="https://docs.spring.io/spring-boot/3.5.14/api/java/org/springframework/boot/web/embedded/jetty/JettyWebServer.html#shutDownGracefully(org.springframework.boot.web.server.GracefulShutdownCallback)" target="_blank" rel="noopener"><code>JettyWebServer.shutDownGracefully(GracefulShutdownCallback)</code></a>
+      </li>
+      <li>
+        <a href="https://docs.spring.io/spring-boot/3.5.14/api/java/org/springframework/boot/web/embedded/undertow/UndertowWebServer.html#shutDownGracefully(org.springframework.boot.web.server.GracefulShutdownCallback)" target="_blank" rel="noopener"><code>UndertowWebServer.shutDownGracefully(GracefulShutdownCallback)</code></a>
+      </li>
+    </ul>
+
+    <h3>Hành vi của các web server</h3>
+
+    <table>
+      <thead>
+        <tr>
+          <th>Web Server</th>
+          <th>Hành vi</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>Jetty</td>
+          <td>Dừng chấp nhận <em>request</em> mới ở tầng mạng (<em>network layer</em>)</td>
+        </tr>
+        <tr>
+          <td>Reactor Netty</td>
+          <td>Dừng chấp nhận <em>request</em> mới ở tầng mạng (<em>network layer</em>)</td>
+        </tr>
+        <tr>
+          <td>Tomcat</td>
+          <td>Dừng chấp nhận <em>request</em> mới ở tầng mạng (<em>network layer</em>)</td>
+        </tr>
+        <tr>
+          <td>Undertow</td>
+          <td>Vẫn chấp nhận kết nối mới nhưng phản hồi ngay lập tức bằng <em>response</em> "service unavailable" (mã 503)</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <h2>Tắt graceful shutdown</h2>
+
+    <p>
+      Để tắt <em>graceful shutdown</em>, hãy cấu hình property
+      <code>server.shutdown</code>, như ví dụ sau:
+    </p>
+
+    <p><strong>Properties</strong></p>
+    <pre><code>server.shutdown=immediate</code></pre>
+
+    <p><strong>YAML</strong></p>
+    <pre><code>server:
+  shutdown: "immediate"</code></pre>
+
+    <nav id="page-nav" class="page-nav" aria-label="Điều hướng trang"></nav>
+  </main>
+</div>
+
+<footer id="site-footer" class="site-footer"></footer>
+
+</body>
+</html>

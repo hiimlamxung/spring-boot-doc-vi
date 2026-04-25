@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Auditing - Spring Boot 3.5.14 (Tiếng Việt)</title>
+<meta name="description" content="Bản dịch tiếng Việt của tài liệu Spring Boot 3.5.14 - Auditing">
+<link rel="stylesheet" href="../../styles.css">
+<script src="../../nav.js" defer></script>
+<script src="../../app.js" defer></script>
+</head>
+<body data-page="reference/production-ready-features/auditing.html">
+
+<header id="site-header" class="site-header"></header>
+
+<div class="layout">
+  <aside id="sidebar" class="sidebar" aria-label="Mục lục"></aside>
+
+  <main class="main">
+    <h1>Auditing</h1>
+
+    <p>Khi Spring Security đã được kích hoạt, Spring Boot Actuator cung cấp một framework audit linh hoạt giúp phát hành các event (mặc định là "authentication success", "failure" và các exception "access denied"). Tính năng này có thể rất hữu ích cho việc báo cáo (reporting) và triển khai chính sách khóa tài khoản (lock-out policy) dựa trên các lần authentication thất bại.</p>
+
+    <h2 id="enabling-auditing">Bật Auditing</h2>
+
+    <p>Bạn có thể bật auditing bằng cách cung cấp một bean kiểu <a href="https://docs.spring.io/spring-boot/3.5.14/api/java/org/springframework/boot/actuate/audit/AuditEventRepository.html"><code>AuditEventRepository</code></a> trong cấu hình của ứng dụng.</p>
+
+    <p>Để thuận tiện, Spring Boot cung cấp sẵn <a href="https://docs.spring.io/spring-boot/3.5.14/api/java/org/springframework/boot/actuate/audit/InMemoryAuditEventRepository.html"><code>InMemoryAuditEventRepository</code></a>. Tuy nhiên, <code>InMemoryAuditEventRepository</code> có các khả năng hạn chế, và chúng tôi khuyến nghị chỉ sử dụng nó trong môi trường phát triển (development). Đối với môi trường production, hãy cân nhắc tạo một implementation <a href="https://docs.spring.io/spring-boot/3.5.14/api/java/org/springframework/boot/actuate/audit/AuditEventRepository.html"><code>AuditEventRepository</code></a> thay thế của riêng bạn.</p>
+
+    <h2 id="custom-auditing">Tùy chỉnh Auditing</h2>
+
+    <h3 id="customizing-security-events">Tùy chỉnh các Security Event</h3>
+
+    <p>Để tùy chỉnh các security event được phát hành, bạn có thể cung cấp implementation của riêng mình cho:</p>
+
+    <ul>
+      <li><a href="https://docs.spring.io/spring-boot/3.5.14/api/java/org/springframework/boot/actuate/security/AbstractAuthenticationAuditListener.html"><code>AbstractAuthenticationAuditListener</code></a></li>
+      <li><a href="https://docs.spring.io/spring-boot/3.5.14/api/java/org/springframework/boot/actuate/security/AbstractAuthorizationAuditListener.html"><code>AbstractAuthorizationAuditListener</code></a></li>
+    </ul>
+
+    <h3 id="using-audit-services-for-business-events">Sử dụng Audit Service cho các Business Event</h3>
+
+    <p>Bạn cũng có thể sử dụng các audit service cho các business event của riêng mình. Để làm điều đó, hãy chọn một trong hai cách sau:</p>
+
+    <ol>
+      <li>Inject bean <a href="https://docs.spring.io/spring-boot/3.5.14/api/java/org/springframework/boot/actuate/audit/AuditEventRepository.html"><code>AuditEventRepository</code></a> vào các component của bạn và sử dụng nó trực tiếp, HOẶC</li>
+      <li>Phát hành một <a href="https://docs.spring.io/spring-boot/3.5.14/api/java/org/springframework/boot/actuate/audit/listener/AuditApplicationEvent.html"><code>AuditApplicationEvent</code></a> thông qua <a href="https://docs.spring.io/spring-framework/docs/6.2.x/javadoc-api/org/springframework/context/ApplicationEventPublisher.html"><code>ApplicationEventPublisher</code></a> của Spring (bằng cách implement <a href="https://docs.spring.io/spring-framework/docs/6.2.x/javadoc-api/org/springframework/context/ApplicationEventPublisherAware.html"><code>ApplicationEventPublisherAware</code></a>).</li>
+    </ol>
+
+    <nav id="page-nav" class="page-nav" aria-label="Điều hướng trang"></nav>
+  </main>
+</div>
+
+<footer id="site-footer" class="site-footer"></footer>
+
+</body>
+</html>

@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>The Executable Jar Format - Spring Boot 3.5.14 (Tiếng Việt)</title>
+<meta name="description" content="Bản dịch tiếng Việt của tài liệu Spring Boot 3.5.14 - Executable Jar Format">
+<link rel="stylesheet" href="../../styles.css">
+<script src="../../nav.js" defer></script>
+<script src="../../app.js" defer></script>
+</head>
+<body data-page="specifications/executable-jar/index.html">
+<header id="site-header" class="site-header"></header>
+<div class="layout">
+  <aside id="sidebar" class="sidebar" aria-label="Mục lục"></aside>
+  <main class="main">
+    <h1>The Executable Jar Format</h1>
+
+    <p>Module <code>spring-boot-loader</code> cho phép Spring Boot hỗ trợ các tệp executable jar và war. Nếu bạn dùng Maven plugin hoặc Gradle plugin, các executable jar sẽ được sinh ra tự động, và thông thường bạn không cần phải biết chi tiết cách chúng hoạt động.</p>
+
+    <p>Nếu bạn cần tạo executable jar từ một hệ thống build khác, hoặc nếu bạn chỉ tò mò về công nghệ nền tảng đằng sau, phụ lục này cung cấp một số thông tin nền tảng.</p>
+
+    <div class="admonition admonition-note">
+      <p class="admonition-title">Ghi chú</p>
+      <p>Nếu bạn cần build một "fat jar" mà tự bản thân nó là một thư viện (đối với các artifact được sử dụng làm dependency của một module khác), cách tiếp cận này không phù hợp. Để xây dựng các thư viện, bạn nên dùng cách đóng gói thông thường thay thế.</p>
+    </div>
+
+    <h2 id="sections">Các phần liên quan</h2>
+
+    <p>Các chủ đề sau được trình bày trong đặc tả "The Executable Jar Format":</p>
+
+    <ul>
+      <li><a href="nested-jars.html">Nested JARs</a> — Tìm hiểu cách các tệp JAR được lồng (nested) bên trong các archive executable.</li>
+      <li><a href="nested-jar-file.html">Spring Boot's "NestedJarFile" Class</a> — Chi tiết về cách triển khai <code>NestedJarFile</code>.</li>
+      <li><a href="launching.html">Launching Executable Jars</a> — Cách Spring Boot khởi chạy các tệp executable JAR.</li>
+      <li><a href="property-launcher.html">PropertiesLauncher Features</a> — Chi tiết về lớp <code>PropertiesLauncher</code> và các khả năng của nó.</li>
+      <li><a href="jar-restrictions.html">Executable Jar Restrictions</a> — Các giới hạn và hạn chế khi sử dụng executable JAR.</li>
+      <li><a href="alternatives.html">Alternative Single Jar Solutions</a> — Các phương pháp tiếp cận khác để đóng gói ứng dụng.</li>
+    </ul>
+
+    <nav id="page-nav" class="page-nav" aria-label="Điều hướng trang"></nav>
+  </main>
+</div>
+<footer id="site-footer" class="site-footer"></footer>
+</body>
+</html>

@@ -1,0 +1,973 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Embedded Web Servers - Spring Boot 3.5.14 (Tiếng Việt)</title>
+<meta name="description" content="Bản dịch tiếng Việt của tài liệu Spring Boot 3.5.14 - How-to: Embedded Web Servers">
+<link rel="stylesheet" href="../styles.css">
+<script src="../nav.js" defer></script>
+<script src="../app.js" defer></script>
+</head>
+<body data-page="how-to-guides/webserver.html">
+
+<header id="site-header" class="site-header"></header>
+
+<div class="layout">
+  <aside id="sidebar" class="sidebar" aria-label="Mục lục"></aside>
+
+  <main class="main">
+    <h1>Embedded Web Servers</h1>
+
+    <p>
+      Mỗi ứng dụng web Spring Boot đều bao gồm một embedded web server. Tính năng này dẫn đến một số câu hỏi how-to,
+      bao gồm cách thay đổi embedded server và cách cấu hình embedded server. Phần này trả lời các câu hỏi đó.
+    </p>
+
+    <h2 id="use-another-web-server">Sử dụng một Web Server khác</h2>
+
+    <p>Nhiều Spring Boot starter bao gồm các container nhúng mặc định.</p>
+
+    <ul>
+      <li>
+        Đối với các ứng dụng servlet stack, <code>spring-boot-starter-web</code> bao gồm Tomcat thông qua
+        <code>spring-boot-starter-tomcat</code>, nhưng bạn có thể sử dụng <code>spring-boot-starter-jetty</code>
+        hoặc <code>spring-boot-starter-undertow</code> thay thế.
+      </li>
+      <li>
+        Đối với các ứng dụng reactive stack, <code>spring-boot-starter-webflux</code> bao gồm Reactor Netty thông qua
+        <code>spring-boot-starter-reactor-netty</code>, nhưng bạn có thể sử dụng <code>spring-boot-starter-tomcat</code>,
+        <code>spring-boot-starter-jetty</code>, hoặc <code>spring-boot-starter-undertow</code> thay thế.
+      </li>
+    </ul>
+
+    <p>
+      Khi chuyển sang một HTTP server khác, bạn cần đổi các phụ thuộc mặc định lấy phụ thuộc bạn cần. Để hỗ trợ
+      quá trình này, Spring Boot cung cấp một starter riêng cho mỗi HTTP server được hỗ trợ.
+    </p>
+
+    <p>Ví dụ Maven sau cho thấy cách loại trừ Tomcat và bao gồm Jetty cho Spring MVC:</p>
+
+    <pre><code>&lt;dependency&gt;
+    &lt;groupId&gt;org.springframework.boot&lt;/groupId&gt;
+    &lt;artifactId&gt;spring-boot-starter-web&lt;/artifactId&gt;
+    &lt;exclusions&gt;
+        &lt;!-- Loại trừ phụ thuộc Tomcat --&gt;
+        &lt;exclusion&gt;
+            &lt;groupId&gt;org.springframework.boot&lt;/groupId&gt;
+            &lt;artifactId&gt;spring-boot-starter-tomcat&lt;/artifactId&gt;
+        &lt;/exclusion&gt;
+    &lt;/exclusions&gt;
+&lt;/dependency&gt;
+&lt;!-- Sử dụng Jetty thay thế --&gt;
+&lt;dependency&gt;
+    &lt;groupId&gt;org.springframework.boot&lt;/groupId&gt;
+    &lt;artifactId&gt;spring-boot-starter-jetty&lt;/artifactId&gt;
+&lt;/dependency&gt;</code></pre>
+
+    <p>
+      Ví dụ Gradle sau cấu hình các phụ thuộc cần thiết và một
+      <a href="https://docs.gradle.org/current/userguide/resolution_rules.html#sec:module_replacement">module replacement</a>
+      để sử dụng Undertow thay cho Reactor Netty cho Spring WebFlux:
+    </p>
+
+    <pre><code>dependencies {
+    implementation "org.springframework.boot:spring-boot-starter-undertow"
+    implementation "org.springframework.boot:spring-boot-starter-webflux"
+    modules {
+        module("org.springframework.boot:spring-boot-starter-reactor-netty") {
+            replacedBy("org.springframework.boot:spring-boot-starter-undertow", "Use Undertow instead of Reactor Netty")
+        }
+    }
+}</code></pre>
+
+    <div class="admonition note">
+      <div class="admonition-title">LƯU Ý</div>
+      <p>
+        <code>spring-boot-starter-reactor-netty</code> là bắt buộc để sử dụng class
+        <code>WebClient</code>, vì vậy bạn có thể cần giữ lại phụ thuộc tới Netty ngay cả khi cần bao gồm một HTTP server khác.
+      </p>
+    </div>
+
+    <h2 id="disable-the-web-server">Tắt Web Server</h2>
+
+    <p>
+      Nếu classpath của bạn chứa các thành phần cần thiết để khởi động một web server, Spring Boot sẽ tự động khởi động nó.
+      Để tắt hành vi này, hãy cấu hình
+      <a href="https://docs.spring.io/spring-boot/3.5.14/api/java/org/springframework/boot/WebApplicationType.html"><code>WebApplicationType</code></a>
+      trong <code>application.properties</code>, như được minh họa trong ví dụ sau:
+    </p>
+
+    <div class="code-tabs">
+      <div class="tabs"><button class="tab active" data-target="t1-properties">Properties</button><button class="tab" data-target="t1-yaml">YAML</button></div>
+      <pre id="t1-properties" class="code-pane active"><code>spring.main.web-application-type=none</code></pre>
+      <pre id="t1-yaml" class="code-pane"><code>spring:
+  main:
+    web-application-type: "none"</code></pre>
+    </div>
+
+    <h2 id="change-the-http-port">Thay đổi HTTP Port</h2>
+
+    <p>
+      Trong một ứng dụng standalone, HTTP port chính mặc định là <code>8080</code> nhưng có thể được thiết lập bằng
+      <code>server.port</code> (ví dụ, trong <code>application.properties</code> hoặc dưới dạng System property).
+      Nhờ relaxed binding của các giá trị <code>Environment</code>, bạn cũng có thể sử dụng <code>SERVER_PORT</code>
+      (ví dụ, dưới dạng biến môi trường OS).
+    </p>
+
+    <p>
+      Để tắt hoàn toàn các HTTP endpoint nhưng vẫn tạo một <code>WebApplicationContext</code>, hãy sử dụng
+      <code>server.port=-1</code> (làm như vậy đôi khi hữu ích cho việc kiểm thử).
+    </p>
+
+    <p>
+      Để biết thêm chi tiết, xem
+      <a href="https://docs.spring.io/spring-boot/3.5/reference/web/servlet.html#web.servlet.embedded-container.customizing">Customizing Embedded Servlet Containers</a>
+      trong phần 'Spring Boot Features', hoặc class
+      <a href="https://docs.spring.io/spring-boot/3.5.14/api/java/org/springframework/boot/autoconfigure/web/ServerProperties.html"><code>ServerProperties</code></a>.
+    </p>
+
+    <h2 id="use-random-port">Sử dụng Random Unassigned HTTP Port</h2>
+
+    <p>Để quét tìm một port trống (sử dụng OS natives để tránh xung đột) hãy dùng <code>server.port=0</code>.</p>
+
+    <h2 id="discover-port">Phát hiện HTTP Port lúc Runtime</h2>
+
+    <p>
+      Bạn có thể truy cập port mà server đang chạy từ log output hoặc từ
+      <a href="https://docs.spring.io/spring-boot/3.5.14/api/java/org/springframework/boot/web/context/WebServerApplicationContext.html"><code>WebServerApplicationContext</code></a>
+      thông qua <a href="https://docs.spring.io/spring-boot/3.5.14/api/java/org/springframework/boot/web/server/WebServer.html"><code>WebServer</code></a> của nó.
+      Cách tốt nhất để lấy nó và đảm bảo nó đã được khởi tạo là thêm một <code>@Bean</code> kiểu
+      <code>ApplicationListener&lt;WebServerInitializedEvent&gt;</code> và lấy container ra khỏi event khi nó được publish.
+    </p>
+
+    <p>
+      Các test sử dụng <code>@SpringBootTest(webEnvironment=WebEnvironment.RANDOM_PORT)</code> cũng có thể inject port thực tế
+      vào một field bằng cách sử dụng annotation
+      <a href="https://docs.spring.io/spring-boot/3.5.14/api/java/org/springframework/boot/test/web/server/LocalServerPort.html"><code>@LocalServerPort</code></a>,
+      như được minh họa trong ví dụ sau:
+    </p>
+
+    <div class="code-tabs">
+      <div class="tabs"><button class="tab active" data-target="t2-java">Java</button><button class="tab" data-target="t2-kotlin">Kotlin</button></div>
+      <pre id="t2-java" class="code-pane active"><code>import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.test.context.SpringBootTest.WebEnvironment;
+import org.springframework.boot.test.web.server.LocalServerPort;
+
+@SpringBootTest(webEnvironment = WebEnvironment.RANDOM_PORT)
+class MyWebIntegrationTests {
+
+    @LocalServerPort
+    int port;
+
+    // ...
+
+}</code></pre>
+      <pre id="t2-kotlin" class="code-pane"><code>import org.springframework.boot.test.context.SpringBootTest
+import org.springframework.boot.test.context.SpringBootTest.WebEnvironment
+import org.springframework.boot.test.web.server.LocalServerPort
+
+@SpringBootTest(webEnvironment = WebEnvironment.RANDOM_PORT)
+class MyWebIntegrationTests {
+
+    @LocalServerPort
+    var port = 0
+
+    // ...
+
+}</code></pre>
+    </div>
+
+    <div class="admonition note">
+      <div class="admonition-title">LƯU Ý</div>
+      <p>
+        <code>@LocalServerPort</code> là một meta-annotation cho <code>@Value("${local.server.port}")</code>.
+        Đừng cố inject port trong một ứng dụng thông thường. Như chúng ta vừa thấy, giá trị chỉ được thiết lập sau khi
+        container đã được khởi tạo. Trái ngược với một test, các callback của application code được xử lý sớm
+        (trước khi giá trị thực sự khả dụng).
+      </p>
+    </div>
+
+    <h2 id="enable-response-compression">Bật HTTP Response Compression</h2>
+
+    <p>
+      HTTP response compression được hỗ trợ bởi Jetty, Tomcat, Reactor Netty, và Undertow. Nó có thể được bật trong
+      <code>application.properties</code>, như sau:
+    </p>
+
+    <div class="code-tabs">
+      <div class="tabs"><button class="tab active" data-target="t3-properties">Properties</button><button class="tab" data-target="t3-yaml">YAML</button></div>
+      <pre id="t3-properties" class="code-pane active"><code>server.compression.enabled=true</code></pre>
+      <pre id="t3-yaml" class="code-pane"><code>server:
+  compression:
+    enabled: true</code></pre>
+    </div>
+
+    <p>
+      Theo mặc định, các response phải có độ dài ít nhất 2048 bytes mới được nén. Bạn có thể cấu hình hành vi này bằng cách
+      thiết lập property <code>server.compression.min-response-size</code>.
+    </p>
+
+    <p>Theo mặc định, các response chỉ được nén nếu content type là một trong các loại sau:</p>
+
+    <ul>
+      <li><code>text/html</code></li>
+      <li><code>text/xml</code></li>
+      <li><code>text/plain</code></li>
+      <li><code>text/css</code></li>
+      <li><code>text/javascript</code></li>
+      <li><code>application/javascript</code></li>
+      <li><code>application/json</code></li>
+      <li><code>application/xml</code></li>
+    </ul>
+
+    <p>Bạn có thể cấu hình hành vi này bằng cách thiết lập property <code>server.compression.mime-types</code>.</p>
+
+    <h2 id="configure-ssl">Cấu hình SSL</h2>
+
+    <p>
+      SSL có thể được cấu hình theo cách khai báo bằng cách thiết lập các property <code>server.ssl.*</code> khác nhau,
+      thường trong <code>application.properties</code> hoặc <code>application.yaml</code>. Xem
+      <a href="https://docs.spring.io/spring-boot/3.5.14/api/java/org/springframework/boot/web/server/Ssl.html"><code>Ssl</code></a>
+      để biết chi tiết về tất cả các property được hỗ trợ.
+    </p>
+
+    <p>Ví dụ sau cho thấy việc thiết lập các property SSL bằng tệp Java KeyStore:</p>
+
+    <div class="code-tabs">
+      <div class="tabs"><button class="tab active" data-target="t4-properties">Properties</button><button class="tab" data-target="t4-yaml">YAML</button></div>
+      <pre id="t4-properties" class="code-pane active"><code>server.port=8443
+server.ssl.key-store=classpath:keystore.jks
+server.ssl.key-store-password=secret
+server.ssl.key-password=another-secret</code></pre>
+      <pre id="t4-yaml" class="code-pane"><code>server:
+  port: 8443
+  ssl:
+    key-store: "classpath:keystore.jks"
+    key-store-password: "secret"
+    key-password: "another-secret"</code></pre>
+    </div>
+
+    <p>
+      Sử dụng cấu hình như ví dụ trên có nghĩa là ứng dụng không còn hỗ trợ HTTP connector thuần ở port 8080.
+      Spring Boot không hỗ trợ cấu hình đồng thời HTTP connector và HTTPS connector thông qua <code>application.properties</code>.
+      Nếu bạn muốn có cả hai, bạn cần cấu hình một trong số chúng theo cách lập trình. Chúng tôi khuyến nghị sử dụng
+      <code>application.properties</code> để cấu hình HTTPS, vì HTTP connector dễ cấu hình theo cách lập trình hơn.
+    </p>
+
+    <h3 id="ssl-pem-files">Sử dụng tệp PEM-encoded</h3>
+
+    <p>
+      Bạn có thể sử dụng các tệp PEM-encoded thay cho tệp Java KeyStore. Bạn nên sử dụng tệp khóa PKCS#8 bất cứ khi nào có thể.
+      Các tệp khóa PKCS#8 dạng PEM-encoded bắt đầu bằng header <code>-----BEGIN PRIVATE KEY-----</code> hoặc
+      <code>-----BEGIN ENCRYPTED PRIVATE KEY-----</code>.
+    </p>
+
+    <p>
+      Nếu bạn có các tệp ở định dạng khác, ví dụ PKCS#1 (<code>-----BEGIN RSA PRIVATE KEY-----</code>) hoặc
+      SEC 1 (<code>-----BEGIN EC PRIVATE KEY-----</code>), bạn có thể chuyển đổi chúng sang PKCS#8 bằng OpenSSL:
+    </p>
+
+    <pre><code>openssl pkcs8 -topk8 -nocrypt -in &lt;input file&gt; -out &lt;output file&gt;</code></pre>
+
+    <p>Ví dụ sau cho thấy việc thiết lập các property SSL bằng tệp certificate và private key dạng PEM-encoded:</p>
+
+    <div class="code-tabs">
+      <div class="tabs"><button class="tab active" data-target="t5-properties">Properties</button><button class="tab" data-target="t5-yaml">YAML</button></div>
+      <pre id="t5-properties" class="code-pane active"><code>server.port=8443
+server.ssl.certificate=classpath:my-cert.crt
+server.ssl.certificate-private-key=classpath:my-cert.key
+server.ssl.trust-certificate=classpath:ca-cert.crt</code></pre>
+      <pre id="t5-yaml" class="code-pane"><code>server:
+  port: 8443
+  ssl:
+    certificate: "classpath:my-cert.crt"
+    certificate-private-key: "classpath:my-cert.key"
+    trust-certificate: "classpath:ca-cert.crt"</code></pre>
+    </div>
+
+    <h3 id="ssl-bundles">Sử dụng SSL Bundles</h3>
+
+    <p>
+      Một cách thay thế, vật liệu tin cậy SSL có thể được cấu hình trong một
+      <a href="https://docs.spring.io/spring-boot/3.5/reference/features/ssl.html">SSL bundle</a>
+      và áp dụng cho web server như được minh họa trong ví dụ này:
+    </p>
+
+    <div class="code-tabs">
+      <div class="tabs"><button class="tab active" data-target="t6-properties">Properties</button><button class="tab" data-target="t6-yaml">YAML</button></div>
+      <pre id="t6-properties" class="code-pane active"><code>server.port=8443
+server.ssl.bundle=example</code></pre>
+      <pre id="t6-yaml" class="code-pane"><code>server:
+  port: 8443
+  ssl:
+    bundle: "example"</code></pre>
+    </div>
+
+    <div class="admonition note">
+      <div class="admonition-title">LƯU Ý</div>
+      <p>
+        Property <code>server.ssl.bundle</code> không thể được kết hợp với các tùy chọn property Java KeyStore hoặc PEM
+        riêng rẽ dưới <code>server.ssl</code>.
+      </p>
+      <p>
+        Các property <code>server.ssl.ciphers</code>, <code>server.ssl.enabled-protocols</code>,
+        <code>server.ssl.protocol</code> cũng bị bỏ qua khi sử dụng bundle. Các property này nên được định nghĩa thông qua
+        các property <code>spring.ssl.bundle.&lt;type&gt;.&lt;name&gt;.options</code>.
+      </p>
+    </div>
+
+    <h3 id="ssl-sni">Cấu hình Server Name Indication</h3>
+
+    <p>
+      Tomcat, Netty, và Undertow có thể được cấu hình để sử dụng vật liệu tin cậy SSL duy nhất cho từng host name riêng lẻ
+      nhằm hỗ trợ Server Name Indication (SNI). Cấu hình SNI không được hỗ trợ với Jetty, nhưng Jetty có thể
+      <a href="https://eclipse.dev/jetty/documentation/jetty-12/operations-guide/index.html#og-protocols-ssl-sni">tự động thiết lập SNI</a>
+      nếu nhiều certificate được cung cấp cho nó.
+    </p>
+
+    <p>
+      Giả sử các <a href="https://docs.spring.io/spring-boot/3.5/reference/features/ssl.html">SSL bundle</a>
+      tên là <code>web</code>, <code>web-alt1</code>, và <code>web-alt2</code> đã được cấu hình, cấu hình sau có thể
+      được sử dụng để gán mỗi bundle cho một host name được phục vụ bởi embedded web server:
+    </p>
+
+    <div class="code-tabs">
+      <div class="tabs"><button class="tab active" data-target="t7-properties">Properties</button><button class="tab" data-target="t7-yaml">YAML</button></div>
+      <pre id="t7-properties" class="code-pane active"><code>server.port=8443
+server.ssl.bundle=web
+server.ssl.server-name-bundles[0].server-name=alt1.example.com
+server.ssl.server-name-bundles[0].bundle=web-alt1
+server.ssl.server-name-bundles[1].server-name=alt2.example.com
+server.ssl.server-name-bundles[1].bundle=web-alt2</code></pre>
+      <pre id="t7-yaml" class="code-pane"><code>server:
+  port: 8443
+  ssl:
+    bundle: "web"
+    server-name-bundles:
+      - server-name: "alt1.example.com"
+        bundle: "web-alt1"
+      - server-name: "alt2.example.com"
+        bundle: "web-alt2"</code></pre>
+    </div>
+
+    <p>
+      Bundle được chỉ định bởi <code>server.ssl.bundle</code> sẽ được sử dụng cho host mặc định, và cho bất kỳ client nào
+      có hỗ trợ SNI. Bundle mặc định này phải được cấu hình nếu có bất kỳ <code>server.ssl.server-name-bundles</code> nào được cấu hình.
+    </p>
+
+    <h2 id="configure-http2">Cấu hình HTTP/2</h2>
+
+    <p>
+      Bạn có thể bật hỗ trợ HTTP/2 trong ứng dụng Spring Boot bằng property cấu hình <code>server.http2.enabled</code>.
+      Cả <code>h2</code> (HTTP/2 trên TLS) và <code>h2c</code> (HTTP/2 trên TCP) đều được hỗ trợ. Để sử dụng <code>h2</code>,
+      SSL cũng phải được bật. Khi SSL không được bật, <code>h2c</code> sẽ được sử dụng. Ví dụ, bạn có thể muốn dùng
+      <code>h2c</code> khi ứng dụng của bạn <a href="#use-behind-a-proxy-server">chạy đằng sau một proxy server</a>
+      đang thực hiện TLS termination.
+    </p>
+
+    <h3 id="http2-tomcat">HTTP/2 với Tomcat</h3>
+
+    <p>
+      Spring Boot mặc định đi kèm Tomcat 10.1.x, hỗ trợ <code>h2c</code> và <code>h2</code> ngay từ đầu. Một cách thay thế,
+      bạn có thể sử dụng <code>libtcnative</code> cho hỗ trợ <code>h2</code> nếu thư viện và các phụ thuộc của nó được
+      cài đặt trên hệ điều hành host.
+    </p>
+
+    <p>
+      Thư mục thư viện phải được làm cho khả dụng, nếu chưa, đối với JVM library path. Bạn có thể làm điều đó với một
+      JVM argument như <code>-Djava.library.path=/usr/local/opt/tomcat-native/lib</code>. Tìm hiểu thêm trong
+      <a href="https://tomcat.apache.org/tomcat-10.1-doc/apr.html">tài liệu Tomcat chính thức</a>.
+    </p>
+
+    <h3 id="http2-jetty">HTTP/2 với Jetty</h3>
+
+    <p>
+      Để hỗ trợ HTTP/2, Jetty yêu cầu phụ thuộc bổ sung <code>org.eclipse.jetty.http2:jetty-http2-server</code>.
+      Để sử dụng <code>h2c</code> không cần phụ thuộc nào khác. Để sử dụng <code>h2</code>, bạn cần chọn một trong các
+      phụ thuộc sau, tùy vào việc deploy:
+    </p>
+
+    <ul>
+      <li><code>org.eclipse.jetty:jetty-alpn-java-server</code> để sử dụng hỗ trợ tích hợp sẵn của JDK</li>
+      <li><code>org.eclipse.jetty:jetty-alpn-conscrypt-server</code> và <a href="https://www.conscrypt.org/">Conscrypt library</a></li>
+    </ul>
+
+    <h3 id="http2-netty">HTTP/2 với Reactor Netty</h3>
+
+    <p>
+      <code>spring-boot-webflux-starter</code> mặc định sử dụng Reactor Netty làm server. Reactor Netty hỗ trợ
+      <code>h2c</code> và <code>h2</code> ngay từ đầu. Để có hiệu năng runtime tối ưu, server này cũng hỗ trợ
+      <code>h2</code> với native libraries. Để bật điều đó, ứng dụng của bạn cần có một phụ thuộc bổ sung.
+    </p>
+
+    <p>
+      Spring Boot quản lý phiên bản cho "uber jar" <code>io.netty:netty-tcnative-boringssl-static</code>, chứa các
+      native libraries cho mọi platform. Các nhà phát triển có thể chọn chỉ import những phụ thuộc cần thiết bằng cách
+      sử dụng classifier (xem <a href="https://netty.io/wiki/forked-tomcat-native.html">tài liệu Netty chính thức</a>).
+    </p>
+
+    <h3 id="http2-undertow">HTTP/2 với Undertow</h3>
+
+    <p>Undertow hỗ trợ <code>h2c</code> và <code>h2</code> ngay từ đầu.</p>
+
+    <h2 id="configure-the-web-server">Cấu hình Web Server</h2>
+
+    <p>
+      Nói chung, trước tiên bạn nên cân nhắc sử dụng một trong nhiều khóa cấu hình có sẵn và tùy chỉnh web server bằng cách
+      thêm các entry mới vào tệp <code>application.properties</code> hoặc <code>application.yaml</code>. Xem
+      <a href="properties-and-configuration.html#discover-built-in-options-for-external-properties">Discover Built-in Options for External Properties</a>.
+      Namespace <code>server.*</code> khá hữu ích ở đây, và nó bao gồm các namespace như <code>server.tomcat.*</code>,
+      <code>server.jetty.*</code> và những namespace khác, cho các tính năng riêng của từng server. Xem danh sách các
+      <a href="https://docs.spring.io/spring-boot/3.5/appendix/application-properties/index.html">Common Application Properties</a>.
+    </p>
+
+    <p>
+      Các phần trước đã đề cập tới nhiều use case phổ biến, như compression, SSL hoặc HTTP/2. Tuy nhiên, nếu một khóa
+      cấu hình không tồn tại cho use case của bạn, thì bạn nên xem
+      <a href="https://docs.spring.io/spring-boot/3.5.14/api/java/org/springframework/boot/web/server/WebServerFactoryCustomizer.html"><code>WebServerFactoryCustomizer</code></a>.
+      Bạn có thể khai báo một component như vậy và lấy quyền truy cập đến server factory phù hợp với lựa chọn của bạn:
+      bạn nên chọn biến thể cho Server đã chọn (Tomcat, Jetty, Reactor Netty, Undertow) và web stack đã chọn (servlet hoặc reactive).
+    </p>
+
+    <p>Ví dụ dưới đây dành cho Tomcat với <code>spring-boot-starter-web</code> (servlet stack):</p>
+
+    <div class="code-tabs">
+      <div class="tabs"><button class="tab active" data-target="t8-java">Java</button><button class="tab" data-target="t8-kotlin">Kotlin</button></div>
+      <pre id="t8-java" class="code-pane active"><code>import org.springframework.boot.web.embedded.tomcat.TomcatServletWebServerFactory;
+import org.springframework.boot.web.server.WebServerFactoryCustomizer;
+import org.springframework.stereotype.Component;
+
+@Component
+public class MyTomcatWebServerCustomizer implements WebServerFactoryCustomizer&lt;TomcatServletWebServerFactory&gt; {
+
+    @Override
+    public void customize(TomcatServletWebServerFactory factory) {
+        // tùy chỉnh factory ở đây
+    }
+
+}</code></pre>
+      <pre id="t8-kotlin" class="code-pane"><code>import org.springframework.boot.web.embedded.tomcat.TomcatServletWebServerFactory
+import org.springframework.boot.web.server.WebServerFactoryCustomizer
+import org.springframework.stereotype.Component
+
+@Component
+class MyTomcatWebServerCustomizer : WebServerFactoryCustomizer&lt;TomcatServletWebServerFactory?&gt; {
+
+    override fun customize(factory: TomcatServletWebServerFactory?) {
+        // tùy chỉnh factory ở đây
+    }
+
+}</code></pre>
+    </div>
+
+    <div class="admonition note">
+      <div class="admonition-title">LƯU Ý</div>
+      <p>
+        Spring Boot sử dụng hạ tầng đó nội bộ để tự động cấu hình server. Các bean
+        <code>WebServerFactoryCustomizer</code> được auto-configure có order là <code>0</code> và sẽ được xử lý trước
+        bất kỳ customizer nào do người dùng định nghĩa, trừ khi nó có order rõ ràng nói khác.
+      </p>
+    </div>
+
+    <p>
+      Khi đã có quyền truy cập tới một
+      <a href="https://docs.spring.io/spring-boot/3.5.14/api/java/org/springframework/boot/web/server/WebServerFactory.html"><code>WebServerFactory</code></a>
+      bằng customizer, bạn có thể sử dụng nó để cấu hình các phần cụ thể, như connectors, server resources, hoặc chính server -
+      tất cả đều bằng các API riêng của server.
+    </p>
+
+    <p>Ngoài ra, Spring Boot cung cấp:</p>
+
+    <table>
+      <thead>
+        <tr>
+          <th>Server</th>
+          <th>Servlet stack</th>
+          <th>Reactive stack</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>Tomcat</td>
+          <td><a href="https://docs.spring.io/spring-boot/3.5.14/api/java/org/springframework/boot/web/embedded/tomcat/TomcatServletWebServerFactory.html"><code>TomcatServletWebServerFactory</code></a></td>
+          <td><a href="https://docs.spring.io/spring-boot/3.5.14/api/java/org/springframework/boot/web/embedded/tomcat/TomcatReactiveWebServerFactory.html"><code>TomcatReactiveWebServerFactory</code></a></td>
+        </tr>
+        <tr>
+          <td>Jetty</td>
+          <td><a href="https://docs.spring.io/spring-boot/3.5.14/api/java/org/springframework/boot/web/embedded/jetty/JettyServletWebServerFactory.html"><code>JettyServletWebServerFactory</code></a></td>
+          <td><a href="https://docs.spring.io/spring-boot/3.5.14/api/java/org/springframework/boot/web/embedded/jetty/JettyReactiveWebServerFactory.html"><code>JettyReactiveWebServerFactory</code></a></td>
+        </tr>
+        <tr>
+          <td>Undertow</td>
+          <td><a href="https://docs.spring.io/spring-boot/3.5.14/api/java/org/springframework/boot/web/embedded/undertow/UndertowServletWebServerFactory.html"><code>UndertowServletWebServerFactory</code></a></td>
+          <td><a href="https://docs.spring.io/spring-boot/3.5.14/api/java/org/springframework/boot/web/embedded/undertow/UndertowReactiveWebServerFactory.html"><code>UndertowReactiveWebServerFactory</code></a></td>
+        </tr>
+        <tr>
+          <td>Reactor</td>
+          <td>N/A</td>
+          <td><a href="https://docs.spring.io/spring-boot/3.5.14/api/java/org/springframework/boot/web/embedded/netty/NettyReactiveWebServerFactory.html"><code>NettyReactiveWebServerFactory</code></a></td>
+        </tr>
+      </tbody>
+    </table>
+
+    <p>
+      Như một biện pháp cuối cùng, bạn cũng có thể khai báo bean
+      <a href="https://docs.spring.io/spring-boot/3.5.14/api/java/org/springframework/boot/web/server/WebServerFactory.html"><code>WebServerFactory</code></a>
+      của riêng bạn, sẽ ghi đè bean được cung cấp bởi Spring Boot. Khi bạn làm như vậy, các customizer được auto-configure
+      vẫn được áp dụng trên factory tùy chỉnh, vì vậy hãy sử dụng tùy chọn đó một cách cẩn thận.
+    </p>
+
+    <h2 id="add-servlet-filter-listener">Thêm Servlet, Filter, hoặc Listener vào Ứng dụng</h2>
+
+    <p>
+      Trong một ứng dụng servlet stack, tức là với <code>spring-boot-starter-web</code>, có hai cách để thêm
+      <code>Servlet</code>, <code>Filter</code>, <code>ServletContextListener</code>, và các listener khác được hỗ trợ
+      bởi Servlet API vào ứng dụng:
+    </p>
+
+    <ul>
+      <li><a href="#add-servlet-filter-listener-spring-bean">Thêm Servlet, Filter, hoặc Listener bằng Spring Bean</a></li>
+      <li><a href="#add-servlet-filter-listener-scanning">Thêm Servlet, Filter, và Listener bằng Classpath Scanning</a></li>
+    </ul>
+
+    <h3 id="add-servlet-filter-listener-spring-bean">Thêm Servlet, Filter, hoặc Listener bằng Spring Bean</h3>
+
+    <p>
+      Để thêm một <code>Servlet</code>, <code>Filter</code>, hoặc servlet <code>*Listener</code> bằng Spring bean,
+      bạn phải cung cấp một định nghĩa <code>@Bean</code> cho nó. Làm như vậy có thể rất hữu ích khi bạn muốn inject
+      cấu hình hoặc các phụ thuộc. Tuy nhiên, bạn phải rất cẩn thận để chúng không gây ra việc khởi tạo eager quá nhiều
+      bean khác, vì chúng phải được cài đặt vào container rất sớm trong vòng đời của ứng dụng. (Ví dụ, không phải là
+      ý hay khi để chúng phụ thuộc vào <code>DataSource</code> hoặc cấu hình JPA của bạn.) Bạn có thể giải quyết các
+      hạn chế đó bằng cách khởi tạo các bean lazy khi sử dụng lần đầu thay vì khi khởi tạo.
+    </p>
+
+    <p>
+      Trong trường hợp filter và servlet, bạn cũng có thể thêm mappings và init parameters bằng cách thêm một
+      <a href="https://docs.spring.io/spring-boot/3.5.14/api/java/org/springframework/boot/web/servlet/FilterRegistrationBean.html"><code>FilterRegistrationBean</code></a>
+      hoặc một <a href="https://docs.spring.io/spring-boot/3.5.14/api/java/org/springframework/boot/web/servlet/ServletRegistrationBean.html"><code>ServletRegistrationBean</code></a>
+      thay cho hoặc bổ sung cho component bên dưới. Bạn cũng có thể sử dụng
+      <code>@ServletRegistration</code> và <code>@FilterRegistration</code> như một lựa chọn dựa trên annotation thay thế cho
+      <code>ServletRegistrationBean</code> và <code>FilterRegistrationBean</code>.
+    </p>
+
+    <div class="admonition note">
+      <div class="admonition-title">LƯU Ý</div>
+      <p>
+        Nếu không có <code>dispatcherType</code> nào được chỉ định trên một filter registration, <code>REQUEST</code>
+        sẽ được sử dụng. Điều này phù hợp với dispatcher type mặc định của đặc tả servlet.
+      </p>
+    </div>
+
+    <p>
+      Giống như bất kỳ Spring bean nào khác, bạn có thể định nghĩa thứ tự của các servlet filter bean; hãy đảm bảo kiểm tra
+      phần
+      <a href="https://docs.spring.io/spring-boot/3.5/reference/web/servlet.html#web.servlet.embedded-container.servlets-filters-listeners.beans">Registering Servlets, Filters, and Listeners as Spring Beans</a>.
+    </p>
+
+    <h4 id="disable-registration-servlet-filter">Tắt đăng ký một Servlet hoặc Filter</h4>
+
+    <p>
+      Như đã mô tả trước đây, bất kỳ <code>Servlet</code> hoặc <code>Filter</code> bean nào đều được tự động đăng ký
+      với servlet container. Để tắt đăng ký của một bean <code>Filter</code> hoặc <code>Servlet</code> cụ thể,
+      hãy tạo một registration bean cho nó và đánh dấu nó là disabled, như được minh họa trong ví dụ sau:
+    </p>
+
+    <div class="code-tabs">
+      <div class="tabs"><button class="tab active" data-target="t9-java">Java</button><button class="tab" data-target="t9-kotlin">Kotlin</button></div>
+      <pre id="t9-java" class="code-pane active"><code>import org.springframework.boot.web.servlet.FilterRegistrationBean;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Configuration;
+
+@Configuration(proxyBeanMethods = false)
+public class MyFilterConfiguration {
+
+    @Bean
+    public FilterRegistrationBean&lt;MyFilter&gt; registration(MyFilter filter) {
+        FilterRegistrationBean&lt;MyFilter&gt; registration = new FilterRegistrationBean&lt;&gt;(filter);
+        registration.setEnabled(false);
+        return registration;
+    }
+
+}</code></pre>
+      <pre id="t9-kotlin" class="code-pane"><code>import org.springframework.boot.web.servlet.FilterRegistrationBean
+import org.springframework.context.annotation.Bean
+import org.springframework.context.annotation.Configuration
+
+@Configuration(proxyBeanMethods = false)
+class MyFilterConfiguration {
+
+    @Bean
+    fun registration(filter: MyFilter): FilterRegistrationBean&lt;MyFilter&gt; {
+        val registration = FilterRegistrationBean(filter)
+        registration.isEnabled = false
+        return registration
+    }
+
+}</code></pre>
+    </div>
+
+    <h3 id="add-servlet-filter-listener-scanning">Thêm Servlet, Filter, và Listener bằng Classpath Scanning</h3>
+
+    <p>
+      Các class được chú thích bởi <code>@WebServlet</code>, <code>@WebFilter</code>, và <code>@WebListener</code> có thể
+      được tự động đăng ký với một embedded servlet container bằng cách chú thích một class <code>@Configuration</code>
+      với <code>@ServletComponentScan</code> và chỉ định (các) package chứa các component bạn muốn đăng ký.
+      Theo mặc định, <code>@ServletComponentScan</code> quét từ package của class được chú thích.
+    </p>
+
+    <h2 id="configure-access-logs">Cấu hình Access Logging</h2>
+
+    <p>Access log có thể được cấu hình cho Tomcat, Undertow, và Jetty thông qua các namespace tương ứng của chúng.</p>
+
+    <p>
+      Ví dụ, các thiết lập sau ghi log truy cập trên Tomcat với một
+      <a href="https://tomcat.apache.org/tomcat-10.1-doc/config/valve.html#Access_Logging">custom pattern</a>.
+    </p>
+
+    <div class="code-tabs">
+      <div class="tabs"><button class="tab active" data-target="t10-properties">Properties</button><button class="tab" data-target="t10-yaml">YAML</button></div>
+      <pre id="t10-properties" class="code-pane active"><code>server.tomcat.basedir=my-tomcat
+server.tomcat.accesslog.enabled=true
+server.tomcat.accesslog.pattern=%t %a %r %s (%D microseconds)</code></pre>
+      <pre id="t10-yaml" class="code-pane"><code>server:
+  tomcat:
+    basedir: "my-tomcat"
+    accesslog:
+      enabled: true
+      pattern: "%t %a %r %s (%D microseconds)"</code></pre>
+    </div>
+
+    <div class="admonition note">
+      <div class="admonition-title">LƯU Ý</div>
+      <p>
+        Vị trí mặc định cho log là một thư mục <code>logs</code> tương đối với thư mục base của Tomcat.
+        Theo mặc định, thư mục <code>logs</code> là một thư mục tạm, vì vậy bạn có thể muốn cố định base directory của Tomcat
+        hoặc sử dụng đường dẫn tuyệt đối cho log. Trong ví dụ trên, log có sẵn trong <code>my-tomcat/logs</code> tương đối
+        với thư mục làm việc của ứng dụng.
+      </p>
+    </div>
+
+    <p>Access logging cho Undertow có thể được cấu hình theo cách tương tự, như được minh họa trong ví dụ sau:</p>
+
+    <div class="code-tabs">
+      <div class="tabs"><button class="tab active" data-target="t11-properties">Properties</button><button class="tab" data-target="t11-yaml">YAML</button></div>
+      <pre id="t11-properties" class="code-pane active"><code>server.undertow.accesslog.enabled=true
+server.undertow.accesslog.pattern=%t %a %r %s (%D milliseconds)
+server.undertow.options.server.record-request-start-time=true</code></pre>
+      <pre id="t11-yaml" class="code-pane"><code>server:
+  undertow:
+    accesslog:
+      enabled: true
+      pattern: "%t %a %r %s (%D milliseconds)"
+    options:
+      server:
+        record-request-start-time: true</code></pre>
+    </div>
+
+    <p>
+      Lưu ý rằng, ngoài việc bật access logging và cấu hình pattern của nó, ghi nhận thời gian bắt đầu request cũng đã được bật.
+      Điều này là bắt buộc khi bao gồm response time (<code>%D</code>) trong pattern của access log. Log được lưu trữ trong
+      thư mục <code>logs</code> tương đối với thư mục làm việc của ứng dụng. Bạn có thể tùy chỉnh vị trí này bằng cách
+      thiết lập property <code>server.undertow.accesslog.dir</code>.
+    </p>
+
+    <p>Cuối cùng, access logging cho Jetty cũng có thể được cấu hình như sau:</p>
+
+    <div class="code-tabs">
+      <div class="tabs"><button class="tab active" data-target="t12-properties">Properties</button><button class="tab" data-target="t12-yaml">YAML</button></div>
+      <pre id="t12-properties" class="code-pane active"><code>server.jetty.accesslog.enabled=true
+server.jetty.accesslog.filename=/var/log/jetty-access.log</code></pre>
+      <pre id="t12-yaml" class="code-pane"><code>server:
+  jetty:
+    accesslog:
+      enabled: true
+      filename: "/var/log/jetty-access.log"</code></pre>
+    </div>
+
+    <p>
+      Theo mặc định, log được chuyển hướng tới <code>System.err</code>. Để biết thêm chi tiết, xem tài liệu Jetty.
+    </p>
+
+    <h2 id="use-behind-a-proxy-server">Chạy đằng sau Front-end Proxy Server</h2>
+
+    <p>
+      Nếu ứng dụng của bạn đang chạy đằng sau một proxy, một load-balancer hoặc trên cloud, thông tin request (như host,
+      port, scheme...) có thể thay đổi trên đường đi. Ứng dụng của bạn có thể đang chạy trên <code>10.10.10.10:8080</code>,
+      nhưng các HTTP client chỉ nên thấy <code>example.org</code>.
+    </p>
+
+    <p>
+      <a href="https://tools.ietf.org/html/rfc7239">RFC7239 "Forwarded Headers"</a> định nghĩa header HTTP <code>Forwarded</code>;
+      proxy có thể sử dụng header này để cung cấp thông tin về request gốc. Bạn có thể cấu hình ứng dụng của bạn đọc các
+      header đó và tự động sử dụng thông tin đó khi tạo các link và gửi chúng tới client trong các response HTTP 302,
+      tài liệu JSON hoặc trang HTML. Cũng có các header phi tiêu chuẩn, như <code>X-Forwarded-Host</code>,
+      <code>X-Forwarded-Port</code>, <code>X-Forwarded-Proto</code>, <code>X-Forwarded-Ssl</code>, và <code>X-Forwarded-Prefix</code>.
+    </p>
+
+    <p>
+      Nếu proxy thêm các header phổ biến <code>X-Forwarded-For</code> và <code>X-Forwarded-Proto</code>, việc thiết lập
+      <code>server.forward-headers-strategy</code> thành <code>NATIVE</code> là đủ để hỗ trợ chúng. Với tùy chọn này,
+      bản thân các Web server hỗ trợ tính năng này một cách native; bạn có thể kiểm tra tài liệu cụ thể của chúng để
+      tìm hiểu về hành vi cụ thể.
+    </p>
+
+    <p>
+      Nếu điều này chưa đủ, Spring Framework cung cấp một
+      <a href="https://docs.spring.io/spring-framework/reference/6.2/web/webmvc/filters.html#filters-forwarded-headers">ForwardedHeaderFilter</a>
+      cho servlet stack và một
+      <a href="https://docs.spring.io/spring-framework/reference/6.2/web/webflux/reactive-spring.html#webflux-forwarded-headers">ForwardedHeaderTransformer</a>
+      cho reactive stack. Bạn có thể sử dụng chúng trong ứng dụng của bạn bằng cách thiết lập
+      <code>server.forward-headers-strategy</code> thành <code>FRAMEWORK</code>.
+    </p>
+
+    <div class="admonition tip">
+      <div class="admonition-title">MẸO</div>
+      <p>
+        Nếu bạn đang sử dụng Tomcat và terminating SSL ở proxy, <code>server.tomcat.redirect-context-root</code> nên được
+        thiết lập thành <code>false</code>. Điều này cho phép header <code>X-Forwarded-Proto</code> được tôn trọng trước khi
+        bất kỳ redirect nào được thực hiện.
+      </p>
+    </div>
+
+    <div class="admonition note">
+      <div class="admonition-title">LƯU Ý</div>
+      <p>
+        Nếu ứng dụng của bạn chạy
+        <a href="https://docs.spring.io/spring-boot/3.5.14/api/java/org/springframework/boot/cloud/CloudPlatform.html#enum-constant-summary">trên một Cloud Platform được hỗ trợ</a>,
+        property <code>server.forward-headers-strategy</code> mặc định là <code>NATIVE</code>. Trong tất cả các trường hợp khác,
+        nó mặc định là <code>NONE</code>.
+      </p>
+    </div>
+
+    <h3 id="customize-tomcat-proxy">Tùy chỉnh cấu hình Proxy của Tomcat</h3>
+
+    <p>
+      Nếu bạn sử dụng Tomcat, bạn có thể cấu hình thêm tên của các header được sử dụng để mang thông tin "forwarded",
+      như được minh họa trong ví dụ sau:
+    </p>
+
+    <div class="code-tabs">
+      <div class="tabs"><button class="tab active" data-target="t13-properties">Properties</button><button class="tab" data-target="t13-yaml">YAML</button></div>
+      <pre id="t13-properties" class="code-pane active"><code>server.tomcat.remoteip.remote-ip-header=x-your-remote-ip-header
+server.tomcat.remoteip.protocol-header=x-your-protocol-header</code></pre>
+      <pre id="t13-yaml" class="code-pane"><code>server:
+  tomcat:
+    remoteip:
+      remote-ip-header: "x-your-remote-ip-header"
+      protocol-header: "x-your-protocol-header"</code></pre>
+    </div>
+
+    <p>
+      Tomcat cũng được cấu hình với một regular expression khớp với các internal proxy được tin cậy. Xem
+      <a href="https://docs.spring.io/spring-boot/3.5/appendix/application-properties/index.html#application-properties.server.server.tomcat.remoteip.internal-proxies">entry <code>server.tomcat.remoteip.internal-proxies</code> trong appendix</a>
+      để biết giá trị mặc định của nó. Bạn có thể tùy chỉnh cấu hình của valve bằng cách thêm một entry vào
+      <code>application.properties</code>, như được minh họa trong ví dụ sau:
+    </p>
+
+    <div class="code-tabs">
+      <div class="tabs"><button class="tab active" data-target="t14-properties">Properties</button><button class="tab" data-target="t14-yaml">YAML</button></div>
+      <pre id="t14-properties" class="code-pane active"><code>server.tomcat.remoteip.internal-proxies=192\.168\.\d{1,3}\.\d{1,3}</code></pre>
+      <pre id="t14-yaml" class="code-pane"><code>server:
+  tomcat:
+    remoteip:
+      internal-proxies: "192\\.168\\.\\d{1,3}\\.\\d{1,3}"</code></pre>
+    </div>
+
+    <div class="admonition note">
+      <div class="admonition-title">LƯU Ý</div>
+      <p>
+        Bạn có thể tin cậy tất cả các proxy bằng cách thiết lập <code>internal-proxies</code> thành rỗng (nhưng đừng làm
+        như vậy trong môi trường production).
+      </p>
+    </div>
+
+    <p>
+      Bạn có thể nắm hoàn toàn quyền kiểm soát cấu hình của
+      <a href="https://tomcat.apache.org/tomcat-10.1-doc/api/org/apache/catalina/valves/RemoteIpValve.html"><code>RemoteIpValve</code></a>
+      của Tomcat bằng cách tắt cái tự động (để làm vậy, hãy thiết lập <code>server.forward-headers-strategy=NONE</code>)
+      và thêm một instance valve mới bằng bean <code>WebServerFactoryCustomizer</code>.
+    </p>
+
+    <h2 id="enable-multiple-connectors-in-tomcat">Bật nhiều Connector với Tomcat</h2>
+
+    <p>
+      Bạn có thể thêm một <code>Connector</code> vào
+      <a href="https://docs.spring.io/spring-boot/3.5.14/api/java/org/springframework/boot/web/embedded/tomcat/TomcatServletWebServerFactory.html"><code>TomcatServletWebServerFactory</code></a>,
+      cho phép nhiều connector, bao gồm cả HTTP và HTTPS connector, như được minh họa trong ví dụ sau:
+    </p>
+
+    <div class="code-tabs">
+      <div class="tabs"><button class="tab active" data-target="t15-java">Java</button><button class="tab" data-target="t15-kotlin">Kotlin</button></div>
+      <pre id="t15-java" class="code-pane active"><code>import org.apache.catalina.connector.Connector;
+
+import org.springframework.boot.web.embedded.tomcat.TomcatServletWebServerFactory;
+import org.springframework.boot.web.server.WebServerFactoryCustomizer;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Configuration;
+
+@Configuration(proxyBeanMethods = false)
+public class MyTomcatConfiguration {
+
+    @Bean
+    public WebServerFactoryCustomizer&lt;TomcatServletWebServerFactory&gt; connectorCustomizer() {
+        return (tomcat) -&gt; tomcat.addAdditionalTomcatConnectors(createConnector());
+    }
+
+    private Connector createConnector() {
+        Connector connector = new Connector("org.apache.coyote.http11.Http11NioProtocol");
+        connector.setPort(8081);
+        return connector;
+    }
+
+}</code></pre>
+      <pre id="t15-kotlin" class="code-pane"><code>import org.apache.catalina.connector.Connector
+import org.springframework.boot.web.embedded.tomcat.TomcatServletWebServerFactory
+import org.springframework.boot.web.server.WebServerFactoryCustomizer
+import org.springframework.context.annotation.Bean
+import org.springframework.context.annotation.Configuration
+
+@Configuration(proxyBeanMethods = false)
+class MyTomcatConfiguration {
+
+    @Bean
+    fun connectorCustomizer(): WebServerFactoryCustomizer&lt;TomcatServletWebServerFactory&gt; {
+        return WebServerFactoryCustomizer { tomcat: TomcatServletWebServerFactory -&gt;
+            tomcat.addAdditionalTomcatConnectors(
+                createConnector()
+            )
+        }
+    }
+
+    private fun createConnector(): Connector {
+        val connector = Connector("org.apache.coyote.http11.Http11NioProtocol")
+        connector.port = 8081
+        return connector
+    }
+
+}</code></pre>
+    </div>
+
+    <h2 id="enable-tomcat-mbean-registry">Bật MBean Registry của Tomcat</h2>
+
+    <p>
+      MBean registry của Tomcat nhúng bị tắt theo mặc định. Điều này giảm thiểu memory footprint của Tomcat. Nếu bạn
+      muốn sử dụng các MBean của Tomcat, ví dụ để chúng có thể được sử dụng bởi Micrometer để expose metrics, bạn phải
+      sử dụng property <code>server.tomcat.mbeanregistry.enabled</code>, như được minh họa trong ví dụ sau:
+    </p>
+
+    <div class="code-tabs">
+      <div class="tabs"><button class="tab active" data-target="t16-properties">Properties</button><button class="tab" data-target="t16-yaml">YAML</button></div>
+      <pre id="t16-properties" class="code-pane active"><code>server.tomcat.mbeanregistry.enabled=true</code></pre>
+      <pre id="t16-yaml" class="code-pane"><code>server:
+  tomcat:
+    mbeanregistry:
+      enabled: true</code></pre>
+    </div>
+
+    <h2 id="enable-multiple-listeners-in-undertow">Bật nhiều Listener với Undertow</h2>
+
+    <p>
+      Thêm một <a href="https://docs.spring.io/spring-boot/3.5.14/api/java/org/springframework/boot/web/embedded/undertow/UndertowBuilderCustomizer.html"><code>UndertowBuilderCustomizer</code></a>
+      vào <a href="https://docs.spring.io/spring-boot/3.5.14/api/java/org/springframework/boot/web/embedded/undertow/UndertowServletWebServerFactory.html"><code>UndertowServletWebServerFactory</code></a>
+      và thêm một listener vào <code>io.undertow.Undertow.Builder</code>, như được minh họa trong ví dụ sau:
+    </p>
+
+    <div class="code-tabs">
+      <div class="tabs"><button class="tab active" data-target="t17-java">Java</button><button class="tab" data-target="t17-kotlin">Kotlin</button></div>
+      <pre id="t17-java" class="code-pane active"><code>import io.undertow.Undertow.Builder;
+
+import org.springframework.boot.web.embedded.undertow.UndertowServletWebServerFactory;
+import org.springframework.boot.web.server.WebServerFactoryCustomizer;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Configuration;
+
+@Configuration(proxyBeanMethods = false)
+public class MyUndertowConfiguration {
+
+    @Bean
+    public WebServerFactoryCustomizer&lt;UndertowServletWebServerFactory&gt; undertowListenerCustomizer() {
+        return (factory) -&gt; factory.addBuilderCustomizers(this::addHttpListener);
+    }
+
+    private Builder addHttpListener(Builder builder) {
+        return builder.addHttpListener(8080, "0.0.0.0");
+    }
+
+}</code></pre>
+      <pre id="t17-kotlin" class="code-pane"><code>import io.undertow.Undertow
+import org.springframework.boot.web.embedded.undertow.UndertowBuilderCustomizer
+import org.springframework.boot.web.embedded.undertow.UndertowServletWebServerFactory
+import org.springframework.boot.web.server.WebServerFactoryCustomizer
+import org.springframework.context.annotation.Bean
+import org.springframework.context.annotation.Configuration
+
+@Configuration(proxyBeanMethods = false)
+class MyUndertowConfiguration {
+
+    @Bean
+    fun undertowListenerCustomizer(): WebServerFactoryCustomizer&lt;UndertowServletWebServerFactory&gt; {
+        return WebServerFactoryCustomizer { factory: UndertowServletWebServerFactory -&gt;
+            factory.addBuilderCustomizers(
+                UndertowBuilderCustomizer { builder: Undertow.Builder -&gt; addHttpListener(builder) })
+        }
+    }
+
+    private fun addHttpListener(builder: Undertow.Builder): Undertow.Builder {
+        return builder.addHttpListener(8080, "0.0.0.0")
+    }
+
+}</code></pre>
+    </div>
+
+    <h2 id="create-websocket-endpoints">Tạo WebSocket Endpoint dùng @ServerEndpoint</h2>
+
+    <p>
+      Nếu bạn muốn sử dụng <code>@ServerEndpoint</code> trong một ứng dụng Spring Boot dùng embedded container, bạn phải
+      khai báo một <code>@Bean</code> <code>ServerEndpointExporter</code> duy nhất, như được minh họa trong ví dụ sau:
+    </p>
+
+    <div class="code-tabs">
+      <div class="tabs"><button class="tab active" data-target="t18-java">Java</button><button class="tab" data-target="t18-kotlin">Kotlin</button></div>
+      <pre id="t18-java" class="code-pane active"><code>import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Configuration;
+import org.springframework.web.socket.server.standard.ServerEndpointExporter;
+
+@Configuration(proxyBeanMethods = false)
+public class MyWebSocketConfiguration {
+
+    @Bean
+    public ServerEndpointExporter serverEndpointExporter() {
+        return new ServerEndpointExporter();
+    }
+
+}</code></pre>
+      <pre id="t18-kotlin" class="code-pane"><code>import org.springframework.context.annotation.Bean
+import org.springframework.context.annotation.Configuration
+import org.springframework.web.socket.server.standard.ServerEndpointExporter
+
+@Configuration(proxyBeanMethods = false)
+class MyWebSocketConfiguration {
+
+    @Bean
+    fun serverEndpointExporter(): ServerEndpointExporter {
+        return ServerEndpointExporter()
+    }
+
+}</code></pre>
+    </div>
+
+    <p>
+      Bean được hiển thị trong ví dụ trên đăng ký bất kỳ bean nào được chú thích bởi <code>@ServerEndpoint</code> với
+      WebSocket container bên dưới. Khi được deploy tới một servlet container standalone, vai trò này được thực hiện
+      bởi một servlet container initializer, và bean <code>ServerEndpointExporter</code> không bắt buộc.
+    </p>
+
+    <nav id="page-nav" class="page-nav" aria-label="Điều hướng trang"></nav>
+  </main>
+</div>
+
+<footer id="site-footer" class="site-footer"></footer>
+
+</body>
+</html>

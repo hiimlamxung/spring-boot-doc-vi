@@ -1,0 +1,487 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Caching - Spring Boot 3.5.14 (Tiếng Việt)</title>
+<meta name="description" content="Bản dịch tiếng Việt của tài liệu Spring Boot 3.5.14 - Caching">
+<link rel="stylesheet" href="../../styles.css">
+<script src="../../nav.js" defer></script>
+<script src="../../app.js" defer></script>
+</head>
+<body data-page="reference/io/caching.html">
+
+<header id="site-header" class="site-header"></header>
+
+<div class="layout">
+  <aside id="sidebar" class="sidebar" aria-label="Mục lục"></aside>
+
+  <main class="main">
+    <h1>Caching</h1>
+
+    <p>Spring Framework cung cấp hỗ trợ thêm caching vào ứng dụng một cách trong suốt (transparent). Về cốt lõi, abstraction này áp dụng caching cho các method, qua đó giảm số lần thực thi dựa trên thông tin có sẵn trong cache. Logic caching được áp dụng một cách trong suốt, không gây ảnh hưởng đến bên gọi (invoker). Để biết thêm chi tiết, xem <a href="https://docs.spring.io/spring-framework/reference/6.2/integration/cache.html">phần liên quan</a> trong tài liệu tham khảo của Spring Framework.</p>
+
+    <p>Spring Boot tự động cấu hình hạ tầng cache miễn là hỗ trợ caching được kích hoạt bằng cách sử dụng annotation <a href="https://docs.spring.io/spring-framework/docs/6.2.x/javadoc-api/org/springframework/cache/annotation/EnableCaching.html"><code>@EnableCaching</code></a>.</p>
+
+    <div class="admonition note">
+      <div class="admonition-title">LƯU Ý</div>
+      <p>Tránh thêm <a href="https://docs.spring.io/spring-framework/docs/6.2.x/javadoc-api/org/springframework/cache/annotation/EnableCaching.html"><code>@EnableCaching</code></a> vào lớp ứng dụng chứa method main. Làm như vậy sẽ khiến caching trở thành tính năng bắt buộc, bao gồm cả <a href="#testing">khi chạy bộ test</a>.</p>
+    </div>
+
+    <h2 id="basic-usage">Cách sử dụng cơ bản</h2>
+
+    <p>Để thêm caching cho một thao tác trong service của bạn, hãy thêm annotation tương ứng vào method, như được trình bày trong ví dụ sau:</p>
+
+    <div class="code-block-wrapper">
+      <div class="code-tabs"><button class="code-tab active">Java</button><button class="code-tab">Kotlin</button></div>
+      <div class="code-tab-content active"><pre><code>import org.springframework.cache.annotation.Cacheable;
+import org.springframework.stereotype.Component;
+
+@Component
+public class MyMathService {
+
+	@Cacheable("piDecimals")
+	public int computePiDecimal(int precision) {
+		...
+	}
+
+}</code></pre></div>
+      <div class="code-tab-content"><pre><code>import org.springframework.cache.annotation.Cacheable
+import org.springframework.stereotype.Component
+
+@Component
+class MyMathService {
+
+	@Cacheable("piDecimals")
+	fun computePiDecimal(precision: Int): Int {
+		...
+	}
+
+}</code></pre></div>
+    </div>
+
+    <p>Ví dụ này minh họa việc sử dụng caching cho một thao tác có thể tốn kém. Trước khi gọi <code>computePiDecimal</code>, abstraction sẽ tìm một mục trong cache <code>piDecimals</code> khớp với tham số <code>precision</code>. Nếu tìm thấy một mục, nội dung trong cache được trả về ngay lập tức cho bên gọi và method không được gọi. Ngược lại, method được gọi và cache được cập nhật trước khi trả về giá trị.</p>
+
+    <p>Bạn cũng có thể sử dụng các annotation chuẩn JSR-107 (JCache) (chẳng hạn như <a href="https://javadoc.io/doc/javax.cache/cache-api/1.1.1/javax/cache/annotation/CacheResult.html"><code>@CacheResult</code></a>) một cách trong suốt. Tuy nhiên, chúng tôi đặc biệt khuyên bạn không nên trộn lẫn annotation Spring Cache và JCache.</p>
+
+    <p>Nếu bạn không thêm bất kỳ thư viện cache cụ thể nào, Spring Boot tự động cấu hình một <a href="#provider-simple">simple provider</a> sử dụng concurrent map trong bộ nhớ. Khi cần một cache (chẳng hạn như <code>piDecimals</code> trong ví dụ trên), provider này sẽ tạo nó cho bạn. Simple provider không thực sự được khuyến nghị cho việc sử dụng trong môi trường production, nhưng rất phù hợp để bắt đầu và đảm bảo bạn hiểu các tính năng. Khi đã quyết định cache provider sẽ sử dụng, hãy đảm bảo đọc tài liệu của nó để biết cách cấu hình các cache mà ứng dụng của bạn sử dụng. Hầu hết các provider yêu cầu bạn phải cấu hình rõ ràng từng cache mà bạn sử dụng trong ứng dụng. Một số cung cấp cách tùy chỉnh các cache mặc định được định nghĩa bởi thuộc tính <code>spring.cache.cache-names</code>.</p>
+
+    <p>Cũng có thể <a href="https://docs.spring.io/spring-framework/reference/6.2/integration/cache/annotations.html#cache-annotations-put">cập nhật</a> hoặc <a href="https://docs.spring.io/spring-framework/reference/6.2/integration/cache/annotations.html#cache-annotations-evict">xóa</a> dữ liệu khỏi cache một cách trong suốt.</p>
+
+    <h2 id="supported-cache-providers">Các Cache Provider được hỗ trợ</h2>
+
+    <p>Cache abstraction không cung cấp một kho lưu trữ thực tế và dựa vào abstraction được hiện thực hóa bởi các interface <a href="https://docs.spring.io/spring-framework/docs/6.2.x/javadoc-api/org/springframework/cache/Cache.html"><code>Cache</code></a> và <a href="https://docs.spring.io/spring-framework/docs/6.2.x/javadoc-api/org/springframework/cache/CacheManager.html"><code>CacheManager</code></a>.</p>
+
+    <p>Nếu bạn chưa định nghĩa một bean kiểu <a href="https://docs.spring.io/spring-framework/docs/6.2.x/javadoc-api/org/springframework/cache/CacheManager.html"><code>CacheManager</code></a> hoặc một <a href="https://docs.spring.io/spring-framework/docs/6.2.x/javadoc-api/org/springframework/cache/interceptor/CacheResolver.html"><code>CacheResolver</code></a> tên là <code>cacheResolver</code> (xem <a href="https://docs.spring.io/spring-framework/docs/6.2.x/javadoc-api/org/springframework/cache/annotation/CachingConfigurer.html"><code>CachingConfigurer</code></a>), Spring Boot sẽ cố gắng phát hiện các provider sau (theo thứ tự được chỉ định):</p>
+
+    <ol>
+      <li><a href="#provider-generic">Generic</a></li>
+      <li><a href="#provider-jcache">JCache (JSR-107)</a> (EhCache 3, Hazelcast, Infinispan, và các loại khác)</li>
+      <li><a href="#provider-hazelcast">Hazelcast</a></li>
+      <li><a href="#provider-infinispan">Infinispan</a></li>
+      <li><a href="#provider-couchbase">Couchbase</a></li>
+      <li><a href="#provider-redis">Redis</a></li>
+      <li><a href="#provider-caffeine">Caffeine</a></li>
+      <li><a href="#provider-cache2k">Cache2k</a></li>
+      <li><a href="#provider-simple">Simple</a></li>
+    </ol>
+
+    <p>Nếu <a href="https://docs.spring.io/spring-framework/docs/6.2.x/javadoc-api/org/springframework/cache/CacheManager.html"><code>CacheManager</code></a> được Spring Boot tự động cấu hình, có thể <em>buộc</em> sử dụng một cache provider cụ thể bằng cách đặt thuộc tính <code>spring.cache.type</code>.</p>
+
+    <div class="admonition tip">
+      <div class="admonition-title">MẸO</div>
+      <p>Sử dụng starter <code>spring-boot-starter-cache</code> để nhanh chóng thêm các dependency caching cơ bản. Starter này mang theo <code>spring-context-support</code>. Nếu bạn thêm dependency thủ công, bạn phải bao gồm <code>spring-context-support</code> để sử dụng hỗ trợ JCache hoặc Caffeine.</p>
+    </div>
+
+    <p>Nếu <a href="https://docs.spring.io/spring-framework/docs/6.2.x/javadoc-api/org/springframework/cache/CacheManager.html"><code>CacheManager</code></a> được Spring Boot tự động cấu hình, bạn có thể tinh chỉnh cấu hình của nó trước khi nó được khởi tạo hoàn toàn bằng cách phơi bày một bean triển khai interface <a href="https://docs.spring.io/spring-boot/3.5.14/api/java/org/springframework/boot/autoconfigure/cache/CacheManagerCustomizer.html"><code>CacheManagerCustomizer</code></a>. Ví dụ sau đặt một flag để nói rằng giá trị <code>null</code> không nên được truyền xuống map bên dưới:</p>
+
+    <div class="code-block-wrapper">
+      <div class="code-tabs"><button class="code-tab active">Java</button><button class="code-tab">Kotlin</button></div>
+      <div class="code-tab-content active"><pre><code>import org.springframework.boot.autoconfigure.cache.CacheManagerCustomizer;
+import org.springframework.cache.concurrent.ConcurrentMapCacheManager;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Configuration;
+
+@Configuration(proxyBeanMethods = false)
+public class MyCacheManagerConfiguration {
+
+	@Bean
+	public CacheManagerCustomizer&lt;ConcurrentMapCacheManager&gt; cacheManagerCustomizer() {
+		return (cacheManager) -&gt; cacheManager.setAllowNullValues(false);
+	}
+
+}</code></pre></div>
+      <div class="code-tab-content"><pre><code>import org.springframework.boot.autoconfigure.cache.CacheManagerCustomizer
+import org.springframework.cache.concurrent.ConcurrentMapCacheManager
+import org.springframework.context.annotation.Bean
+import org.springframework.context.annotation.Configuration
+
+@Configuration(proxyBeanMethods = false)
+class MyCacheManagerConfiguration {
+
+	@Bean
+	fun cacheManagerCustomizer(): CacheManagerCustomizer&lt;ConcurrentMapCacheManager&gt; {
+		return CacheManagerCustomizer { cacheManager -&gt;
+			cacheManager.isAllowNullValues = false
+		}
+	}
+
+}</code></pre></div>
+    </div>
+
+    <p>Trong ví dụ trên, một <a href="https://docs.spring.io/spring-framework/docs/6.2.x/javadoc-api/org/springframework/cache/concurrent/ConcurrentMapCacheManager.html"><code>ConcurrentMapCacheManager</code></a> được tự động cấu hình là cần thiết. Nếu không phải vậy (bạn cung cấp cấu hình riêng hoặc một cache provider khác được tự động cấu hình), customizer sẽ không được gọi. Bạn có thể có bao nhiêu customizer tùy thích và cũng có thể sắp xếp thứ tự chúng bằng <a href="https://docs.spring.io/spring-framework/docs/6.2.x/javadoc-api/org/springframework/core/annotation/Order.html"><code>@Order</code></a> hoặc <a href="https://docs.spring.io/spring-framework/docs/6.2.x/javadoc-api/org/springframework/core/Ordered.html"><code>Ordered</code></a>.</p>
+
+    <h3 id="provider-generic">Generic</h3>
+
+    <p>Generic caching được sử dụng nếu context định nghĩa <em>ít nhất</em> một bean <a href="https://docs.spring.io/spring-framework/docs/6.2.x/javadoc-api/org/springframework/cache/Cache.html"><code>Cache</code></a>. Một <a href="https://docs.spring.io/spring-framework/docs/6.2.x/javadoc-api/org/springframework/cache/CacheManager.html"><code>CacheManager</code></a> bao bọc tất cả các bean kiểu đó được tạo ra.</p>
+
+    <h3 id="provider-jcache">JCache (JSR-107)</h3>
+
+    <p><a href="https://jcp.org/en/jsr/detail?id=107">JCache</a> được khởi động thông qua sự hiện diện của một <a href="https://javadoc.io/doc/javax.cache/cache-api/1.1.1/javax/cache/spi/CachingProvider.html"><code>CachingProvider</code></a> trên classpath (nghĩa là một thư viện caching tuân thủ JSR-107 tồn tại trên classpath), và <a href="https://docs.spring.io/spring-framework/docs/6.2.x/javadoc-api/org/springframework/cache/jcache/JCacheCacheManager.html"><code>JCacheCacheManager</code></a> được cung cấp bởi starter <code>spring-boot-starter-cache</code>. Có nhiều thư viện tuân thủ khả dụng và Spring Boot cung cấp dependency management cho EhCache 3, Hazelcast và Infinispan. Bất kỳ thư viện tuân thủ nào khác cũng có thể được thêm vào.</p>
+
+    <p>Có thể có nhiều hơn một provider cùng tồn tại, trong trường hợp đó provider phải được chỉ định rõ ràng. Ngay cả khi tiêu chuẩn JSR-107 không bắt buộc cách định nghĩa vị trí file cấu hình theo chuẩn, Spring Boot vẫn cố gắng hết sức để hỗ trợ thiết lập cache với các chi tiết triển khai, như được trình bày trong ví dụ sau:</p>
+
+    <div class="code-block-wrapper">
+      <div class="code-tabs"><button class="code-tab active">Properties</button><button class="code-tab">YAML</button></div>
+      <div class="code-tab-content active"><pre><code>spring.cache.jcache.provider=com.example.MyCachingProvider
+spring.cache.jcache.config=classpath:example.xml</code></pre></div>
+      <div class="code-tab-content"><pre><code># Chỉ cần thiết nếu có nhiều hơn một provider hiện diện
+spring:
+  cache:
+    jcache:
+      provider: "com.example.MyCachingProvider"
+      config: "classpath:example.xml"</code></pre></div>
+    </div>
+
+    <div class="admonition note">
+      <div class="admonition-title">LƯU Ý</div>
+      <p>Khi một thư viện cache cung cấp cả triển khai native và hỗ trợ JSR-107, Spring Boot ưu tiên hỗ trợ JSR-107, để các tính năng tương tự có thể sử dụng nếu bạn chuyển sang một triển khai JSR-107 khác.</p>
+    </div>
+
+    <div class="admonition tip">
+      <div class="admonition-title">MẸO</div>
+      <p>Spring Boot có <a href="hazelcast.html">hỗ trợ chung cho Hazelcast</a>. Nếu một <a href="https://docs.hazelcast.org/docs/5.5.0/javadoc/com/hazelcast/core/HazelcastInstance.html"><code>HazelcastInstance</code></a> đơn lẻ khả dụng, nó sẽ tự động được tái sử dụng cho <a href="https://javadoc.io/doc/javax.cache/cache-api/1.1.1/javax/cache/CacheManager.html"><code>CacheManager</code></a>, trừ khi thuộc tính <code>spring.cache.jcache.config</code> được chỉ định.</p>
+    </div>
+
+    <p>Có hai cách để tùy chỉnh <a href="https://javadoc.io/doc/javax.cache/cache-api/1.1.1/javax/cache/CacheManager.html"><code>CacheManager</code></a> bên dưới:</p>
+
+    <ul>
+      <li>Cache có thể được tạo khi khởi động bằng cách đặt thuộc tính <code>spring.cache.cache-names</code>. Nếu một bean <a href="https://javadoc.io/doc/javax.cache/cache-api/1.1.1/javax/cache/configuration/Configuration.html"><code>Configuration</code></a> tùy chỉnh được định nghĩa, nó sẽ được sử dụng để tùy chỉnh chúng.</li>
+      <li>Các bean <a href="https://docs.spring.io/spring-boot/3.5.14/api/java/org/springframework/boot/autoconfigure/cache/JCacheManagerCustomizer.html"><code>JCacheManagerCustomizer</code></a> được gọi với tham chiếu đến <a href="https://javadoc.io/doc/javax.cache/cache-api/1.1.1/javax/cache/CacheManager.html"><code>CacheManager</code></a> để tùy chỉnh đầy đủ.</li>
+    </ul>
+
+    <div class="admonition note">
+      <div class="admonition-title">LƯU Ý</div>
+      <p>Nếu một bean <a href="https://javadoc.io/doc/javax.cache/cache-api/1.1.1/javax/cache/CacheManager.html"><code>CacheManager</code></a> chuẩn được định nghĩa, nó sẽ được tự động bao bọc trong một triển khai <a href="https://docs.spring.io/spring-framework/docs/6.2.x/javadoc-api/org/springframework/cache/CacheManager.html"><code>CacheManager</code></a> mà abstraction mong đợi. Không có tùy chỉnh nào khác được áp dụng cho nó.</p>
+    </div>
+
+    <h3 id="provider-hazelcast">Hazelcast</h3>
+
+    <p>Spring Boot có <a href="hazelcast.html">hỗ trợ chung cho Hazelcast</a>. Nếu một <a href="https://docs.hazelcast.org/docs/5.5.0/javadoc/com/hazelcast/core/HazelcastInstance.html"><code>HazelcastInstance</code></a> đã được tự động cấu hình và <code>com.hazelcast:hazelcast-spring</code> có trên classpath, nó sẽ tự động được bao bọc trong một <a href="https://docs.spring.io/spring-framework/docs/6.2.x/javadoc-api/org/springframework/cache/CacheManager.html"><code>CacheManager</code></a>.</p>
+
+    <p>Hazelcast có thể được sử dụng như một cache tuân thủ JCache hoặc như một cache tuân thủ Spring <a href="https://docs.spring.io/spring-framework/docs/6.2.x/javadoc-api/org/springframework/cache/CacheManager.html"><code>CacheManager</code></a>. Khi đặt <code>spring.cache.type</code> thành <code>hazelcast</code>, Spring Boot sẽ sử dụng triển khai dựa trên <a href="https://docs.spring.io/spring-framework/docs/6.2.x/javadoc-api/org/springframework/cache/CacheManager.html"><code>CacheManager</code></a>. Nếu bạn muốn sử dụng Hazelcast như một cache tuân thủ JCache, hãy đặt <code>spring.cache.type</code> thành <code>jcache</code>. Nếu bạn có nhiều cache provider tuân thủ JCache và muốn buộc sử dụng Hazelcast, bạn phải <a href="#provider-jcache">chỉ định rõ ràng JCache provider</a>.</p>
+
+    <h3 id="provider-infinispan">Infinispan</h3>
+
+    <p><a href="https://infinispan.org/">Infinispan</a> không có vị trí file cấu hình mặc định, vì vậy phải được chỉ định rõ ràng. Nếu không, bootstrap mặc định sẽ được sử dụng.</p>
+
+    <div class="code-block-wrapper">
+      <div class="code-tabs"><button class="code-tab active">Properties</button><button class="code-tab">YAML</button></div>
+      <div class="code-tab-content active"><pre><code>spring.cache.infinispan.config=infinispan.xml</code></pre></div>
+      <div class="code-tab-content"><pre><code>spring:
+  cache:
+    infinispan:
+      config: "infinispan.xml"</code></pre></div>
+    </div>
+
+    <p>Cache có thể được tạo khi khởi động bằng cách đặt thuộc tính <code>spring.cache.cache-names</code>. Nếu một bean <a href="https://docs.jboss.org/infinispan/15.2/apidocs/org/infinispan/configuration/cache/ConfigurationBuilder.html"><code>ConfigurationBuilder</code></a> tùy chỉnh được định nghĩa, nó được sử dụng để tùy chỉnh các cache.</p>
+
+    <p>Để biết thêm chi tiết, xem <a href="https://infinispan.org/docs/stable/titles/spring/spring.html">tài liệu</a>.</p>
+
+    <h3 id="provider-couchbase">Couchbase</h3>
+
+    <p>Nếu Spring Data Couchbase khả dụng và Couchbase được <a href="../data/nosql.html#data.nosql.couchbase">cấu hình</a>, một <a href="https://docs.spring.io/spring-data/couchbase/docs/5.5.x/api/org/springframework/data/couchbase/cache/CouchbaseCacheManager.html"><code>CouchbaseCacheManager</code></a> sẽ được tự động cấu hình. Có thể tạo thêm các cache khi khởi động bằng cách đặt thuộc tính <code>spring.cache.cache-names</code> và mặc định cache có thể được cấu hình bằng các thuộc tính <code>spring.cache.couchbase.*</code>. Ví dụ, cấu hình sau tạo các cache <code>cache1</code> và <code>cache2</code> với thời gian <em>hết hạn</em> (expiration) là 10 phút:</p>
+
+    <div class="code-block-wrapper">
+      <div class="code-tabs"><button class="code-tab active">Properties</button><button class="code-tab">YAML</button></div>
+      <div class="code-tab-content active"><pre><code>spring.cache.cache-names=cache1,cache2
+spring.cache.couchbase.expiration=10m</code></pre></div>
+      <div class="code-tab-content"><pre><code>spring:
+  cache:
+    cache-names: "cache1,cache2"
+    couchbase:
+      expiration: "10m"</code></pre></div>
+    </div>
+
+    <p>Nếu bạn cần kiểm soát nhiều hơn đối với cấu hình, hãy cân nhắc đăng ký một bean <a href="https://docs.spring.io/spring-boot/3.5.14/api/java/org/springframework/boot/autoconfigure/cache/CouchbaseCacheManagerBuilderCustomizer.html"><code>CouchbaseCacheManagerBuilderCustomizer</code></a>. Ví dụ sau đây trình bày một customizer cấu hình thời gian hết hạn riêng cho <code>cache1</code> và <code>cache2</code>:</p>
+
+    <div class="code-block-wrapper">
+      <div class="code-tabs"><button class="code-tab active">Java</button><button class="code-tab">Kotlin</button></div>
+      <div class="code-tab-content active"><pre><code>import java.time.Duration;
+
+import org.springframework.boot.autoconfigure.cache.CouchbaseCacheManagerBuilderCustomizer;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Configuration;
+import org.springframework.data.couchbase.cache.CouchbaseCacheConfiguration;
+
+@Configuration(proxyBeanMethods = false)
+public class MyCouchbaseCacheManagerConfiguration {
+
+	@Bean
+	public CouchbaseCacheManagerBuilderCustomizer myCouchbaseCacheManagerBuilderCustomizer() {
+		return (builder) -&gt; builder
+				.withCacheConfiguration("cache1", CouchbaseCacheConfiguration
+						.defaultCacheConfig().entryExpiry(Duration.ofSeconds(10)))
+				.withCacheConfiguration("cache2", CouchbaseCacheConfiguration
+						.defaultCacheConfig().entryExpiry(Duration.ofMinutes(1)));
+
+	}
+
+}</code></pre></div>
+      <div class="code-tab-content"><pre><code>import org.springframework.boot.autoconfigure.cache.CouchbaseCacheManagerBuilderCustomizer
+import org.springframework.context.annotation.Bean
+import org.springframework.context.annotation.Configuration
+import org.springframework.data.couchbase.cache.CouchbaseCacheConfiguration
+import java.time.Duration
+
+@Configuration(proxyBeanMethods = false)
+class MyCouchbaseCacheManagerConfiguration {
+
+	@Bean
+	fun myCouchbaseCacheManagerBuilderCustomizer(): CouchbaseCacheManagerBuilderCustomizer {
+		return CouchbaseCacheManagerBuilderCustomizer { builder -&gt;
+			builder
+				.withCacheConfiguration(
+					"cache1", CouchbaseCacheConfiguration
+						.defaultCacheConfig().entryExpiry(Duration.ofSeconds(10))
+				)
+				.withCacheConfiguration(
+					"cache2", CouchbaseCacheConfiguration
+						.defaultCacheConfig().entryExpiry(Duration.ofMinutes(1))
+				)
+		}
+	}
+
+}</code></pre></div>
+    </div>
+
+    <h3 id="provider-redis">Redis</h3>
+
+    <p>Nếu <a href="https://redis.io/">Redis</a> khả dụng và được cấu hình, một <a href="https://docs.spring.io/spring-data/redis/docs/3.5.x/api/org/springframework/data/redis/cache/RedisCacheManager.html"><code>RedisCacheManager</code></a> sẽ được tự động cấu hình. Có thể tạo thêm các cache khi khởi động bằng cách đặt thuộc tính <code>spring.cache.cache-names</code> và mặc định cache có thể được cấu hình bằng các thuộc tính <code>spring.cache.redis.*</code>. Ví dụ, cấu hình sau tạo các cache <code>cache1</code> và <code>cache2</code> với <em>time to live</em> là 10 phút:</p>
+
+    <div class="code-block-wrapper">
+      <div class="code-tabs"><button class="code-tab active">Properties</button><button class="code-tab">YAML</button></div>
+      <div class="code-tab-content active"><pre><code>spring.cache.cache-names=cache1,cache2
+spring.cache.redis.time-to-live=10m</code></pre></div>
+      <div class="code-tab-content"><pre><code>spring:
+  cache:
+    cache-names: "cache1,cache2"
+    redis:
+      time-to-live: "10m"</code></pre></div>
+    </div>
+
+    <div class="admonition note">
+      <div class="admonition-title">LƯU Ý</div>
+      <p>Theo mặc định, một tiền tố key được thêm vào để nếu hai cache riêng biệt sử dụng cùng key, Redis sẽ không có các key trùng lặp và không thể trả về các giá trị không hợp lệ. Chúng tôi đặc biệt khuyến nghị giữ thiết lập này được bật nếu bạn tạo <a href="https://docs.spring.io/spring-data/redis/docs/3.5.x/api/org/springframework/data/redis/cache/RedisCacheManager.html"><code>RedisCacheManager</code></a> của riêng mình.</p>
+    </div>
+
+    <div class="admonition tip">
+      <div class="admonition-title">MẸO</div>
+      <p>Bạn có thể nắm toàn quyền kiểm soát cấu hình mặc định bằng cách thêm một <a href="https://docs.spring.io/spring-data/redis/docs/3.5.x/api/org/springframework/data/redis/cache/RedisCacheConfiguration.html"><code>RedisCacheConfiguration</code></a> <a href="https://docs.spring.io/spring-framework/docs/6.2.x/javadoc-api/org/springframework/context/annotation/Bean.html"><code>@Bean</code></a> của riêng bạn. Điều này có thể hữu ích nếu bạn cần tùy chỉnh chiến lược serialization mặc định.</p>
+    </div>
+
+    <p>Nếu bạn cần kiểm soát nhiều hơn đối với cấu hình, hãy cân nhắc đăng ký một bean <a href="https://docs.spring.io/spring-boot/3.5.14/api/java/org/springframework/boot/autoconfigure/cache/RedisCacheManagerBuilderCustomizer.html"><code>RedisCacheManagerBuilderCustomizer</code></a>. Ví dụ sau đây trình bày một customizer cấu hình time to live riêng cho <code>cache1</code> và <code>cache2</code>:</p>
+
+    <div class="code-block-wrapper">
+      <div class="code-tabs"><button class="code-tab active">Java</button><button class="code-tab">Kotlin</button></div>
+      <div class="code-tab-content active"><pre><code>import java.time.Duration;
+
+import org.springframework.boot.autoconfigure.cache.RedisCacheManagerBuilderCustomizer;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Configuration;
+import org.springframework.data.redis.cache.RedisCacheConfiguration;
+
+@Configuration(proxyBeanMethods = false)
+public class MyRedisCacheManagerConfiguration {
+
+	@Bean
+	public RedisCacheManagerBuilderCustomizer myRedisCacheManagerBuilderCustomizer() {
+		return (builder) -&gt; builder
+				.withCacheConfiguration("cache1", RedisCacheConfiguration
+						.defaultCacheConfig().entryTtl(Duration.ofSeconds(10)))
+				.withCacheConfiguration("cache2", RedisCacheConfiguration
+						.defaultCacheConfig().entryTtl(Duration.ofMinutes(1)));
+
+	}
+
+}</code></pre></div>
+      <div class="code-tab-content"><pre><code>import org.springframework.boot.autoconfigure.cache.RedisCacheManagerBuilderCustomizer
+import org.springframework.context.annotation.Bean
+import org.springframework.context.annotation.Configuration
+import org.springframework.data.redis.cache.RedisCacheConfiguration
+import java.time.Duration
+
+@Configuration(proxyBeanMethods = false)
+class MyRedisCacheManagerConfiguration {
+
+	@Bean
+	fun myRedisCacheManagerBuilderCustomizer(): RedisCacheManagerBuilderCustomizer {
+		return RedisCacheManagerBuilderCustomizer { builder -&gt;
+			builder
+				.withCacheConfiguration(
+					"cache1", RedisCacheConfiguration
+						.defaultCacheConfig().entryTtl(Duration.ofSeconds(10))
+				)
+				.withCacheConfiguration(
+					"cache2", RedisCacheConfiguration
+						.defaultCacheConfig().entryTtl(Duration.ofMinutes(1))
+				)
+		}
+	}
+
+}</code></pre></div>
+    </div>
+
+    <h3 id="provider-caffeine">Caffeine</h3>
+
+    <p><a href="https://github.com/ben-manes/caffeine">Caffeine</a> là một bản viết lại của Guava cache cho Java 8 và đã thay thế hỗ trợ cho Guava. Nếu Caffeine có mặt, một <a href="https://docs.spring.io/spring-framework/docs/6.2.x/javadoc-api/org/springframework/cache/caffeine/CaffeineCacheManager.html"><code>CaffeineCacheManager</code></a> (được cung cấp bởi starter <code>spring-boot-starter-cache</code>) sẽ được tự động cấu hình. Cache có thể được tạo khi khởi động bằng cách đặt thuộc tính <code>spring.cache.cache-names</code> và có thể được tùy chỉnh bằng một trong các cách sau (theo thứ tự được chỉ định):</p>
+
+    <ol>
+      <li>Một cache spec được định nghĩa bởi <code>spring.cache.caffeine.spec</code></li>
+      <li>Một bean <a href="https://javadoc.io/doc/com.github.ben-manes.caffeine/caffeine/3.2.3/com/github/benmanes/caffeine/cache/CaffeineSpec.html"><code>CaffeineSpec</code></a> được định nghĩa</li>
+      <li>Một bean <a href="https://javadoc.io/doc/com.github.ben-manes.caffeine/caffeine/3.2.3/com/github/benmanes/caffeine/cache/Caffeine.html"><code>Caffeine</code></a> được định nghĩa</li>
+    </ol>
+
+    <p>Ví dụ, cấu hình sau tạo các cache <code>cache1</code> và <code>cache2</code> với kích thước tối đa là 500 và <em>time to live</em> là 10 phút</p>
+
+    <div class="code-block-wrapper">
+      <div class="code-tabs"><button class="code-tab active">Properties</button><button class="code-tab">YAML</button></div>
+      <div class="code-tab-content active"><pre><code>spring.cache.cache-names=cache1,cache2
+spring.cache.caffeine.spec=maximumSize=500,expireAfterAccess=600s</code></pre></div>
+      <div class="code-tab-content"><pre><code>spring:
+  cache:
+    cache-names: "cache1,cache2"
+    caffeine:
+      spec: "maximumSize=500,expireAfterAccess=600s"</code></pre></div>
+    </div>
+
+    <p>Nếu một bean <a href="https://javadoc.io/doc/com.github.ben-manes.caffeine/caffeine/3.2.3/com/github/benmanes/caffeine/cache/CacheLoader.html"><code>CacheLoader</code></a> được định nghĩa, nó sẽ tự động được liên kết với <a href="https://docs.spring.io/spring-framework/docs/6.2.x/javadoc-api/org/springframework/cache/caffeine/CaffeineCacheManager.html"><code>CaffeineCacheManager</code></a>. Vì <a href="https://javadoc.io/doc/com.github.ben-manes.caffeine/caffeine/3.2.3/com/github/benmanes/caffeine/cache/CacheLoader.html"><code>CacheLoader</code></a> sẽ được liên kết với <em>tất cả</em> các cache được quản lý bởi cache manager, nó phải được định nghĩa là <code>CacheLoader&lt;Object, Object&gt;</code>. Auto-configuration sẽ bỏ qua bất kỳ kiểu generic nào khác.</p>
+
+    <h3 id="provider-cache2k">Cache2k</h3>
+
+    <p><a href="https://cache2k.org/">Cache2k</a> là một in-memory cache. Nếu Cache2k spring integration có mặt, một <code>SpringCache2kCacheManager</code> sẽ được tự động cấu hình.</p>
+
+    <p>Cache có thể được tạo khi khởi động bằng cách đặt thuộc tính <code>spring.cache.cache-names</code>. Mặc định cache có thể được tùy chỉnh bằng một bean <a href="https://docs.spring.io/spring-boot/3.5.14/api/java/org/springframework/boot/autoconfigure/cache/Cache2kBuilderCustomizer.html"><code>Cache2kBuilderCustomizer</code></a>. Ví dụ sau đây trình bày một customizer cấu hình dung lượng của cache là 200 entry, với thời gian hết hạn là 5 phút:</p>
+
+    <div class="code-block-wrapper">
+      <div class="code-tabs"><button class="code-tab active">Java</button><button class="code-tab">Kotlin</button></div>
+      <div class="code-tab-content active"><pre><code>import java.util.concurrent.TimeUnit;
+
+import org.springframework.boot.autoconfigure.cache.Cache2kBuilderCustomizer;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Configuration;
+
+@Configuration(proxyBeanMethods = false)
+public class MyCache2kDefaultsConfiguration {
+
+	@Bean
+	public Cache2kBuilderCustomizer myCache2kDefaultsCustomizer() {
+		return (builder) -&gt; builder.entryCapacity(200)
+				.expireAfterWrite(5, TimeUnit.MINUTES);
+	}
+
+}</code></pre></div>
+      <div class="code-tab-content"><pre><code>import org.springframework.boot.autoconfigure.cache.Cache2kBuilderCustomizer
+import org.springframework.context.annotation.Bean
+import org.springframework.context.annotation.Configuration
+import java.util.concurrent.TimeUnit
+
+@Configuration(proxyBeanMethods = false)
+class MyCache2kDefaultsConfiguration {
+
+	@Bean
+	fun myCache2kDefaultsCustomizer(): Cache2kBuilderCustomizer {
+		return Cache2kBuilderCustomizer { builder -&gt;
+			builder.entryCapacity(200)
+				.expireAfterWrite(5, TimeUnit.MINUTES)
+		}
+	}
+}</code></pre></div>
+    </div>
+
+    <h3 id="provider-simple">Simple</h3>
+
+    <p>Nếu không tìm thấy provider nào khác, một triển khai đơn giản sử dụng <a href="https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/util/concurrent/ConcurrentHashMap.html"><code>ConcurrentHashMap</code></a> làm kho lưu trữ cache sẽ được cấu hình. Đây là mặc định nếu không có thư viện caching nào hiện diện trong ứng dụng của bạn. Theo mặc định, cache được tạo khi cần, nhưng bạn có thể giới hạn danh sách các cache khả dụng bằng cách đặt thuộc tính <code>cache-names</code>. Ví dụ, nếu bạn chỉ muốn các cache <code>cache1</code> và <code>cache2</code>, hãy đặt thuộc tính <code>cache-names</code> như sau:</p>
+
+    <div class="code-block-wrapper">
+      <div class="code-tabs"><button class="code-tab active">Properties</button><button class="code-tab">YAML</button></div>
+      <div class="code-tab-content active"><pre><code>spring.cache.cache-names=cache1,cache2</code></pre></div>
+      <div class="code-tab-content"><pre><code>spring:
+  cache:
+    cache-names: "cache1,cache2"</code></pre></div>
+    </div>
+
+    <p>Nếu bạn làm như vậy và ứng dụng của bạn sử dụng một cache không có trong danh sách, nó sẽ thất bại tại runtime khi cache được cần đến, chứ không phải khi khởi động. Điều này tương tự cách các cache provider "thực sự" hoạt động nếu bạn sử dụng một cache chưa được khai báo.</p>
+
+    <h3 id="provider-none">None</h3>
+
+    <p>Nếu bạn cần sử dụng một no-op cache thay vì cache manager được tự động cấu hình trong một môi trường nhất định, hãy đặt cache type thành <code>none</code>, như được trình bày trong ví dụ sau:</p>
+
+    <div class="code-block-wrapper">
+      <div class="code-tabs"><button class="code-tab active">Properties</button><button class="code-tab">YAML</button></div>
+      <div class="code-tab-content active"><pre><code>spring.cache.type=none</code></pre></div>
+      <div class="code-tab-content"><pre><code>spring:
+  cache:
+    type: "none"</code></pre></div>
+    </div>
+
+    <h2 id="testing">Testing</h2>
+
+    <p>Việc sử dụng một triển khai no-op khi chạy bộ test thường rất hữu ích. Phần này liệt kê một số chiến lược hữu ích cho test.</p>
+
+    <p>Khi một <a href="https://docs.spring.io/spring-framework/docs/6.2.x/javadoc-api/org/springframework/cache/CacheManager.html"><code>CacheManager</code></a> tùy chỉnh được định nghĩa, lựa chọn tốt nhất là đảm bảo rằng cấu hình caching được định nghĩa trong một class <a href="https://docs.spring.io/spring-framework/docs/6.2.x/javadoc-api/org/springframework/context/annotation/Configuration.html"><code>@Configuration</code></a> tách biệt. Làm như vậy đảm bảo rằng caching không bắt buộc trong các slice test. Đối với các test bật full context, chẳng hạn như <a href="https://docs.spring.io/spring-boot/3.5.14/api/java/org/springframework/boot/test/context/SpringBootTest.html"><code>@SpringBootTest</code></a>, cần một cấu hình rõ ràng ghi đè cấu hình thông thường.</p>
+
+    <p>Nếu caching được tự động cấu hình, có nhiều lựa chọn hơn. Slice test được chú thích bằng <a href="https://docs.spring.io/spring-boot/3.5.14/api/java/org/springframework/boot/test/autoconfigure/core/AutoConfigureCache.html"><code>@AutoConfigureCache</code></a>, sẽ thay thế <a href="https://docs.spring.io/spring-framework/docs/6.2.x/javadoc-api/org/springframework/cache/CacheManager.html"><code>CacheManager</code></a> được tự động cấu hình bằng một triển khai no-op. Integration test cũng có thể tận dụng tính năng này bằng cách chú thích class test liên quan như sau:</p>
+
+    <div class="code-block-wrapper">
+      <div class="code-tabs"><button class="code-tab active">Java</button><button class="code-tab">Kotlin</button></div>
+      <div class="code-tab-content active"><pre><code>import org.springframework.boot.test.autoconfigure.core.AutoConfigureCache;
+import org.springframework.boot.test.context.SpringBootTest;
+
+@SpringBootTest
+@AutoConfigureCache
+public class MyIntegrationTests {
+
+	// Test sử dụng cache manager no-op
+
+}</code></pre></div>
+      <div class="code-tab-content"><pre><code>import org.springframework.boot.test.autoconfigure.core.AutoConfigureCache
+import org.springframework.boot.test.context.SpringBootTest
+
+@SpringBootTest
+@AutoConfigureCache
+class MyIntegrationTests {
+
+	// Test sử dụng cache manager no-op
+
+}</code></pre></div>
+    </div>
+
+    <p>Một lựa chọn khác là buộc một triển khai no-op cho <a href="https://docs.spring.io/spring-framework/docs/6.2.x/javadoc-api/org/springframework/cache/CacheManager.html"><code>CacheManager</code></a> được tự động cấu hình:</p>
+
+    <div class="code-block-wrapper">
+      <div class="code-tabs"><button class="code-tab active">Properties</button><button class="code-tab">YAML</button></div>
+      <div class="code-tab-content active"><pre><code>spring.cache.type=none</code></pre></div>
+      <div class="code-tab-content"><pre><code>spring:
+  cache:
+    type: "none"</code></pre></div>
+    </div>
+
+    <nav id="page-nav" class="page-nav" aria-label="Điều hướng trang"></nav>
+  </main>
+</div>
+
+<footer id="site-footer" class="site-footer"></footer>
+
+</body>
+</html>

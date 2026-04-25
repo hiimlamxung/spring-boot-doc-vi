@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Configuration Metadata - Spring Boot 3.5.14 (Tiếng Việt)</title>
+<meta name="description" content="Bản dịch tiếng Việt của tài liệu Spring Boot 3.5.14 - Configuration Metadata">
+<link rel="stylesheet" href="../../styles.css">
+<script src="../../nav.js" defer></script>
+<script src="../../app.js" defer></script>
+</head>
+<body data-page="specifications/configuration-metadata/index.html">
+<header id="site-header" class="site-header"></header>
+<div class="layout">
+  <aside id="sidebar" class="sidebar" aria-label="Mục lục"></aside>
+  <main class="main">
+    <h1>Configuration Metadata</h1>
+
+    <section id="overview">
+      <h2>Tổng quan</h2>
+      <p>Các file jar của Spring Boot bao gồm những file metadata cung cấp chi tiết về tất cả các configuration property được hỗ trợ. Các file này được thiết kế để cho phép các nhà phát triển IDE cung cấp trợ giúp theo ngữ cảnh (contextual help) và "code completion" khi người dùng đang làm việc với các file <code>application.properties</code> hoặc <code>application.yaml</code>.</p>
+
+      <p>Phần lớn file metadata được tạo tự động tại thời điểm compile bằng cách xử lý tất cả các thành phần được đánh dấu (annotated) với <a href="https://docs.spring.io/spring-boot/3.5.14/api/java/org/springframework/boot/context/properties/ConfigurationProperties.html"><code>@ConfigurationProperties</code></a>. Tuy nhiên, vẫn có thể <a href="annotation-processor.html#appendix.configuration-metadata.annotation-processor.adding-additional-metadata">viết một phần metadata thủ công</a> cho những trường hợp đặc biệt (corner case) hoặc các use case nâng cao hơn.</p>
+    </section>
+
+    <section id="related-pages">
+      <h2>Các trang liên quan</h2>
+      <ul>
+        <li><a href="format.html">Metadata Format</a></li>
+        <li><a href="manual-hints.html">Providing Manual Hints</a></li>
+        <li><a href="annotation-processor.html">Generating Your Own Metadata by Using the Annotation Processor</a></li>
+      </ul>
+    </section>
+
+    <nav id="page-nav" class="page-nav" aria-label="Điều hướng trang"></nav>
+  </main>
+</div>
+<footer id="site-footer" class="site-footer"></footer>
+</body>
+</html>

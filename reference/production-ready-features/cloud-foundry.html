@@ -1,0 +1,302 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Cloud Foundry Support - Spring Boot 3.5.14 (Tiếng Việt)</title>
+<meta name="description" content="Bản dịch tiếng Việt của tài liệu Spring Boot 3.5.14 - Cloud Foundry Support">
+<link rel="stylesheet" href="../../styles.css">
+<script src="../../nav.js" defer></script>
+<script src="../../app.js" defer></script>
+</head>
+<body data-page="reference/production-ready-features/cloud-foundry.html">
+
+<header id="site-header" class="site-header"></header>
+
+<div class="layout">
+  <aside id="sidebar" class="sidebar" aria-label="Mục lục"></aside>
+
+  <main class="main">
+    <h1>Cloud Foundry Support</h1>
+
+    <p>Module actuator của Spring Boot bao gồm các hỗ trợ bổ sung được kích hoạt khi bạn triển khai (deploy) lên một instance Cloud Foundry tương thích. Đường dẫn <code>/cloudfoundryapplication</code> cung cấp một route được bảo mật thay thế đến tất cả các bean <a href="https://docs.spring.io/spring-boot/3.5.14/api/java/org/springframework/boot/actuate/endpoint/annotation/Endpoint.html"><code>@Endpoint</code></a>.</p>
+
+    <p>Hỗ trợ mở rộng này cho phép các UI quản lý của Cloud Foundry (chẳng hạn như ứng dụng web mà bạn có thể sử dụng để xem các ứng dụng đã triển khai) được bổ sung thêm thông tin từ Spring Boot actuator. Ví dụ, một trang trạng thái ứng dụng có thể bao gồm thông tin health đầy đủ thay vì chỉ trạng thái thông thường là &ldquo;running&rdquo; hoặc &ldquo;stopped&rdquo;.</p>
+
+    <div class="admonition note">
+      <p><strong>Lưu ý:</strong> Đường dẫn <code>/cloudfoundryapplication</code> không thể truy cập trực tiếp bởi người dùng thông thường. Để sử dụng endpoint, bạn phải truyền một UAA token hợp lệ cùng với request.</p>
+    </div>
+
+    <h2 id="actuator.cloud-foundry.disable">Tắt hỗ trợ Cloud Foundry Actuator mở rộng</h2>
+
+    <p>Nếu bạn muốn tắt hoàn toàn các endpoint <code>/cloudfoundryapplication</code>, bạn có thể thêm thiết lập sau vào file <code>application.properties</code>:</p>
+
+    <div class="code-tabs">
+      <div class="tab-headers">
+        <button class="tab-header active" data-tab="props-1">Properties</button>
+        <button class="tab-header" data-tab="yaml-1">YAML</button>
+      </div>
+      <div class="tab-content active" id="props-1">
+<pre><code class="language-properties">management.cloudfoundry.enabled=false</code></pre>
+      </div>
+      <div class="tab-content" id="yaml-1">
+<pre><code class="language-yaml">management:
+  cloudfoundry:
+    enabled: false</code></pre>
+      </div>
+    </div>
+
+    <h2 id="actuator.cloud-foundry.ssl">Self-signed Certificates trong Cloud Foundry</h2>
+
+    <p>Mặc định, việc xác minh security cho các endpoint <code>/cloudfoundryapplication</code> thực hiện các cuộc gọi SSL đến nhiều dịch vụ khác nhau của Cloud Foundry. Nếu các dịch vụ Cloud Foundry UAA hoặc Cloud Controller của bạn sử dụng certificate tự ký (self-signed), bạn cần thiết lập property sau:</p>
+
+    <div class="code-tabs">
+      <div class="tab-headers">
+        <button class="tab-header active" data-tab="props-2">Properties</button>
+        <button class="tab-header" data-tab="yaml-2">YAML</button>
+      </div>
+      <div class="tab-content active" id="props-2">
+<pre><code class="language-properties">management.cloudfoundry.skip-ssl-validation=true</code></pre>
+      </div>
+      <div class="tab-content" id="yaml-2">
+<pre><code class="language-yaml">management:
+  cloudfoundry:
+    skip-ssl-validation: true</code></pre>
+      </div>
+    </div>
+
+    <h2 id="actuator.cloud-foundry.custom-context-path">Custom Context Path</h2>
+
+    <p>Nếu context-path của server đã được cấu hình thành một giá trị khác <code>/</code>, các endpoint Cloud Foundry sẽ không khả dụng tại root của ứng dụng. Ví dụ, nếu <code>server.servlet.context-path=/app</code>, các endpoint Cloud Foundry sẽ khả dụng tại <code>/app/cloudfoundryapplication/*</code>.</p>
+
+    <p>Nếu bạn muốn các endpoint Cloud Foundry luôn khả dụng tại <code>/cloudfoundryapplication/*</code>, bất kể context-path của server là gì, bạn cần cấu hình điều đó một cách rõ ràng trong ứng dụng. Cấu hình sẽ khác nhau, tùy thuộc vào web server đang được sử dụng. Đối với Tomcat, bạn có thể thêm cấu hình sau:</p>
+
+    <div class="code-tabs">
+      <div class="tab-headers">
+        <button class="tab-header active" data-tab="java-3">Java</button>
+        <button class="tab-header" data-tab="kotlin-3">Kotlin</button>
+      </div>
+      <div class="tab-content active" id="java-3">
+<pre><code class="language-java">import java.io.IOException;
+import java.util.Collections;
+
+import jakarta.servlet.GenericServlet;
+import jakarta.servlet.Servlet;
+import jakarta.servlet.ServletContainerInitializer;
+import jakarta.servlet.ServletContext;
+import jakarta.servlet.ServletException;
+import jakarta.servlet.ServletRequest;
+import jakarta.servlet.ServletResponse;
+import org.apache.catalina.Host;
+import org.apache.catalina.core.StandardContext;
+import org.apache.catalina.startup.Tomcat;
+
+import org.springframework.boot.web.embedded.tomcat.TomcatServletWebServerFactory;
+import org.springframework.boot.web.servlet.ServletContextInitializer;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Configuration;
+
+@Configuration(proxyBeanMethods = false)
+public class MyCloudFoundryConfiguration {
+
+	@Bean
+	public TomcatServletWebServerFactory servletWebServerFactory() {
+		return new TomcatServletWebServerFactory() {
+
+			@Override
+			protected void prepareContext(Host host, ServletContextInitializer[] initializers) {
+				super.prepareContext(host, initializers);
+				StandardContext child = new StandardContext();
+				child.addLifecycleListener(new Tomcat.FixContextListener());
+				child.setPath("/cloudfoundryapplication");
+				ServletContainerInitializer initializer = getServletContextInitializer(getContextPath());
+				child.addServletContainerInitializer(initializer, Collections.emptySet());
+				child.setCrossContext(true);
+				host.addChild(child);
+			}
+
+		};
+	}
+
+	private ServletContainerInitializer getServletContextInitializer(String contextPath) {
+		return (classes, context) -&gt; {
+			Servlet servlet = new GenericServlet() {
+
+				@Override
+				public void service(ServletRequest req, ServletResponse res) throws ServletException, IOException {
+					ServletContext context = req.getServletContext().getContext(contextPath);
+					context.getRequestDispatcher("/cloudfoundryapplication").forward(req, res);
+				}
+
+			};
+			context.addServlet("cloudfoundry", servlet).addMapping("/*");
+		};
+	}
+
+}</code></pre>
+      </div>
+      <div class="tab-content" id="kotlin-3">
+<pre><code class="language-kotlin">import jakarta.servlet.GenericServlet
+import jakarta.servlet.Servlet
+import jakarta.servlet.ServletContainerInitializer
+import jakarta.servlet.ServletContext
+import jakarta.servlet.ServletException
+import jakarta.servlet.ServletRequest
+import jakarta.servlet.ServletResponse
+import org.apache.catalina.Host
+import org.apache.catalina.core.StandardContext
+import org.apache.catalina.startup.Tomcat.FixContextListener
+import org.springframework.boot.web.embedded.tomcat.TomcatServletWebServerFactory
+import org.springframework.boot.web.servlet.ServletContextInitializer
+import org.springframework.context.annotation.Bean
+import org.springframework.context.annotation.Configuration
+import java.io.IOException
+import java.util.Collections.emptySet
+
+@Configuration(proxyBeanMethods = false)
+class MyCloudFoundryConfiguration {
+
+	@Bean
+	fun servletWebServerFactory(): TomcatServletWebServerFactory {
+		return object : TomcatServletWebServerFactory() {
+
+			override fun prepareContext(host: Host, initializers: Array&lt;ServletContextInitializer&gt;) {
+				super.prepareContext(host, initializers)
+				val child = StandardContext()
+				child.addLifecycleListener(FixContextListener())
+				child.path = "/cloudfoundryapplication"
+				val initializer = getServletContextInitializer(contextPath)
+				child.addServletContainerInitializer(initializer, emptySet())
+				child.crossContext = true
+				host.addChild(child)
+			}
+
+		}
+	}
+
+	private fun getServletContextInitializer(contextPath: String): ServletContainerInitializer {
+		return ServletContainerInitializer { classes: Set&lt;Class&lt;*&gt;?&gt;?, context: ServletContext -&gt;
+			val servlet: Servlet = object : GenericServlet() {
+
+				@Throws(ServletException::class, IOException::class)
+				override fun service(req: ServletRequest, res: ServletResponse) {
+					val servletContext = req.servletContext.getContext(contextPath)
+					servletContext.getRequestDispatcher("/cloudfoundryapplication").forward(req, res)
+				}
+
+			}
+			context.addServlet("cloudfoundry", servlet).addMapping("/*")
+		}
+	}
+}</code></pre>
+      </div>
+    </div>
+
+    <p>Nếu bạn đang sử dụng ứng dụng dựa trên Webflux, bạn có thể dùng cấu hình sau:</p>
+
+    <div class="code-tabs">
+      <div class="tab-headers">
+        <button class="tab-header active" data-tab="java-4">Java</button>
+        <button class="tab-header" data-tab="kotlin-4">Kotlin</button>
+      </div>
+      <div class="tab-content active" id="java-4">
+<pre><code class="language-java">import java.util.Map;
+
+import reactor.core.publisher.Mono;
+
+import org.springframework.boot.autoconfigure.web.reactive.WebFluxProperties;
+import org.springframework.boot.context.properties.EnableConfigurationProperties;
+import org.springframework.context.ApplicationContext;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Configuration;
+import org.springframework.http.server.reactive.ContextPathCompositeHandler;
+import org.springframework.http.server.reactive.HttpHandler;
+import org.springframework.http.server.reactive.ServerHttpRequest;
+import org.springframework.http.server.reactive.ServerHttpResponse;
+import org.springframework.web.server.adapter.WebHttpHandlerBuilder;
+
+@Configuration(proxyBeanMethods = false)
+@EnableConfigurationProperties(WebFluxProperties.class)
+public class MyReactiveCloudFoundryConfiguration {
+
+	@Bean
+	public HttpHandler httpHandler(ApplicationContext applicationContext, WebFluxProperties properties) {
+		HttpHandler httpHandler = WebHttpHandlerBuilder.applicationContext(applicationContext).build();
+		return new CloudFoundryHttpHandler(properties.getBasePath(), httpHandler);
+	}
+
+	private static final class CloudFoundryHttpHandler implements HttpHandler {
+
+		private final HttpHandler delegate;
+
+		private final ContextPathCompositeHandler contextPathDelegate;
+
+		private CloudFoundryHttpHandler(String basePath, HttpHandler delegate) {
+			this.delegate = delegate;
+			this.contextPathDelegate = new ContextPathCompositeHandler(Map.of(basePath, delegate));
+		}
+
+		@Override
+		public Mono&lt;Void&gt; handle(ServerHttpRequest request, ServerHttpResponse response) {
+			// Loại bỏ context path bên dưới trước (ví dụ: Servlet container)
+			String path = request.getPath().pathWithinApplication().value();
+			if (path.startsWith("/cloudfoundryapplication")) {
+				return this.delegate.handle(request, response);
+			}
+			else {
+				return this.contextPathDelegate.handle(request, response);
+			}
+		}
+
+	}
+
+}</code></pre>
+      </div>
+      <div class="tab-content" id="kotlin-4">
+<pre><code class="language-kotlin">import org.springframework.boot.autoconfigure.web.reactive.WebFluxProperties
+import org.springframework.boot.context.properties.EnableConfigurationProperties
+import org.springframework.context.ApplicationContext
+import org.springframework.context.annotation.Bean
+import org.springframework.context.annotation.Configuration
+import org.springframework.http.server.reactive.ContextPathCompositeHandler
+import org.springframework.http.server.reactive.HttpHandler
+import org.springframework.http.server.reactive.ServerHttpRequest
+import org.springframework.http.server.reactive.ServerHttpResponse
+import org.springframework.web.server.adapter.WebHttpHandlerBuilder
+import reactor.core.publisher.Mono
+
+@Configuration(proxyBeanMethods = false)
+@EnableConfigurationProperties(WebFluxProperties::class)
+class MyReactiveCloudFoundryConfiguration {
+
+	@Bean
+	fun httpHandler(applicationContext: ApplicationContext, properties: WebFluxProperties): HttpHandler {
+		val httpHandler = WebHttpHandlerBuilder.applicationContext(applicationContext).build()
+		return CloudFoundryHttpHandler(properties.basePath, httpHandler)
+	}
+
+	private class CloudFoundryHttpHandler(basePath: String, private val delegate: HttpHandler) : HttpHandler {
+		private val contextPathDelegate = ContextPathCompositeHandler(mapOf(basePath to delegate))
+
+		override fun handle(request: ServerHttpRequest, response: ServerHttpResponse): Mono&lt;Void&gt; {
+			// Loại bỏ context path bên dưới trước (ví dụ: Servlet container)
+			val path = request.path.pathWithinApplication().value()
+			return if (path.startsWith("/cloudfoundryapplication")) {
+				delegate.handle(request, response)
+			} else {
+				contextPathDelegate.handle(request, response)
+			}
+		}
+	}
+}</code></pre>
+      </div>
+    </div>
+
+    <nav id="page-nav" class="page-nav" aria-label="Điều hướng trang"></nav>
+  </main>
+</div>
+
+<footer id="site-footer" class="site-footer"></footer>
+
+</body>
+</html>

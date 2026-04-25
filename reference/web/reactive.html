@@ -1,0 +1,667 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Reactive Web Applications - Spring Boot 3.5.14 (Tiếng Việt)</title>
+<meta name="description" content="Bản dịch tiếng Việt của tài liệu Spring Boot 3.5.14 - Reactive Web Applications (Spring WebFlux, embedded reactive server)">
+<link rel="stylesheet" href="../../styles.css">
+<script src="../../nav.js" defer></script>
+<script src="../../app.js" defer></script>
+</head>
+<body data-page="reference/web/reactive.html">
+
+<header id="site-header" class="site-header"></header>
+
+<div class="layout">
+  <aside id="sidebar" class="sidebar" aria-label="Mục lục"></aside>
+
+  <main class="main">
+    <h1>Reactive Web Applications (Ứng dụng Web Reactive)</h1>
+
+    <p>Spring Boot đơn giản hóa việc phát triển các ứng dụng web reactive bằng cách cung cấp auto-configuration cho Spring WebFlux.</p>
+
+    <h2 id="web.reactive.webflux">Framework "Spring WebFlux"</h2>
+
+    <p>
+      Spring WebFlux là framework web reactive mới được giới thiệu trong Spring Framework 5.0.
+      Khác với Spring MVC, nó không yêu cầu servlet API, hoàn toàn bất đồng bộ và non-blocking, đồng thời triển khai đặc tả
+      <a href="https://www.reactive-streams.org/" target="_blank" rel="noopener">Reactive Streams</a> thông qua
+      <a href="https://projectreactor.io/" target="_blank" rel="noopener">project Reactor</a>.
+    </p>
+
+    <p>
+      Spring WebFlux có hai dạng: dạng functional và dạng dựa trên annotation.
+      Dạng dựa trên annotation khá gần với mô hình của Spring MVC, như ví dụ sau:
+    </p>
+
+    <div class="code-tabs">
+      <div class="tab-buttons"><button class="tab-btn active" data-tab="java1">Java</button><button class="tab-btn" data-tab="kotlin1">Kotlin</button></div>
+      <pre class="tab-content active" data-tab="java1"><code class="language-java">import reactor.core.publisher.Flux;
+import reactor.core.publisher.Mono;
+
+import org.springframework.web.bind.annotation.DeleteMapping;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RestController;
+
+@RestController
+@RequestMapping("/users")
+public class MyRestController {
+
+	private final UserRepository userRepository;
+
+	private final CustomerRepository customerRepository;
+
+	public MyRestController(UserRepository userRepository, CustomerRepository customerRepository) {
+		this.userRepository = userRepository;
+		this.customerRepository = customerRepository;
+	}
+
+	@GetMapping("/{userId}")
+	public Mono&lt;User&gt; getUser(@PathVariable Long userId) {
+		return this.userRepository.findById(userId);
+	}
+
+	@GetMapping("/{userId}/customers")
+	public Flux&lt;Customer&gt; getUserCustomers(@PathVariable Long userId) {
+		return this.userRepository.findById(userId).flatMapMany(this.customerRepository::findByUser);
+	}
+
+	@DeleteMapping("/{userId}")
+	public Mono&lt;Void&gt; deleteUser(@PathVariable Long userId) {
+		return this.userRepository.deleteById(userId);
+	}
+
+}</code></pre>
+      <pre class="tab-content" data-tab="kotlin1"><code class="language-kotlin">import org.springframework.web.bind.annotation.DeleteMapping
+import org.springframework.web.bind.annotation.GetMapping
+import org.springframework.web.bind.annotation.PathVariable
+import org.springframework.web.bind.annotation.RequestMapping
+import org.springframework.web.bind.annotation.RestController
+import reactor.core.publisher.Flux
+import reactor.core.publisher.Mono
+
+@RestController
+@RequestMapping("/users")
+class MyRestController(private val userRepository: UserRepository, private val customerRepository: CustomerRepository) {
+
+	@GetMapping("/{userId}")
+	fun getUser(@PathVariable userId: Long): Mono&lt;User?&gt; {
+		return userRepository.findById(userId)
+	}
+
+	@GetMapping("/{userId}/customers")
+	fun getUserCustomers(@PathVariable userId: Long): Flux&lt;Customer&gt; {
+		return userRepository.findById(userId).flatMapMany { user: User? -&gt;
+			customerRepository.findByUser(user)
+		}
+	}
+
+	@DeleteMapping("/{userId}")
+	fun deleteUser(@PathVariable userId: Long): Mono&lt;Void&gt; {
+		return userRepository.deleteById(userId)
+	}
+
+}</code></pre>
+    </div>
+
+    <p>WebFlux là một phần của Spring Framework, thông tin chi tiết có sẵn trong <a href="https://docs.spring.io/spring-framework/reference/6.2/web/webflux.html" target="_blank" rel="noopener">tài liệu tham chiếu</a> của nó.</p>
+
+    <p>"WebFlux.fn", phiên bản functional, tách biệt cấu hình routing khỏi việc xử lý request thực sự, như ví dụ sau:</p>
+
+    <div class="code-tabs">
+      <div class="tab-buttons"><button class="tab-btn active" data-tab="java2">Java</button><button class="tab-btn" data-tab="kotlin2">Kotlin</button></div>
+      <pre class="tab-content active" data-tab="java2"><code class="language-java">import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Configuration;
+import org.springframework.http.MediaType;
+import org.springframework.web.reactive.function.server.RequestPredicate;
+import org.springframework.web.reactive.function.server.RouterFunction;
+import org.springframework.web.reactive.function.server.ServerResponse;
+
+import static org.springframework.web.reactive.function.server.RequestPredicates.accept;
+import static org.springframework.web.reactive.function.server.RouterFunctions.route;
+
+@Configuration(proxyBeanMethods = false)
+public class MyRoutingConfiguration {
+
+	private static final RequestPredicate ACCEPT_JSON = accept(MediaType.APPLICATION_JSON);
+
+	@Bean
+	public RouterFunction&lt;ServerResponse&gt; monoRouterFunction(MyUserHandler userHandler) {
+		return route()
+				.GET("/{user}", ACCEPT_JSON, userHandler::getUser)
+				.GET("/{user}/customers", ACCEPT_JSON, userHandler::getUserCustomers)
+				.DELETE("/{user}", ACCEPT_JSON, userHandler::deleteUser)
+				.build();
+	}
+
+}</code></pre>
+      <pre class="tab-content" data-tab="kotlin2"><code class="language-kotlin">import org.springframework.context.annotation.Bean
+import org.springframework.context.annotation.Configuration
+import org.springframework.http.MediaType
+import org.springframework.web.reactive.function.server.RequestPredicates.DELETE
+import org.springframework.web.reactive.function.server.RequestPredicates.GET
+import org.springframework.web.reactive.function.server.RequestPredicates.accept
+import org.springframework.web.reactive.function.server.RouterFunction
+import org.springframework.web.reactive.function.server.RouterFunctions
+import org.springframework.web.reactive.function.server.ServerResponse
+
+@Configuration(proxyBeanMethods = false)
+class MyRoutingConfiguration {
+
+	@Bean
+	fun monoRouterFunction(userHandler: MyUserHandler): RouterFunction&lt;ServerResponse&gt; {
+		return RouterFunctions.route(
+			GET("/{user}").and(ACCEPT_JSON), userHandler::getUser).andRoute(
+			GET("/{user}/customers").and(ACCEPT_JSON), userHandler::getUserCustomers).andRoute(
+			DELETE("/{user}").and(ACCEPT_JSON), userHandler::deleteUser)
+	}
+
+	companion object {
+		private val ACCEPT_JSON = accept(MediaType.APPLICATION_JSON)
+	}
+
+}</code></pre>
+    </div>
+
+    <div class="code-tabs">
+      <div class="tab-buttons"><button class="tab-btn active" data-tab="java3">Java</button><button class="tab-btn" data-tab="kotlin3">Kotlin</button></div>
+      <pre class="tab-content active" data-tab="java3"><code class="language-java">import reactor.core.publisher.Mono;
+
+import org.springframework.stereotype.Component;
+import org.springframework.web.reactive.function.server.ServerRequest;
+import org.springframework.web.reactive.function.server.ServerResponse;
+
+@Component
+public class MyUserHandler {
+
+	public Mono&lt;ServerResponse&gt; getUser(ServerRequest request) {
+		...
+	}
+
+	public Mono&lt;ServerResponse&gt; getUserCustomers(ServerRequest request) {
+		...
+	}
+
+	public Mono&lt;ServerResponse&gt; deleteUser(ServerRequest request) {
+		...
+	}
+
+}</code></pre>
+      <pre class="tab-content" data-tab="kotlin3"><code class="language-kotlin">import org.springframework.stereotype.Component
+import org.springframework.web.reactive.function.server.ServerRequest
+import org.springframework.web.reactive.function.server.ServerResponse
+import reactor.core.publisher.Mono
+
+@Component
+class MyUserHandler {
+
+	fun getUser(request: ServerRequest?): Mono&lt;ServerResponse&gt; {
+		...
+	}
+
+	fun getUserCustomers(request: ServerRequest?): Mono&lt;ServerResponse&gt; {
+		...
+	}
+
+	fun deleteUser(request: ServerRequest?): Mono&lt;ServerResponse&gt; {
+		...
+	}
+
+}</code></pre>
+    </div>
+
+    <p>"WebFlux.fn" là một phần của Spring Framework, thông tin chi tiết có sẵn trong <a href="https://docs.spring.io/spring-framework/reference/6.2/web/webflux-functional.html" target="_blank" rel="noopener">tài liệu tham chiếu</a> của nó.</p>
+
+    <div class="admonition tip">
+      <strong>Tip:</strong> Bạn có thể định nghĩa bao nhiêu bean <code>RouterFunction</code> tùy ý để mô-đun hóa định nghĩa của router. Các bean có thể được sắp xếp thứ tự (ordered) nếu bạn cần áp dụng độ ưu tiên.
+    </div>
+
+    <p>Để bắt đầu, hãy thêm module <code>spring-boot-starter-webflux</code> vào ứng dụng của bạn.</p>
+
+    <div class="admonition note">
+      <strong>Note:</strong> Việc thêm cả hai module <code>spring-boot-starter-web</code> và <code>spring-boot-starter-webflux</code> vào ứng dụng sẽ khiến Spring Boot auto-configure Spring MVC, chứ không phải WebFlux. Hành vi này được lựa chọn vì nhiều nhà phát triển Spring thêm <code>spring-boot-starter-webflux</code> vào ứng dụng Spring MVC của họ chỉ để sử dụng <code>WebClient</code> reactive. Bạn vẫn có thể buộc lựa chọn của mình bằng cách đặt loại ứng dụng đã chọn thành <code>SpringApplication.setWebApplicationType(WebApplicationType.REACTIVE)</code>.
+    </div>
+
+    <h3 id="web.reactive.webflux.auto-configuration">Spring WebFlux Auto-configuration</h3>
+
+    <p>Spring Boot cung cấp auto-configuration cho Spring WebFlux hoạt động tốt với hầu hết các ứng dụng.</p>
+
+    <p>Auto-configuration bổ sung các tính năng sau lên trên các giá trị mặc định của Spring:</p>
+
+    <ul>
+      <li>Cấu hình các codec cho các instance <code>HttpMessageReader</code> và <code>HttpMessageWriter</code> (được mô tả <a href="#web.reactive.webflux.httpcodecs">phía sau trong tài liệu này</a>).</li>
+      <li>Hỗ trợ phục vụ tài nguyên tĩnh, bao gồm hỗ trợ WebJars (được mô tả <a href="servlet.html#web.servlet.spring-mvc.static-content">phía sau trong tài liệu này</a>).</li>
+    </ul>
+
+    <p>Nếu bạn muốn giữ các tính năng WebFlux của Spring Boot và muốn thêm <a href="https://docs.spring.io/spring-framework/reference/6.2/web/webflux/config.html" target="_blank" rel="noopener">cấu hình WebFlux</a> bổ sung, bạn có thể thêm class <code>@Configuration</code> của riêng mình kiểu <code>WebFluxConfigurer</code> nhưng <strong>không</strong> dùng <code>@EnableWebFlux</code>.</p>
+
+    <p>Nếu bạn muốn thêm tùy chỉnh bổ sung cho <code>HttpHandler</code> đã được auto-configure, bạn có thể định nghĩa các bean kiểu <code>WebHttpHandlerBuilderCustomizer</code> và sử dụng chúng để chỉnh sửa <code>WebHttpHandlerBuilder</code>.</p>
+
+    <p>Nếu bạn muốn kiểm soát hoàn toàn Spring WebFlux, bạn có thể thêm <code>@Configuration</code> của riêng mình được chú thích bằng <code>@EnableWebFlux</code>.</p>
+
+    <h3 id="web.reactive.webflux.conversion-service">Spring WebFlux Conversion Service</h3>
+
+    <p>Nếu bạn muốn tùy chỉnh <code>ConversionService</code> được Spring WebFlux sử dụng, bạn có thể cung cấp một bean <code>WebFluxConfigurer</code> với phương thức <code>addFormatters</code>.</p>
+
+    <p>Conversion cũng có thể được tùy chỉnh bằng các thuộc tính cấu hình <code>spring.webflux.format.*</code>. Khi không được cấu hình, các giá trị mặc định sau được sử dụng:</p>
+
+    <table>
+      <thead>
+        <tr><th>Property</th><th><code>DateTimeFormatter</code></th><th>Định dạng</th></tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><code>spring.webflux.format.date</code></td>
+          <td><code>ofLocalizedDate(FormatStyle.SHORT)</code></td>
+          <td><code>java.util.Date</code> và <code>LocalDate</code></td>
+        </tr>
+        <tr>
+          <td><code>spring.webflux.format.time</code></td>
+          <td><code>ofLocalizedTime(FormatStyle.SHORT)</code></td>
+          <td><code>LocalTime</code> và <code>OffsetTime</code> của java.time</td>
+        </tr>
+        <tr>
+          <td><code>spring.webflux.format.date-time</code></td>
+          <td><code>ofLocalizedDateTime(FormatStyle.SHORT)</code></td>
+          <td><code>LocalDateTime</code>, <code>OffsetDateTime</code>, và <code>ZonedDateTime</code> của java.time</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <h3 id="web.reactive.webflux.httpcodecs">HTTP Codecs với HttpMessageReaders và HttpMessageWriters</h3>
+
+    <p>Spring WebFlux sử dụng các interface <code>HttpMessageReader</code> và <code>HttpMessageWriter</code> để chuyển đổi các HTTP request và response. Chúng được cấu hình bằng <code>CodecConfigurer</code> để có các giá trị mặc định hợp lý dựa trên các thư viện có sẵn trong classpath.</p>
+
+    <p>Spring Boot cung cấp các thuộc tính cấu hình dành riêng cho codec, <code>spring.http.codecs.*</code>. Nó cũng áp dụng các tùy chỉnh nâng cao thông qua các instance <code>CodecCustomizer</code>. Ví dụ, các khóa cấu hình <code>spring.jackson.*</code> được áp dụng cho codec Jackson.</p>
+
+    <p>Nếu bạn cần thêm hoặc tùy chỉnh codec, bạn có thể tạo một component <code>CodecCustomizer</code> tùy chỉnh, như ví dụ sau:</p>
+
+    <div class="code-tabs">
+      <div class="tab-buttons"><button class="tab-btn active" data-tab="java4">Java</button><button class="tab-btn" data-tab="kotlin4">Kotlin</button></div>
+      <pre class="tab-content active" data-tab="java4"><code class="language-java">import org.springframework.boot.web.codec.CodecCustomizer;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Configuration;
+import org.springframework.http.codec.ServerSentEventHttpMessageReader;
+
+@Configuration(proxyBeanMethods = false)
+public class MyCodecsConfiguration {
+
+	@Bean
+	public CodecCustomizer myCodecCustomizer() {
+		return (configurer) -&gt; {
+			configurer.registerDefaults(false);
+			configurer.customCodecs().register(new ServerSentEventHttpMessageReader());
+			// ...
+		};
+	}
+
+}</code></pre>
+      <pre class="tab-content" data-tab="kotlin4"><code class="language-kotlin">import org.springframework.boot.web.codec.CodecCustomizer
+import org.springframework.context.annotation.Bean
+import org.springframework.http.codec.CodecConfigurer
+import org.springframework.http.codec.ServerSentEventHttpMessageReader
+
+class MyCodecsConfiguration {
+
+	@Bean
+	fun myCodecCustomizer(): CodecCustomizer {
+		return CodecCustomizer { configurer: CodecConfigurer -&gt;
+			configurer.registerDefaults(false)
+			configurer.customCodecs().register(ServerSentEventHttpMessageReader())
+		}
+	}
+
+}</code></pre>
+    </div>
+
+    <p>Bạn cũng có thể tận dụng <a href="../core-features/json.html">các serializer và deserializer JSON tùy chỉnh của Boot</a>.</p>
+
+    <h3 id="web.reactive.webflux.static-content">Static Content (Nội dung tĩnh)</h3>
+
+    <p>Theo mặc định, Spring Boot phục vụ nội dung tĩnh từ thư mục có tên <code>/static</code> (hoặc <code>/public</code> hoặc <code>/resources</code> hoặc <code>/META-INF/resources</code>) trong classpath. Nó sử dụng <code>ResourceWebHandler</code> từ Spring WebFlux để bạn có thể chỉnh sửa hành vi đó bằng cách thêm <code>WebFluxConfigurer</code> của riêng bạn và override phương thức <code>addResourceHandlers</code>.</p>
+
+    <p>Theo mặc định, các tài nguyên được map vào <code>/**</code>, nhưng bạn có thể tinh chỉnh điều đó bằng cách thiết lập thuộc tính <code>spring.webflux.static-path-pattern</code>. Ví dụ, định vị lại tất cả các tài nguyên thành <code>/resources/**</code> có thể được thực hiện như sau:</p>
+
+    <div class="code-tabs">
+      <div class="tab-buttons"><button class="tab-btn active" data-tab="props1">Properties</button><button class="tab-btn" data-tab="yaml1">YAML</button></div>
+      <pre class="tab-content active" data-tab="props1"><code class="language-properties">spring.webflux.static-path-pattern=/resources/**</code></pre>
+      <pre class="tab-content" data-tab="yaml1"><code class="language-yaml">spring:
+  webflux:
+    static-path-pattern: "/resources/**"</code></pre>
+    </div>
+
+    <p>Bạn cũng có thể tùy chỉnh các vị trí tài nguyên tĩnh bằng cách dùng <code>spring.web.resources.static-locations</code>. Làm như vậy sẽ thay thế các giá trị mặc định bằng một danh sách các vị trí thư mục. Nếu bạn làm vậy, việc phát hiện trang welcome mặc định sẽ chuyển sang các vị trí tùy chỉnh của bạn. Vì vậy, nếu có một <code>index.html</code> ở bất kỳ vị trí nào của bạn lúc khởi động, nó sẽ trở thành trang chủ của ứng dụng.</p>
+
+    <p>Bên cạnh các vị trí tài nguyên tĩnh "tiêu chuẩn" được liệt kê trước đó, một trường hợp đặc biệt được tạo ra cho <a href="https://www.webjars.org/" target="_blank" rel="noopener">nội dung Webjars</a>. Theo mặc định, bất kỳ tài nguyên nào có đường dẫn trong <code>/webjars/**</code> đều được phục vụ từ các tệp jar nếu chúng được đóng gói theo định dạng Webjars. Đường dẫn có thể được tùy chỉnh bằng thuộc tính <code>spring.webflux.webjars-path-pattern</code>.</p>
+
+    <div class="admonition tip">
+      <strong>Tip:</strong> Các ứng dụng Spring WebFlux không phụ thuộc nghiêm ngặt vào servlet API, vì vậy chúng không thể được triển khai dưới dạng tệp war và không sử dụng thư mục <code>src/main/webapp</code>.
+    </div>
+
+    <h3 id="web.reactive.webflux.welcome-page">Welcome Page (Trang chào)</h3>
+
+    <p>Spring Boot hỗ trợ cả trang welcome dạng tĩnh và dạng template. Đầu tiên nó tìm tệp <code>index.html</code> trong các vị trí nội dung tĩnh đã được cấu hình. Nếu không tìm thấy, nó sẽ tìm template <code>index</code>. Nếu một trong hai được tìm thấy, nó sẽ được tự động sử dụng làm trang welcome của ứng dụng.</p>
+
+    <p>Đây chỉ đóng vai trò fallback cho các route index thực sự được định nghĩa bởi ứng dụng. Thứ tự được xác định bởi thứ tự của các bean <code>HandlerMapping</code> mà mặc định như sau:</p>
+
+    <table>
+      <tbody>
+        <tr>
+          <td><code>org.springframework.web.reactive.function.server.support.RouterFunctionMapping</code></td>
+          <td>Các endpoint được khai báo bằng các bean <code>RouterFunction</code></td>
+        </tr>
+        <tr>
+          <td><code>org.springframework.web.reactive.result.method.annotation.RequestMappingHandlerMapping</code></td>
+          <td>Các endpoint được khai báo trong các bean <code>@Controller</code></td>
+        </tr>
+        <tr>
+          <td><code>RouterFunctionMapping</code> cho Welcome Page</td>
+          <td>Hỗ trợ welcome page</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <h3 id="web.reactive.webflux.template-engines">Template Engines (Bộ xử lý template)</h3>
+
+    <p>Cũng giống như các REST web service, bạn có thể sử dụng Spring WebFlux để phục vụ nội dung HTML động. Spring WebFlux hỗ trợ nhiều công nghệ templating, bao gồm Thymeleaf, FreeMarker, và Mustache.</p>
+
+    <p>Spring Boot bao gồm hỗ trợ auto-configuration cho các template engine sau:</p>
+
+    <ul>
+      <li><a href="https://freemarker.apache.org/docs/" target="_blank" rel="noopener">FreeMarker</a></li>
+      <li><a href="https://www.thymeleaf.org" target="_blank" rel="noopener">Thymeleaf</a></li>
+      <li><a href="https://mustache.github.io/" target="_blank" rel="noopener">Mustache</a></li>
+    </ul>
+
+    <div class="admonition note">
+      <strong>Note:</strong> Không phải tất cả các tính năng FreeMarker đều được hỗ trợ với WebFlux. Để biết thêm chi tiết, hãy kiểm tra mô tả của từng thuộc tính.
+    </div>
+
+    <p>Khi bạn sử dụng một trong các template engine này với cấu hình mặc định, các template của bạn sẽ được lấy tự động từ <code>src/main/resources/templates</code>.</p>
+
+    <h3 id="web.reactive.webflux.error-handling">Error Handling (Xử lý lỗi)</h3>
+
+    <p>Spring Boot cung cấp một <code>WebExceptionHandler</code> xử lý tất cả các lỗi theo cách hợp lý. Vị trí của nó trong thứ tự xử lý đứng ngay trước các handler do WebFlux cung cấp, vốn được coi là cuối cùng. Đối với các machine client, nó tạo ra một response JSON với chi tiết lỗi, HTTP status, và thông báo exception. Đối với các trình duyệt client, có một bộ xử lý lỗi "whitelabel" hiển thị cùng dữ liệu đó dưới định dạng HTML. Bạn cũng có thể cung cấp các template HTML của riêng mình để hiển thị các lỗi (xem <a href="#web.reactive.webflux.error-handling.error-pages">phần tiếp theo</a>).</p>
+
+    <p>Trước khi tùy chỉnh việc xử lý lỗi trực tiếp trong Spring Boot, bạn có thể tận dụng hỗ trợ <a href="https://docs.spring.io/spring-framework/reference/6.2/web/webflux/ann-rest-exceptions.html" target="_blank" rel="noopener">RFC 9457 Problem Details</a> trong Spring WebFlux. Spring WebFlux có thể tạo ra các thông báo lỗi tùy chỉnh với media type <code>application/problem+json</code>, ví dụ:</p>
+
+    <pre><code class="language-json">{
+	"type": "https://example.org/problems/unknown-project",
+	"title": "Unknown project",
+	"status": 404,
+	"detail": "No project found for id 'spring-unknown'",
+	"instance": "/projects/spring-unknown"
+}</code></pre>
+
+    <p>Hỗ trợ này có thể được bật bằng cách thiết lập <code>spring.webflux.problemdetails.enabled</code> thành <code>true</code>.</p>
+
+    <p>Bước đầu tiên để tùy chỉnh tính năng này thường liên quan đến việc sử dụng cơ chế hiện có nhưng thay thế hoặc bổ sung nội dung của lỗi. Đối với điều đó, bạn có thể thêm một bean kiểu <code>ErrorAttributes</code>.</p>
+
+    <p>Để thay đổi hành vi xử lý lỗi, bạn có thể triển khai <code>ErrorWebExceptionHandler</code> và đăng ký một định nghĩa bean kiểu đó. Vì <code>ErrorWebExceptionHandler</code> khá thấp cấp (low-level), Spring Boot cũng cung cấp một <code>AbstractErrorWebExceptionHandler</code> tiện lợi để bạn xử lý lỗi theo cách functional của WebFlux, như ví dụ sau:</p>
+
+    <div class="code-tabs">
+      <div class="tab-buttons"><button class="tab-btn active" data-tab="java6">Java</button><button class="tab-btn" data-tab="kotlin6">Kotlin</button></div>
+      <pre class="tab-content active" data-tab="java6"><code class="language-java">import reactor.core.publisher.Mono;
+
+import org.springframework.boot.autoconfigure.web.WebProperties;
+import org.springframework.boot.autoconfigure.web.reactive.error.AbstractErrorWebExceptionHandler;
+import org.springframework.boot.web.reactive.error.ErrorAttributes;
+import org.springframework.context.ApplicationContext;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
+import org.springframework.http.codec.ServerCodecConfigurer;
+import org.springframework.stereotype.Component;
+import org.springframework.web.reactive.function.server.RouterFunction;
+import org.springframework.web.reactive.function.server.RouterFunctions;
+import org.springframework.web.reactive.function.server.ServerRequest;
+import org.springframework.web.reactive.function.server.ServerResponse;
+import org.springframework.web.reactive.function.server.ServerResponse.BodyBuilder;
+
+@Component
+public class MyErrorWebExceptionHandler extends AbstractErrorWebExceptionHandler {
+
+	public MyErrorWebExceptionHandler(ErrorAttributes errorAttributes, WebProperties webProperties,
+			ApplicationContext applicationContext, ServerCodecConfigurer serverCodecConfigurer) {
+		super(errorAttributes, webProperties.getResources(), applicationContext);
+		setMessageReaders(serverCodecConfigurer.getReaders());
+		setMessageWriters(serverCodecConfigurer.getWriters());
+	}
+
+	@Override
+	protected RouterFunction&lt;ServerResponse&gt; getRoutingFunction(ErrorAttributes errorAttributes) {
+		return RouterFunctions.route(this::acceptsXml, this::handleErrorAsXml);
+	}
+
+	private boolean acceptsXml(ServerRequest request) {
+		return request.headers().accept().contains(MediaType.APPLICATION_XML);
+	}
+
+	public Mono&lt;ServerResponse&gt; handleErrorAsXml(ServerRequest request) {
+		BodyBuilder builder = ServerResponse.status(HttpStatus.INTERNAL_SERVER_ERROR);
+		// ... additional builder calls
+		return builder.build();
+	}
+
+}</code></pre>
+      <pre class="tab-content" data-tab="kotlin6"><code class="language-kotlin">import org.springframework.boot.autoconfigure.web.WebProperties
+import org.springframework.boot.autoconfigure.web.reactive.error.AbstractErrorWebExceptionHandler
+import org.springframework.boot.web.reactive.error.ErrorAttributes
+import org.springframework.context.ApplicationContext
+import org.springframework.http.HttpStatus
+import org.springframework.http.MediaType
+import org.springframework.http.codec.ServerCodecConfigurer
+import org.springframework.stereotype.Component
+import org.springframework.web.reactive.function.server.RouterFunction
+import org.springframework.web.reactive.function.server.RouterFunctions
+import org.springframework.web.reactive.function.server.ServerRequest
+import org.springframework.web.reactive.function.server.ServerResponse
+import reactor.core.publisher.Mono
+
+@Component
+class MyErrorWebExceptionHandler(
+		errorAttributes: ErrorAttributes, webProperties: WebProperties,
+		applicationContext: ApplicationContext, serverCodecConfigurer: ServerCodecConfigurer
+) : AbstractErrorWebExceptionHandler(errorAttributes, webProperties.resources, applicationContext) {
+
+	init {
+		setMessageReaders(serverCodecConfigurer.readers)
+		setMessageWriters(serverCodecConfigurer.writers)
+	}
+
+	override fun getRoutingFunction(errorAttributes: ErrorAttributes): RouterFunction&lt;ServerResponse&gt; {
+		return RouterFunctions.route(this::acceptsXml, this::handleErrorAsXml)
+	}
+
+	private fun acceptsXml(request: ServerRequest): Boolean {
+		return request.headers().accept().contains(MediaType.APPLICATION_XML)
+	}
+
+	fun handleErrorAsXml(request: ServerRequest): Mono&lt;ServerResponse&gt; {
+		val builder = ServerResponse.status(HttpStatus.INTERNAL_SERVER_ERROR)
+		// ... additional builder calls
+		return builder.build()
+	}
+
+}</code></pre>
+    </div>
+
+    <p>Để có một bức tranh đầy đủ hơn, bạn cũng có thể subclass <code>DefaultErrorWebExceptionHandler</code> trực tiếp và override các phương thức cụ thể.</p>
+
+    <p>Trong một số trường hợp, các lỗi được xử lý tại cấp controller không được ghi nhận bởi web observation hay <a href="https://docs.spring.io/spring-boot/3.5/reference/actuator/metrics.html" target="_blank" rel="noopener">hạ tầng metrics</a>. Các ứng dụng có thể đảm bảo những exception đó được ghi nhận với các observation bằng cách <a href="https://docs.spring.io/spring-framework/reference/6.2/integration/observability.html#observability.http-server.reactive" target="_blank" rel="noopener">thiết lập exception đã xử lý trên observation context</a>.</p>
+
+    <h4 id="web.reactive.webflux.error-handling.error-pages">Custom Error Pages (Trang lỗi tùy chỉnh)</h4>
+
+    <p>Nếu bạn muốn hiển thị một trang lỗi HTML tùy chỉnh cho một status code nhất định, bạn có thể thêm các view giải quyết từ <code>error/*</code>, ví dụ bằng cách thêm tệp vào thư mục <code>/error</code>. Các trang lỗi có thể là HTML tĩnh (nghĩa là được thêm vào dưới bất kỳ thư mục tài nguyên tĩnh nào) hoặc được xây dựng bằng template. Tên tệp phải là chính xác status code, một mặt nạ chuỗi status code (status code series mask), hoặc <code>error</code> cho mặc định nếu không có gì khác khớp. Lưu ý rằng đường dẫn tới view lỗi mặc định là <code>error/error</code>, trong khi với Spring MVC view lỗi mặc định là <code>error</code>.</p>
+
+    <p>Ví dụ, để map <code>404</code> tới một tệp HTML tĩnh, cấu trúc thư mục của bạn sẽ như sau:</p>
+
+    <pre><code>src/
+ +- main/
+     +- java/
+     |   + &lt;source code&gt;
+     +- resources/
+         +- public/
+             +- error/
+             |   +- 404.html
+             +- &lt;other public assets&gt;</code></pre>
+
+    <p>Để map tất cả các lỗi <code>5xx</code> bằng cách dùng template Mustache, cấu trúc thư mục của bạn sẽ như sau:</p>
+
+    <pre><code>src/
+ +- main/
+     +- java/
+     |   + &lt;source code&gt;
+     +- resources/
+         +- templates/
+             +- error/
+             |   +- 5xx.mustache
+             +- &lt;other templates&gt;</code></pre>
+
+    <h3 id="web.reactive.webflux.web-filters">Web Filters (Bộ lọc Web)</h3>
+
+    <p>Spring WebFlux cung cấp interface <code>WebFilter</code> có thể được triển khai để lọc các trao đổi HTTP request-response. Các bean <code>WebFilter</code> được tìm thấy trong application context sẽ tự động được sử dụng để lọc mỗi exchange.</p>
+
+    <p>Khi thứ tự của các filter quan trọng, chúng có thể triển khai <code>Ordered</code> hoặc được chú thích bằng <code>@Order</code>. Spring Boot auto-configuration có thể cấu hình các web filter cho bạn. Khi đó, các thứ tự được hiển thị trong bảng sau sẽ được sử dụng:</p>
+
+    <table>
+      <thead>
+        <tr><th>Web Filter</th><th>Order</th></tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><code>WebFilterChainProxy</code> (Spring Security)</td>
+          <td><code>-100</code></td>
+        </tr>
+        <tr>
+          <td><code>HttpExchangesWebFilter</code></td>
+          <td><code>Ordered.LOWEST_PRECEDENCE - 10</code></td>
+        </tr>
+      </tbody>
+    </table>
+
+    <h2 id="web.reactive.reactive-server">Embedded Reactive Server Support (Hỗ trợ Server Reactive nhúng)</h2>
+
+    <p>Spring Boot bao gồm hỗ trợ cho các embedded reactive web server sau: Reactor Netty, Tomcat, Jetty, và Undertow. Hầu hết các nhà phát triển sử dụng starter phù hợp để có được một instance đã được cấu hình đầy đủ. Theo mặc định, embedded server lắng nghe các HTTP request trên port 8080.</p>
+
+    <h3 id="web.reactive.reactive-server.customizing">Customizing Reactive Servers (Tùy chỉnh Reactive Server)</h3>
+
+    <p>Các thiết lập web server reactive thông dụng có thể được cấu hình bằng các thuộc tính <code>Environment</code> của Spring. Thông thường, bạn sẽ định nghĩa các thuộc tính trong tệp <code>application.properties</code> hoặc <code>application.yaml</code> của mình.</p>
+
+    <p>Các thiết lập server thông dụng bao gồm:</p>
+
+    <ul>
+      <li>Thiết lập mạng: Port để lắng nghe các HTTP request đến (<code>server.port</code>), địa chỉ interface để bind tới (<code>server.address</code>), v.v.</li>
+      <li>Quản lý lỗi: Vị trí trang lỗi (<code>server.error.path</code>) v.v.</li>
+      <li><a href="https://docs.spring.io/spring-boot/3.5/how-to/webserver.html#howto.webserver.configure-ssl" target="_blank" rel="noopener">SSL</a></li>
+      <li><a href="https://docs.spring.io/spring-boot/3.5/how-to/webserver.html#howto.webserver.enable-response-compression" target="_blank" rel="noopener">Nén HTTP</a></li>
+    </ul>
+
+    <p>Spring Boot cố gắng hết mức có thể để phơi bày các thiết lập thông dụng, nhưng điều này không phải lúc nào cũng khả thi. Đối với các trường hợp đó, các namespace chuyên dụng như <code>server.netty.*</code> cung cấp các tùy chỉnh dành riêng cho server.</p>
+
+    <div class="admonition tip">
+      <strong>Tip:</strong> Xem class <code>ServerProperties</code> để có danh sách đầy đủ.
+    </div>
+
+    <h4 id="web.reactive.reactive-server.customizing.programmatic">Programmatic Customization (Tùy chỉnh bằng lập trình)</h4>
+
+    <p>Nếu bạn cần cấu hình reactive web server bằng lập trình, bạn có thể đăng ký một bean Spring triển khai interface <code>WebServerFactoryCustomizer</code>. <code>WebServerFactoryCustomizer</code> cung cấp quyền truy cập tới <code>ConfigurableReactiveWebServerFactory</code>, vốn bao gồm nhiều phương thức setter tùy chỉnh. Ví dụ sau cho thấy cách thiết lập port bằng lập trình:</p>
+
+    <div class="code-tabs">
+      <div class="tab-buttons"><button class="tab-btn active" data-tab="java7">Java</button><button class="tab-btn" data-tab="kotlin7">Kotlin</button></div>
+      <pre class="tab-content active" data-tab="java7"><code class="language-java">import org.springframework.boot.web.reactive.server.ConfigurableReactiveWebServerFactory;
+import org.springframework.boot.web.server.WebServerFactoryCustomizer;
+import org.springframework.stereotype.Component;
+
+@Component
+public class MyWebServerFactoryCustomizer implements WebServerFactoryCustomizer&lt;ConfigurableReactiveWebServerFactory&gt; {
+
+	@Override
+	public void customize(ConfigurableReactiveWebServerFactory server) {
+		server.setPort(9000);
+	}
+
+}</code></pre>
+      <pre class="tab-content" data-tab="kotlin7"><code class="language-kotlin">import org.springframework.boot.web.server.WebServerFactoryCustomizer
+import org.springframework.boot.web.reactive.server.ConfigurableReactiveWebServerFactory
+import org.springframework.stereotype.Component
+
+@Component
+class MyWebServerFactoryCustomizer : WebServerFactoryCustomizer&lt;ConfigurableReactiveWebServerFactory&gt; {
+
+	override fun customize(server: ConfigurableReactiveWebServerFactory) {
+		server.setPort(9000)
+	}
+
+}</code></pre>
+    </div>
+
+    <p><code>JettyReactiveWebServerFactory</code>, <code>NettyReactiveWebServerFactory</code>, <code>TomcatReactiveWebServerFactory</code>, và <code>UndertowReactiveWebServerFactory</code> là các biến thể chuyên dụng của <code>ConfigurableReactiveWebServerFactory</code> có thêm các phương thức setter tùy chỉnh cho Jetty, Reactor Netty, Tomcat, và Undertow tương ứng. Ví dụ sau cho thấy cách tùy chỉnh <code>NettyReactiveWebServerFactory</code> cung cấp quyền truy cập vào các tùy chọn cấu hình dành riêng cho Reactor Netty:</p>
+
+    <div class="code-tabs">
+      <div class="tab-buttons"><button class="tab-btn active" data-tab="java8">Java</button><button class="tab-btn" data-tab="kotlin8">Kotlin</button></div>
+      <pre class="tab-content active" data-tab="java8"><code class="language-java">import java.time.Duration;
+
+import org.springframework.boot.web.embedded.netty.NettyReactiveWebServerFactory;
+import org.springframework.boot.web.server.WebServerFactoryCustomizer;
+import org.springframework.stereotype.Component;
+
+@Component
+public class MyNettyWebServerFactoryCustomizer implements WebServerFactoryCustomizer&lt;NettyReactiveWebServerFactory&gt; {
+
+	@Override
+	public void customize(NettyReactiveWebServerFactory factory) {
+		factory.addServerCustomizers((server) -&gt; server.idleTimeout(Duration.ofSeconds(20)));
+	}
+
+}</code></pre>
+      <pre class="tab-content" data-tab="kotlin8"><code class="language-kotlin">import org.springframework.boot.web.embedded.netty.NettyReactiveWebServerFactory
+import org.springframework.boot.web.server.WebServerFactoryCustomizer
+import org.springframework.stereotype.Component
+import java.time.Duration
+
+@Component
+class MyNettyWebServerFactoryCustomizer : WebServerFactoryCustomizer&lt;NettyReactiveWebServerFactory&gt; {
+
+	override fun customize(factory: NettyReactiveWebServerFactory) {
+		factory.addServerCustomizers({ server -&gt; server.idleTimeout(Duration.ofSeconds(20)) })
+	}
+
+}</code></pre>
+    </div>
+
+    <h4 id="web.reactive.reactive-server.customizing.direct">Customizing ConfigurableReactiveWebServerFactory Directly (Tùy chỉnh ConfigurableReactiveWebServerFactory trực tiếp)</h4>
+
+    <p>Đối với các trường hợp sử dụng nâng cao yêu cầu bạn extend từ <code>ReactiveWebServerFactory</code>, bạn có thể tự expose một bean kiểu đó.</p>
+
+    <p>Các setter được cung cấp cho nhiều tùy chọn cấu hình. Một số "hook" phương thức protected cũng được cung cấp nếu bạn cần làm điều gì đó đặc biệt hơn. Xem tài liệu API <code>ConfigurableReactiveWebServerFactory</code> để biết chi tiết.</p>
+
+    <div class="admonition note">
+      <strong>Note:</strong> Các customizer được auto-configure vẫn được áp dụng cho factory tùy chỉnh của bạn, vì vậy hãy sử dụng tùy chọn đó một cách cẩn thận.
+    </div>
+
+    <h2 id="web.reactive.reactive-server-resources-configuration">Reactive Server Resources Configuration (Cấu hình tài nguyên Reactive Server)</h2>
+
+    <p>Khi auto-configure một server Reactor Netty hoặc Jetty, Spring Boot sẽ tạo các bean cụ thể cung cấp các HTTP resource cho instance server: <code>ReactorResourceFactory</code> hoặc <code>JettyResourceFactory</code>.</p>
+
+    <p>Theo mặc định, các tài nguyên đó cũng sẽ được chia sẻ với các client Reactor Netty và Jetty để có hiệu suất tối ưu, với điều kiện:</p>
+
+    <ul>
+      <li>cùng công nghệ được sử dụng cho server và client</li>
+      <li>instance client được xây dựng bằng bean <code>WebClient.Builder</code> được Spring Boot auto-configure</li>
+    </ul>
+
+    <p>Các nhà phát triển có thể override cấu hình tài nguyên cho Jetty và Reactor Netty bằng cách cung cấp một bean <code>ReactorResourceFactory</code> hoặc <code>JettyResourceFactory</code> tùy chỉnh - điều này sẽ được áp dụng cho cả các client và server.</p>
+
+    <p>Bạn có thể tìm hiểu thêm về cấu hình tài nguyên ở phía client trong phần <a href="https://docs.spring.io/spring-boot/3.5/reference/io/rest-client.html#io.rest-client.webclient.runtime" target="_blank" rel="noopener">WebClient Runtime</a>.</p>
+
+    <nav id="page-nav" class="page-nav" aria-label="Điều hướng trang"></nav>
+  </main>
+</div>
+
+<footer id="site-footer" class="site-footer"></footer>
+
+</body>
+</html>

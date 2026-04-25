@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Metrics (metrics) - Actuator REST APIs - Spring Boot 3.5.14 (Tiếng Việt)</title>
+<meta name="description" content="Bản dịch tiếng Việt của tài liệu Spring Boot 3.5.14 - Actuator endpoint: Metrics">
+<link rel="stylesheet" href="../styles.css">
+<script src="../nav.js" defer></script>
+<script src="../app.js" defer></script>
+</head>
+<body data-page="rest-api/metrics.html">
+
+<header id="site-header" class="site-header"></header>
+
+<div class="layout">
+  <aside id="sidebar" class="sidebar" aria-label="Mục lục"></aside>
+
+  <main class="main">
+    <h1>Metrics (metrics)</h1>
+
+    <p>Endpoint <code>metrics</code> cung cấp khả năng truy cập tới các metric của ứng dụng nhằm chẩn đoán xem ứng dụng đã ghi nhận những metric nào.</p>
+
+    <div class="admonition">
+      <p><strong>Lưu ý:</strong> Endpoint này <em>không</em> được thiết kế để dùng cho việc scraping ở môi trường production hay làm metrics backend. Mục đích của nó là hiển thị các metric hiện đang được đăng ký để người dùng có thể thấy những metric nào đang khả dụng, giá trị hiện tại của chúng, và liệu việc kích hoạt một số thao tác nhất định có gây ra thay đổi hay không. Đối với chẩn đoán ở production, hãy sử dụng một metrics backend bên ngoài.</p>
+    </div>
+
+    <h2 id="retrieving-metric-names">Truy xuất danh sách tên Metric</h2>
+
+    <p>Để truy xuất tên của các metric khả dụng, gửi một request <code>GET</code> tới <code>/actuator/metrics</code>, như ví dụ curl sau:</p>
+
+    <pre><code>$ curl 'http://localhost:8080/actuator/metrics' -i -X GET
+</code></pre>
+
+    <p>Response kết quả tương tự như sau:</p>
+
+    <pre><code>HTTP/1.1 200 OK
+Content-Type: application/vnd.spring-boot.actuator.v3+json
+Content-Length: 154
+
+{
+  "names" : [ "jvm.buffer.count", "jvm.buffer.memory.used", "jvm.buffer.total.capacity", "jvm.memory.committed", "jvm.memory.max", "jvm.memory.used" ]
+}
+</code></pre>
+
+    <h3 id="response-structure-names">Cấu trúc Response</h3>
+
+    <p>Response chứa các tên metric đã được đăng ký. Các trường response như sau:</p>
+
+    <table>
+      <thead>
+        <tr>
+          <th>Path</th>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><code>names</code></td>
+          <td><code>Array</code></td>
+          <td>Tên của các metric đã biết.</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <h2 id="retrieving-a-metric">Truy xuất một Metric</h2>
+
+    <p>Để truy xuất một metric cụ thể, gửi một request <code>GET</code> tới <code>/actuator/metrics/{metric.name}</code>, như ví dụ curl sau:</p>
+
+    <pre><code>$ curl 'http://localhost:8080/actuator/metrics/jvm.memory.max' -i -X GET
+</code></pre>
+
+    <p>Ví dụ trên truy xuất thông tin về metric của ứng dụng có tên <code>jvm.memory.max</code>. Response kết quả tương tự như sau:</p>
+
+    <pre><code>HTTP/1.1 200 OK
+Content-Disposition: inline;filename=f.txt
+Content-Type: application/vnd.spring-boot.actuator.v3+json
+Content-Length: 555
+
+{
+  "name" : "jvm.memory.max",
+  "description" : "The maximum amount of memory in bytes that can be used for memory management",
+  "baseUnit" : "bytes",
+  "measurements" : [ {
+    "statistic" : "VALUE",
+    "value" : 2.936012797E9
+  } ],
+  "availableTags" : [ {
+    "tag" : "area",
+    "values" : [ "heap", "nonheap" ]
+  }, {
+    "tag" : "id",
+    "values" : [ "CodeHeap 'profiled nmethods'", "G1 Old Gen", "CodeHeap 'non-profiled nmethods'", "G1 Survivor Space", "Compressed Class Space", "Metaspace", "G1 Eden Space", "CodeHeap 'non-nmethods'" ]
+  } ]
+}
+</code></pre>
+
+    <h3 id="query-parameters">Query Parameters</h3>
+
+    <p>Endpoint sử dụng các query parameter để drill-down (đào sâu) vào một metric bằng cách sử dụng các tag của nó. Ví dụ, request curl sau drill-down vào metric <code>jvm.memory.max</code> với <code>area</code> bằng <code>nonheap</code> và <code>id</code> bằng <code>Compressed Class Space</code>:</p>
+
+    <pre><code>$ curl 'http://localhost:8080/actuator/metrics/jvm.memory.max?tag=area%3Anonheap&amp;tag=id%3ACompressed+Class+Space' -i -X GET
+</code></pre>
+
+    <p>Response kết quả tương tự như sau:</p>
+
+    <pre><code>HTTP/1.1 200 OK
+Content-Disposition: inline;filename=f.txt
+Content-Type: application/vnd.spring-boot.actuator.v3+json
+Content-Length: 263
+
+{
+  "name" : "jvm.memory.max",
+  "description" : "The maximum amount of memory in bytes that can be used for memory management",
+  "baseUnit" : "bytes",
+  "measurements" : [ {
+    "statistic" : "VALUE",
+    "value" : 1.073741824E9
+  } ],
+  "availableTags" : [ ]
+}
+</code></pre>
+
+    <table>
+      <thead>
+        <tr>
+          <th>Parameter</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><code>tag</code></td>
+          <td>Một tag để dùng cho drill-down ở dạng <code>name:value</code>.</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <h3 id="response-structure-metric">Cấu trúc Response</h3>
+
+    <p>Response chứa thông tin chi tiết về metric. Các trường response như sau:</p>
+
+    <table>
+      <thead>
+        <tr>
+          <th>Path</th>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><code>name</code></td>
+          <td><code>String</code></td>
+          <td>Tên của metric.</td>
+        </tr>
+        <tr>
+          <td><code>description</code></td>
+          <td><code>String</code></td>
+          <td>Mô tả của metric.</td>
+        </tr>
+        <tr>
+          <td><code>baseUnit</code></td>
+          <td><code>String</code></td>
+          <td>Base unit (đơn vị cơ sở) của metric.</td>
+        </tr>
+        <tr>
+          <td><code>measurements</code></td>
+          <td><code>Array</code></td>
+          <td>Các measurement của metric.</td>
+        </tr>
+        <tr>
+          <td><code>measurements[].statistic</code></td>
+          <td><code>String</code></td>
+          <td>Statistic của measurement. (<code>TOTAL</code>, <code>TOTAL_TIME</code>, <code>COUNT</code>, <code>MAX</code>, <code>VALUE</code>, <code>UNKNOWN</code>, <code>ACTIVE_TASKS</code>, <code>DURATION</code>)</td>
+        </tr>
+        <tr>
+          <td><code>measurements[].value</code></td>
+          <td><code>Number</code></td>
+          <td>Giá trị của measurement.</td>
+        </tr>
+        <tr>
+          <td><code>availableTags</code></td>
+          <td><code>Array</code></td>
+          <td>Các tag khả dụng để drill-down.</td>
+        </tr>
+        <tr>
+          <td><code>availableTags[].tag</code></td>
+          <td><code>String</code></td>
+          <td>Tên của tag.</td>
+        </tr>
+        <tr>
+          <td><code>availableTags[].values</code></td>
+          <td><code>Array</code></td>
+          <td>Các giá trị có thể có của tag.</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <nav id="page-nav" class="page-nav" aria-label="Điều hướng trang"></nav>
+  </main>
+</div>
+
+<footer id="site-footer" class="site-footer"></footer>
+
+</body>
+</html>

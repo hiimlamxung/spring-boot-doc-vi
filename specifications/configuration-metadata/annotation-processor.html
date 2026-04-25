@@ -1,0 +1,368 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Annotation Processor - Spring Boot 3.5.14 (Tiếng Việt)</title>
+<meta name="description" content="Bản dịch tiếng Việt của tài liệu Spring Boot 3.5.14 - Configuration Metadata: Annotation Processor">
+<link rel="stylesheet" href="../../styles.css">
+<script src="../../nav.js" defer></script>
+<script src="../../app.js" defer></script>
+</head>
+<body data-page="specifications/configuration-metadata/annotation-processor.html">
+<header id="site-header" class="site-header"></header>
+<div class="layout">
+  <aside id="sidebar" class="sidebar" aria-label="Mục lục"></aside>
+  <main class="main">
+    <h1>Generating Your Own Metadata by Using the Annotation Processor</h1>
+
+    <h2>Tổng quan</h2>
+    <p>Bạn có thể dễ dàng tạo file configuration metadata của riêng mình từ các thành phần được đánh dấu bằng <code>@ConfigurationProperties</code> bằng cách sử dụng jar <code>spring-boot-configuration-processor</code>. Jar này bao gồm một Java annotation processor được gọi khi project của bạn được biên dịch.</p>
+
+    <h2>Cấu hình Annotation Processor</h2>
+
+    <h3>Cấu hình Maven</h3>
+    <p>Khi build với Maven, hãy cấu hình compiler plugin (phiên bản 3.12.0 trở lên) để thêm <code>spring-boot-configuration-processor</code> vào các đường dẫn annotation processor:</p>
+    <pre><code class="language-xml">&lt;project&gt;
+	&lt;build&gt;
+		&lt;plugins&gt;
+			&lt;plugin&gt;
+				&lt;groupId&gt;org.apache.maven.plugins&lt;/groupId&gt;
+				&lt;artifactId&gt;maven-compiler-plugin&lt;/artifactId&gt;
+				&lt;configuration&gt;
+					&lt;annotationProcessorPaths&gt;
+						&lt;path&gt;
+							&lt;groupId&gt;org.springframework.boot&lt;/groupId&gt;
+							&lt;artifactId&gt;spring-boot-configuration-processor&lt;/artifactId&gt;
+						&lt;/path&gt;
+					&lt;/annotationProcessorPaths&gt;
+				&lt;/configuration&gt;
+			&lt;/plugin&gt;
+		&lt;/plugins&gt;
+	&lt;/build&gt;
+&lt;/project&gt;</code></pre>
+
+    <h3>Cấu hình Gradle</h3>
+    <p>Với Gradle, một dependency phải được khai báo trong cấu hình <code>annotationProcessor</code>:</p>
+    <pre><code class="language-gradle">dependencies {
+	annotationProcessor "org.springframework.boot:spring-boot-configuration-processor"
+}</code></pre>
+
+    <h3>Cấu hình file Additional Metadata</h3>
+    <p>Nếu bạn đang sử dụng file <code>additional-spring-configuration-metadata.json</code>, task <code>compileJava</code> nên được cấu hình để phụ thuộc vào task <code>processResources</code>:</p>
+    <pre><code class="language-gradle">tasks.named('compileJava') {
+	inputs.files(tasks.named('processResources'))
+}</code></pre>
+    <p>Sự phụ thuộc này đảm bảo rằng additional metadata sẵn có khi annotation processor chạy trong quá trình biên dịch.</p>
+
+    <h3>Cấu hình AspectJ</h3>
+    <p>Nếu bạn đang sử dụng AspectJ trong project của mình, bạn cần đảm bảo rằng annotation processor chỉ chạy một lần. Với Maven, bạn có thể vô hiệu hóa annotation processing trong cấu hình <code>maven-compiler-plugin</code>:</p>
+    <pre><code class="language-xml">&lt;plugin&gt;
+	&lt;groupId&gt;org.apache.maven.plugins&lt;/groupId&gt;
+	&lt;artifactId&gt;maven-compiler-plugin&lt;/artifactId&gt;
+	&lt;configuration&gt;
+		&lt;proc&gt;none&lt;/proc&gt;
+	&lt;/configuration&gt;
+&lt;/plugin&gt;</code></pre>
+
+    <h3>Cấu hình Lombok</h3>
+    <p>Nếu bạn đang sử dụng Lombok trong project của mình, bạn cần đảm bảo rằng annotation processor của Lombok chạy trước <code>spring-boot-configuration-processor</code>. Để làm điều đó với Maven, hãy liệt kê các annotation processor theo thứ tự yêu cầu bằng cách sử dụng thuộc tính <code>annotationProcessors</code> của Maven compiler plugin. Với Gradle, hãy khai báo các dependencies trong cấu hình <code>annotationProcessor</code> theo thứ tự yêu cầu.</p>
+
+    <h2>Tự động tạo Metadata</h2>
+    <p>Processor nhận diện cả các classes và methods được đánh dấu bằng <code>@ConfigurationProperties</code>.</p>
+
+    <div class="admonition note">
+      <p><strong>Lưu ý:</strong> Các custom annotation được meta-annotated bằng <code>@ConfigurationProperties</code> không được hỗ trợ.</p>
+    </div>
+
+    <h3>Phát hiện Property</h3>
+    <ul>
+      <li>Nếu class có một constructor có tham số duy nhất, một property sẽ được tạo cho mỗi tham số constructor, trừ khi constructor được đánh dấu bằng <code>@Autowired</code>.</li>
+      <li>Nếu class có một constructor được đánh dấu rõ ràng bằng <code>@ConstructorBinding</code>, một property sẽ được tạo cho mỗi tham số constructor đó.</li>
+      <li>Ngược lại, các properties được phát hiện thông qua sự hiện diện của các getters và setters tiêu chuẩn với xử lý đặc biệt cho các kiểu collection và map (được phát hiện ngay cả khi chỉ có getter).</li>
+      <li>Annotation processor cũng hỗ trợ việc sử dụng các annotation Lombok <code>@Data</code>, <code>@Value</code>, <code>@Getter</code>, và <code>@Setter</code>.</li>
+    </ul>
+
+    <h3>Ví dụ về Class Configuration Properties</h3>
+    <p><strong>Java:</strong></p>
+    <pre><code class="language-java">import org.springframework.boot.context.properties.ConfigurationProperties;
+
+@ConfigurationProperties("my.server")
+public class MyServerProperties {
+
+	/**
+	 * Name of the server.
+	 */
+	private String name;
+
+	/**
+	 * IP address to listen to.
+	 */
+	private String ip = "127.0.0.1";
+
+	/**
+	 * Port to listen to.
+	 */
+	private int port = 9797;
+
+	// getters/setters ...
+
+	public String getName() {
+		return this.name;
+	}
+
+	public void setName(String name) {
+		this.name = name;
+	}
+
+	public String getIp() {
+		return this.ip;
+	}
+
+	public void setIp(String ip) {
+		this.ip = ip;
+	}
+
+	public int getPort() {
+		return this.port;
+	}
+
+	public void setPort(int port) {
+		this.port = port;
+	}
+
+}</code></pre>
+
+    <p><strong>Kotlin:</strong></p>
+    <pre><code class="language-kotlin">import org.springframework.boot.context.properties.ConfigurationProperties
+
+@ConfigurationProperties("my.server")
+class MyServerProperties(
+
+	/**
+	 * Name of the server.
+	 */
+	var name: String,
+
+	/**
+	 * IP address to listen to.
+	 */
+	var ip: String = "127.0.0.1",
+
+	/**
+	 * Port to listen to.
+	 */
+	var port: Int = 9797)</code></pre>
+
+    <p>Đoạn code này expose ra ba properties:</p>
+    <ul>
+      <li><code>my.server.name</code> (không có giá trị mặc định)</li>
+      <li><code>my.server.ip</code> (mặc định là <code>"127.0.0.1"</code>)</li>
+      <li><code>my.server.port</code> (mặc định là <code>9797</code>)</li>
+    </ul>
+
+    <p>Javadoc trên các fields được dùng để điền vào thuộc tính <code>description</code>. Ví dụ, mô tả của <code>my.server.ip</code> là "IP address to listen to."</p>
+
+    <div class="admonition note">
+      <p><strong>Lưu ý:</strong> Thuộc tính <code>description</code> chỉ có thể được điền khi kiểu dữ liệu sẵn có dưới dạng source code đang được biên dịch. Nó sẽ không được điền khi kiểu chỉ sẵn có dưới dạng compiled class từ một dependency. Trong những trường hợp như vậy, metadata thủ công nên được cung cấp.</p>
+    </div>
+
+    <h3>Hướng dẫn quan trọng</h3>
+    <ul>
+      <li>Chỉ sử dụng plain text với Javadoc của field <code>@ConfigurationProperties</code>, vì chúng không được xử lý trước khi được thêm vào JSON.</li>
+      <li>Nếu bạn sử dụng <code>@ConfigurationProperties</code> với record class, mô tả của các record component nên được cung cấp thông qua thẻ Javadoc <code>@param</code> ở cấp độ class.</li>
+    </ul>
+
+    <h3>Phát hiện giá trị mặc định</h3>
+    <p>Annotation processor áp dụng các heuristic để trích xuất giá trị mặc định từ source model:</p>
+    <ul>
+      <li>Giá trị mặc định chỉ có thể được trích xuất khi kiểu sẵn có dưới dạng source code đang được biên dịch.</li>
+      <li>Chúng sẽ không được trích xuất khi kiểu chỉ sẵn có dưới dạng compiled class từ một dependency.</li>
+      <li>Giá trị mặc định phải được cung cấp một cách tĩnh (đừng tham chiếu đến một constant được định nghĩa trong class khác).</li>
+      <li>Annotation processor không thể tự động phát hiện giá trị mặc định cho <code>Collections</code>.</li>
+    </ul>
+
+    <h3>Ví dụ với Collections và Enums</h3>
+    <p><strong>Java:</strong></p>
+    <pre><code class="language-java">import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.List;
+
+import org.springframework.boot.context.properties.ConfigurationProperties;
+
+@ConfigurationProperties("my.messaging")
+public class MyMessagingProperties {
+
+	private List&lt;String&gt; addresses = new ArrayList&lt;&gt;(Arrays.asList("a", "b"));
+
+	private ContainerType containerType = ContainerType.SIMPLE;
+
+	// getters/setters ...
+
+	public List&lt;String&gt; getAddresses() {
+		return this.addresses;
+	}
+
+	public void setAddresses(List&lt;String&gt; addresses) {
+		this.addresses = addresses;
+	}
+
+	public ContainerType getContainerType() {
+		return this.containerType;
+	}
+
+	public void setContainerType(ContainerType containerType) {
+		this.containerType = containerType;
+	}
+
+	public enum ContainerType {
+
+		SIMPLE, DIRECT
+
+	}
+
+}</code></pre>
+
+    <p><strong>Kotlin:</strong></p>
+    <pre><code class="language-kotlin">import org.springframework.boot.context.properties.ConfigurationProperties
+import java.util.Arrays
+
+@ConfigurationProperties("my.messaging")
+class MyMessagingProperties(
+
+	val addresses: List&lt;String&gt; = ArrayList(Arrays.asList("a", "b")),
+
+	var containerType: ContainerType = ContainerType.SIMPLE) {
+
+	enum class ContainerType {
+		SIMPLE, DIRECT
+	}
+}</code></pre>
+
+    <h3>Cung cấp Metadata thủ công cho Collections</h3>
+    <p>Để tài liệu hóa các giá trị mặc định cho các property có collection, hãy thêm nội dung sau vào manual metadata:</p>
+    <pre><code class="language-json">{"properties": [
+	{
+		"name": "my.messaging.addresses",
+		"defaultValue": ["a", "b"]
+	},
+	{
+		"name": "my.messaging.container-type",
+		"defaultValue": "simple"
+	}
+]}</code></pre>
+
+    <div class="admonition note">
+      <p><strong>Lưu ý:</strong> Chỉ có <code>name</code> của property là bắt buộc để tài liệu hóa additional metadata cho các property hiện có.</p>
+    </div>
+
+    <h2>Nested Properties</h2>
+    <p>Annotation processor tự động xem các inner class như là các nested properties. Thay vì tài liệu hóa các property ở gốc của namespace, bạn có thể tạo một sub-namespace.</p>
+
+    <h3>Ví dụ với Nested Classes</h3>
+    <p><strong>Java:</strong></p>
+    <pre><code class="language-java">import org.springframework.boot.context.properties.ConfigurationProperties;
+
+@ConfigurationProperties("my.server")
+public class MyServerProperties {
+
+	private String name;
+
+	private Host host;
+
+	// getters/setters ...
+
+	public String getName() {
+		return this.name;
+	}
+
+	public void setName(String name) {
+		this.name = name;
+	}
+
+	public Host getHost() {
+		return this.host;
+	}
+
+	public void setHost(Host host) {
+		this.host = host;
+	}
+
+	public static class Host {
+
+		private String ip;
+
+		private int port;
+
+		// getters/setters ...
+
+		public String getIp() {
+			return this.ip;
+		}
+
+		public void setIp(String ip) {
+			this.ip = ip;
+		}
+
+		public int getPort() {
+			return this.port;
+		}
+
+		public void setPort(int port) {
+			this.port = port;
+		}
+
+	}
+
+}</code></pre>
+
+    <p><strong>Kotlin:</strong></p>
+    <pre><code class="language-kotlin">import org.springframework.boot.context.properties.ConfigurationProperties
+
+@ConfigurationProperties("my.server")
+class MyServerProperties(
+	var name: String,
+	var host: Host) {
+
+	class Host(val ip: String, val port: Int = 0)
+
+}</code></pre>
+
+    <p>Đoạn code này tạo ra thông tin metadata cho:</p>
+    <ul>
+      <li><code>my.server.name</code></li>
+      <li><code>my.server.host.ip</code></li>
+      <li><code>my.server.host.port</code></li>
+    </ul>
+
+    <p>Bạn có thể sử dụng annotation <code>@NestedConfigurationProperty</code> trên một field hoặc một getter method để chỉ ra rằng một class thông thường (không phải inner class) nên được xử lý như thể nó là nested.</p>
+
+    <div class="admonition note">
+      <p><strong>Lưu ý:</strong> Điều này không có tác động đối với collections và maps, vì những kiểu đó được tự động nhận diện, và một metadata property duy nhất được tạo cho mỗi cái.</p>
+    </div>
+
+    <h2>Thêm Additional Metadata</h2>
+    <p>Việc xử lý configuration file của Spring Boot khá linh hoạt, và thường thì các property có thể tồn tại mà không bị bind vào một bean <code>@ConfigurationProperties</code>. Bạn cũng có thể cần điều chỉnh một số thuộc tính của một key hiện có hoặc bỏ qua hoàn toàn key đó.</p>
+
+    <p>Để hỗ trợ các trường hợp như vậy và cho phép bạn cung cấp các "hint" tùy chỉnh, annotation processor tự động merge các item từ <code>META-INF/additional-spring-configuration-metadata.json</code> vào file metadata chính.</p>
+
+    <h3>Hành vi</h3>
+    <ul>
+      <li>Nếu bạn tham chiếu đến một property đã được tự động phát hiện, description, default value, và deprecation information sẽ được ghi đè, nếu được chỉ định.</li>
+      <li>Nếu khai báo property thủ công không được nhận diện trong module hiện tại, nó sẽ được thêm vào dưới dạng property mới.</li>
+    </ul>
+
+    <h3>Định dạng file</h3>
+    <p>Định dạng của file <code>additional-spring-configuration-metadata.json</code> hoàn toàn giống với file <code>spring-configuration-metadata.json</code> thông thường.</p>
+
+    <p>Các item nằm trong section "ignored.properties" sẽ bị loại bỏ khỏi section "properties" của file <code>spring-configuration-metadata.json</code> được sinh ra.</p>
+
+    <h3>File tùy chọn</h3>
+    <p>File additional properties là tùy chọn. Nếu bạn không có additional properties nào, thì đừng thêm file này.</p>
+
+    <nav id="page-nav" class="page-nav" aria-label="Điều hướng trang"></nav>
+  </main>
+</div>
+<footer id="site-footer" class="site-footer"></footer>
+</body>
+</html>

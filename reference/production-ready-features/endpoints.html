@@ -1,0 +1,1052 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Endpoints - Spring Boot 3.5.14 (Tiếng Việt)</title>
+<meta name="description" content="Bản dịch tiếng Việt của tài liệu Spring Boot 3.5.14 - Endpoints">
+<link rel="stylesheet" href="../../styles.css">
+<script src="../../nav.js" defer></script>
+<script src="../../app.js" defer></script>
+</head>
+<body data-page="reference/production-ready-features/endpoints.html">
+
+<header id="site-header" class="site-header"></header>
+
+<div class="layout">
+  <aside id="sidebar" class="sidebar" aria-label="Mục lục"></aside>
+
+  <main class="main">
+    <h1>Endpoints</h1>
+
+    <p>Các actuator endpoint cho phép bạn giám sát và tương tác với ứng dụng của mình. Spring Boot bao gồm nhiều endpoint sẵn có và cho phép bạn tạo các endpoint tùy chỉnh. Ví dụ, endpoint <code>health</code> cung cấp thông tin sức khỏe (health) cơ bản của ứng dụng.</p>
+
+    <p>Bạn có thể kiểm soát quyền truy cập đối với từng endpoint và phơi bày (expose) chúng qua HTTP hoặc JMX. Một endpoint khả dụng khi quyền truy cập tới nó được cho phép và nó được expose. Theo mặc định, các endpoint được ánh xạ tới tiền tố <code>/actuator</code>. Ví dụ, endpoint <code>health</code> được ánh xạ tới <code>/actuator/health</code>.</p>
+
+    <div class="admonition tip">
+      <div class="admonition-title">MẸO</div>
+      <p>Để tìm hiểu thêm về API endpoint của Actuator, vui lòng tham khảo <a href="https://docs.spring.io/spring-boot/3.5/api/rest/actuator/index.html">tài liệu API tương ứng</a>.</p>
+    </div>
+
+    <h2 id="built-in-endpoints">Các endpoint có sẵn (Built-in)</h2>
+
+    <p>Các endpoint không phụ thuộc công nghệ sau đây có sẵn:</p>
+
+    <table>
+      <thead>
+        <tr><th>ID</th><th>Mô tả</th></tr>
+      </thead>
+      <tbody>
+        <tr><td><code>auditevents</code></td><td>Phơi bày thông tin các sự kiện audit cho ứng dụng hiện tại. Yêu cầu một bean <code>AuditEventRepository</code>.</td></tr>
+        <tr><td><code>beans</code></td><td>Hiển thị danh sách đầy đủ tất cả các Spring bean trong ứng dụng của bạn.</td></tr>
+        <tr><td><code>caches</code></td><td>Phơi bày các cache khả dụng.</td></tr>
+        <tr><td><code>conditions</code></td><td>Hiển thị các điều kiện được đánh giá trên các class cấu hình và auto-configuration cùng lý do tại sao chúng khớp hoặc không khớp.</td></tr>
+        <tr><td><code>configprops</code></td><td>Hiển thị danh sách hợp nhất tất cả <code>@ConfigurationProperties</code>. Có áp dụng sanitization (làm sạch giá trị nhạy cảm).</td></tr>
+        <tr><td><code>env</code></td><td>Phơi bày các property từ <code>ConfigurableEnvironment</code> của Spring. Có áp dụng sanitization.</td></tr>
+        <tr><td><code>flyway</code></td><td>Hiển thị các Flyway database migration đã được áp dụng. Yêu cầu một hoặc nhiều bean <code>Flyway</code>.</td></tr>
+        <tr><td><code>health</code></td><td>Hiển thị thông tin sức khỏe của ứng dụng.</td></tr>
+        <tr><td><code>httpexchanges</code></td><td>Hiển thị thông tin trao đổi HTTP (mặc định 100 lượt request-response gần nhất). Yêu cầu một bean <code>HttpExchangeRepository</code>.</td></tr>
+        <tr><td><code>info</code></td><td>Hiển thị thông tin tùy ý của ứng dụng.</td></tr>
+        <tr><td><code>integrationgraph</code></td><td>Hiển thị đồ thị Spring Integration. Yêu cầu phụ thuộc <code>spring-integration-core</code>.</td></tr>
+        <tr><td><code>loggers</code></td><td>Hiển thị và sửa đổi cấu hình logger trong ứng dụng.</td></tr>
+        <tr><td><code>liquibase</code></td><td>Hiển thị các Liquibase database migration đã được áp dụng. Yêu cầu một hoặc nhiều bean <code>Liquibase</code>.</td></tr>
+        <tr><td><code>metrics</code></td><td>Hiển thị thông tin metrics cho ứng dụng hiện tại.</td></tr>
+        <tr><td><code>mappings</code></td><td>Hiển thị danh sách hợp nhất tất cả các path <code>@RequestMapping</code>.</td></tr>
+        <tr><td><code>quartz</code></td><td>Hiển thị thông tin về các job Quartz Scheduler. Có áp dụng sanitization.</td></tr>
+        <tr><td><code>scheduledtasks</code></td><td>Hiển thị các tác vụ định kỳ (scheduled tasks) trong ứng dụng.</td></tr>
+        <tr><td><code>sessions</code></td><td>Cho phép truy xuất và xóa các session người dùng từ kho session do Spring Session hỗ trợ. Yêu cầu ứng dụng web dạng servlet sử dụng Spring Session.</td></tr>
+        <tr><td><code>shutdown</code></td><td>Cho phép ứng dụng tắt một cách graceful. Chỉ hoạt động với gói jar. Bị tắt theo mặc định.</td></tr>
+        <tr><td><code>startup</code></td><td>Hiển thị dữ liệu các bước khởi động được thu thập bởi <code>ApplicationStartup</code>. Yêu cầu cấu hình <code>SpringApplication</code> với <code>BufferingApplicationStartup</code>.</td></tr>
+        <tr><td><code>threaddump</code></td><td>Thực hiện thread dump.</td></tr>
+      </tbody>
+    </table>
+
+    <p>Nếu ứng dụng của bạn là ứng dụng web (Spring MVC, Spring WebFlux, hoặc Jersey), bạn có thể sử dụng các endpoint bổ sung sau:</p>
+
+    <table>
+      <thead>
+        <tr><th>ID</th><th>Mô tả</th></tr>
+      </thead>
+      <tbody>
+        <tr><td><code>heapdump</code></td><td>Trả về một file heap dump. Định dạng HPROF trên HotSpot JVM, định dạng PHD trên OpenJ9 JVM.</td></tr>
+        <tr><td><code>logfile</code></td><td>Trả về nội dung file log (nếu thuộc tính <code>logging.file.name</code> hoặc <code>logging.file.path</code> đã được thiết lập). Hỗ trợ HTTP <code>Range</code> header để truy xuất một phần nội dung file log.</td></tr>
+        <tr><td><code>prometheus</code></td><td>Phơi bày metrics ở định dạng có thể được scrape bởi Prometheus server. Yêu cầu phụ thuộc <code>micrometer-registry-prometheus</code>.</td></tr>
+      </tbody>
+    </table>
+
+    <h2 id="controlling-access">Kiểm soát truy cập tới các endpoint</h2>
+
+    <p>Theo mặc định, quyền truy cập tới tất cả các endpoint ngoại trừ <code>shutdown</code> và <code>heapdump</code> là không hạn chế (unrestricted). Bạn có thể cấu hình quyền truy cập cho phép bằng cách sử dụng thuộc tính <code>management.endpoint.&lt;id&gt;.access</code>. Ví dụ, sau đây cho phép truy cập không hạn chế tới endpoint <code>shutdown</code>:</p>
+
+    <div class="code-block-wrapper"><div class="code-tabs"><button class="code-tab active">Properties</button><button class="code-tab">YAML</button></div><div class="code-tab-content active"><pre><code>management.endpoint.shutdown.access=unrestricted</code></pre></div><div class="code-tab-content"><pre><code>management:
+  endpoint:
+    shutdown:
+      access: unrestricted</code></pre></div></div>
+
+    <p>Nếu bạn muốn đăng ký theo kiểu opt-in thay vì opt-out, hãy đặt <code>management.endpoints.access.default</code> thành <code>none</code> và sử dụng các thuộc tính <code>management.endpoint.&lt;id&gt;.access</code> riêng để chọn các endpoint được phép. Ví dụ, sau đây cho phép truy cập read-only tới endpoint <code>loggers</code> và từ chối truy cập tới mọi endpoint khác:</p>
+
+    <div class="code-block-wrapper"><div class="code-tabs"><button class="code-tab active">Properties</button><button class="code-tab">YAML</button></div><div class="code-tab-content active"><pre><code>management.endpoints.access.default=none
+management.endpoint.loggers.access=read-only</code></pre></div><div class="code-tab-content"><pre><code>management:
+  endpoints:
+    access:
+      default: none
+  endpoint:
+    loggers:
+      access: read-only</code></pre></div></div>
+
+    <div class="admonition note">
+      <div class="admonition-title">LƯU Ý</div>
+      <p>Các endpoint không thể truy cập được loại bỏ hoàn toàn khỏi application context.</p>
+    </div>
+
+    <h3 id="limiting-access">Giới hạn quyền truy cập</h3>
+
+    <p>Quyền truy cập endpoint trên toàn bộ ứng dụng có thể được giới hạn bằng cách sử dụng <code>management.endpoints.access.max-permitted</code>. Thuộc tính này có quyền ưu tiên cao hơn so với cài đặt cho từng endpoint. Đặt nó thành <code>none</code> sẽ làm cho tất cả các endpoint không thể truy cập. Đặt nó thành <code>read-only</code> sẽ chỉ cho phép truy cập đọc tới các endpoint.</p>
+
+    <p>Đối với <code>@Endpoint</code>, <code>@JmxEndpoint</code>, và <code>@WebEndpoint</code>, truy cập đọc tương đương với các method được annotate bằng <code>@ReadOperation</code>. Đối với <code>@ControllerEndpoint</code> và <code>@RestControllerEndpoint</code>, truy cập đọc tương đương với các request mapping xử lý các request <code>GET</code> và <code>HEAD</code>.</p>
+
+    <h2 id="exposing-endpoints">Phơi bày Endpoints</h2>
+
+    <p>Theo mặc định, chỉ endpoint <code>health</code> được phơi bày qua HTTP và JMX. Để thay đổi các endpoint nào được phơi bày, hãy sử dụng các thuộc tính <code>include</code> và <code>exclude</code> đặc thù theo công nghệ sau:</p>
+
+    <table>
+      <thead>
+        <tr><th>Property</th><th>Mặc định</th></tr>
+      </thead>
+      <tbody>
+        <tr><td><code>management.endpoints.jmx.exposure.exclude</code></td><td></td></tr>
+        <tr><td><code>management.endpoints.jmx.exposure.include</code></td><td><code>health</code></td></tr>
+        <tr><td><code>management.endpoints.web.exposure.exclude</code></td><td></td></tr>
+        <tr><td><code>management.endpoints.web.exposure.include</code></td><td><code>health</code></td></tr>
+      </tbody>
+    </table>
+
+    <p>Thuộc tính <code>include</code> liệt kê các ID của những endpoint được phơi bày. Thuộc tính <code>exclude</code> liệt kê các ID của những endpoint không nên được phơi bày. Thuộc tính <code>exclude</code> có ưu tiên cao hơn thuộc tính <code>include</code>. Cả hai thuộc tính <code>include</code> và <code>exclude</code> đều có thể được cấu hình bằng danh sách các ID endpoint.</p>
+
+    <p>Ví dụ, để chỉ phơi bày các endpoint <code>health</code> và <code>info</code> qua JMX, hãy sử dụng thuộc tính sau:</p>
+
+    <div class="code-block-wrapper"><div class="code-tabs"><button class="code-tab active">Properties</button><button class="code-tab">YAML</button></div><div class="code-tab-content active"><pre><code>management.endpoints.jmx.exposure.include=health,info</code></pre></div><div class="code-tab-content"><pre><code>management:
+  endpoints:
+    jmx:
+      exposure:
+        include: "health,info"</code></pre></div></div>
+
+    <p><code>*</code> có thể được sử dụng để chọn tất cả các endpoint. Ví dụ, để phơi bày mọi thứ qua HTTP ngoại trừ các endpoint <code>env</code> và <code>beans</code>, hãy sử dụng các thuộc tính sau:</p>
+
+    <div class="code-block-wrapper"><div class="code-tabs"><button class="code-tab active">Properties</button><button class="code-tab">YAML</button></div><div class="code-tab-content active"><pre><code>management.endpoints.web.exposure.include=*
+management.endpoints.web.exposure.exclude=env,beans</code></pre></div><div class="code-tab-content"><pre><code>management:
+  endpoints:
+    web:
+      exposure:
+        include: "*"
+        exclude: "env,beans"</code></pre></div></div>
+
+    <div class="admonition note">
+      <div class="admonition-title">LƯU Ý</div>
+      <p><code>*</code> có ý nghĩa đặc biệt trong YAML, vì vậy hãy nhớ thêm dấu nháy nếu bạn muốn include (hoặc exclude) tất cả các endpoint.</p>
+    </div>
+
+    <div class="admonition note">
+      <div class="admonition-title">LƯU Ý</div>
+      <p>Nếu ứng dụng của bạn được phơi bày công khai, chúng tôi đặc biệt khuyến nghị bạn cũng nên <a href="#security">bảo mật các endpoint</a>.</p>
+    </div>
+
+    <div class="admonition tip">
+      <div class="admonition-title">MẸO</div>
+      <p>Nếu bạn muốn triển khai chiến lược phơi bày endpoint của riêng mình, bạn có thể đăng ký một bean <code>EndpointFilter</code>.</p>
+    </div>
+
+    <h2 id="security">Bảo mật</h2>
+
+    <p>Vì lý do bảo mật, chỉ endpoint <code>/health</code> được phơi bày qua HTTP theo mặc định. Bạn có thể sử dụng thuộc tính <code>management.endpoints.web.exposure.include</code> để cấu hình các endpoint được phơi bày.</p>
+
+    <div class="admonition warn">
+      <div class="admonition-title">CẢNH BÁO</div>
+      <p>Trước khi đặt thuộc tính <code>management.endpoints.web.exposure.include</code>, hãy đảm bảo rằng các actuator được phơi bày không chứa thông tin nhạy cảm hoặc được đặt sau firewall, hoặc được bảo mật bằng cái gì đó như Spring Security.</p>
+    </div>
+
+    <p>Nếu Spring Security có trên classpath và không có bean <code>SecurityFilterChain</code> nào khác hiện diện, tất cả các actuator ngoại trừ <code>/health</code> đều được bảo mật bởi Spring Boot auto-configuration. Nếu bạn định nghĩa một bean <code>SecurityFilterChain</code> tùy chỉnh, Spring Boot auto-configuration sẽ rút lui và cho phép bạn kiểm soát hoàn toàn các quy tắc truy cập actuator.</p>
+
+    <p>Nếu bạn muốn cấu hình các quy tắc bảo mật tùy chỉnh chỉ áp dụng cho các endpoint, Spring Boot cung cấp các phương thức <code>EndpointRequest</code> tiện ích có thể được sử dụng với Spring Security. Một cấu hình Spring Security điển hình có thể trông như ví dụ sau:</p>
+
+    <div class="code-block-wrapper"><div class="code-tabs"><button class="code-tab active">Java</button><button class="code-tab">Kotlin</button></div><div class="code-tab-content active"><pre><code>import org.springframework.boot.actuate.autoconfigure.security.servlet.EndpointRequest;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Configuration;
+import org.springframework.security.config.annotation.web.builders.HttpSecurity;
+import org.springframework.security.web.SecurityFilterChain;
+
+import static org.springframework.security.config.Customizer.withDefaults;
+
+@Configuration(proxyBeanMethods = false)
+public class MySecurityConfiguration {
+
+	@Bean
+	public SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
+		http.securityMatcher(EndpointRequest.toAnyEndpoint());
+		http.authorizeHttpRequests((requests) -&gt; requests.anyRequest().hasRole("ENDPOINT_ADMIN"));
+		http.httpBasic(withDefaults());
+		return http.build();
+	}
+
+}</code></pre></div><div class="code-tab-content"><pre><code>import org.springframework.boot.actuate.autoconfigure.security.servlet.EndpointRequest
+import org.springframework.context.annotation.Bean
+import org.springframework.context.annotation.Configuration
+import org.springframework.security.config.Customizer.withDefaults
+import org.springframework.security.config.annotation.web.builders.HttpSecurity
+import org.springframework.security.web.SecurityFilterChain
+
+@Configuration(proxyBeanMethods = false)
+class MySecurityConfiguration {
+
+	@Bean
+	fun securityFilterChain(http: HttpSecurity): SecurityFilterChain {
+		http.securityMatcher(EndpointRequest.toAnyEndpoint()).authorizeHttpRequests { requests -&gt;
+			requests.anyRequest().hasRole("ENDPOINT_ADMIN")
+		}
+		http.httpBasic(withDefaults())
+		return http.build()
+	}
+
+}</code></pre></div></div>
+
+    <p>Cấu hình ví dụ trước đó sử dụng <code>EndpointRequest.toAnyEndpoint()</code> để khớp một request với bất kỳ endpoint nào và sau đó đảm bảo rằng tất cả đều có role <code>ENDPOINT_ADMIN</code>. Một số phương thức matcher khác cũng có sẵn trên <code>EndpointRequest</code>. Xem tài liệu API (<a href="https://docs.spring.io/spring-boot/3.5.14/api/java/org/springframework/boot/actuate/autoconfigure/security/servlet/EndpointRequest.html">HTML</a>) để biết chi tiết.</p>
+
+    <p>Nếu bạn triển khai ứng dụng phía sau firewall, bạn có thể muốn tất cả các actuator endpoint của mình có thể truy cập mà không yêu cầu xác thực. Bạn có thể làm điều này bằng cách thay đổi thuộc tính <code>management.endpoints.web.exposure.include</code>, như sau:</p>
+
+    <div class="code-block-wrapper"><div class="code-tabs"><button class="code-tab active">Properties</button><button class="code-tab">YAML</button></div><div class="code-tab-content active"><pre><code>management.endpoints.web.exposure.include=*</code></pre></div><div class="code-tab-content"><pre><code>management:
+  endpoints:
+    web:
+      exposure:
+        include: "*"</code></pre></div></div>
+
+    <p>Ngoài ra, nếu Spring Security có mặt, bạn cần thêm cấu hình tùy chỉnh cho phép truy cập không xác thực tới các endpoint, như sau:</p>
+
+    <div class="code-block-wrapper"><div class="code-tabs"><button class="code-tab active">Java</button><button class="code-tab">Kotlin</button></div><div class="code-tab-content active"><pre><code>import org.springframework.boot.actuate.autoconfigure.security.servlet.EndpointRequest;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Configuration;
+import org.springframework.security.config.annotation.web.builders.HttpSecurity;
+import org.springframework.security.web.SecurityFilterChain;
+
+@Configuration(proxyBeanMethods = false)
+public class MySecurityConfiguration {
+
+	@Bean
+	public SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
+		http.securityMatcher(EndpointRequest.toAnyEndpoint());
+		http.authorizeHttpRequests((requests) -&gt; requests.anyRequest().permitAll());
+		return http.build();
+	}
+
+}</code></pre></div><div class="code-tab-content"><pre><code>import org.springframework.boot.actuate.autoconfigure.security.servlet.EndpointRequest
+import org.springframework.context.annotation.Bean
+import org.springframework.context.annotation.Configuration
+import org.springframework.security.config.annotation.web.builders.HttpSecurity
+import org.springframework.security.web.SecurityFilterChain
+
+@Configuration(proxyBeanMethods = false)
+class MySecurityConfiguration {
+
+	@Bean
+	fun securityFilterChain(http: HttpSecurity): SecurityFilterChain {
+		http.securityMatcher(EndpointRequest.toAnyEndpoint()).authorizeHttpRequests { requests -&gt;
+			requests.anyRequest().permitAll()
+		}
+		return http.build()
+	}
+
+}</code></pre></div></div>
+
+    <div class="admonition note">
+      <div class="admonition-title">LƯU Ý</div>
+      <p>Trong cả hai ví dụ trên, cấu hình chỉ áp dụng cho các actuator endpoint. Vì Spring Boot auto-configuration sẽ rút lui khi có mặt bất kỳ bean <code>SecurityFilterChain</code> nào, bạn sẽ cần cấu hình thêm một <code>SecurityFilterChain</code> với các quy tắc áp dụng cho phần còn lại của ứng dụng.</p>
+    </div>
+
+    <h3 id="csrf-protection">Bảo vệ CSRF</h3>
+
+    <p>Vì Spring Boot phụ thuộc vào các giá trị mặc định của Spring Security, bảo vệ CSRF được bật theo mặc định. Điều này có nghĩa là các actuator endpoint yêu cầu một <code>POST</code> (các endpoint shutdown và loggers), <code>PUT</code>, hoặc <code>DELETE</code> sẽ trả về 403 (forbidden) khi sử dụng cấu hình bảo mật mặc định.</p>
+
+    <div class="admonition note">
+      <div class="admonition-title">LƯU Ý</div>
+      <p>Chúng tôi khuyến nghị chỉ tắt hoàn toàn bảo vệ CSRF nếu bạn đang tạo một service được sử dụng bởi các client không phải trình duyệt.</p>
+    </div>
+
+    <p>Bạn có thể tìm thêm thông tin về bảo vệ CSRF trong <a href="https://docs.spring.io/spring-security/reference/6.5/features/exploits/csrf.html">Spring Security Reference Guide</a>.</p>
+
+    <h2 id="configuring-endpoints">Cấu hình Endpoints</h2>
+
+    <p>Các endpoint tự động cache phản hồi cho các thao tác đọc không nhận tham số. Để cấu hình thời lượng mà một endpoint cache phản hồi, hãy sử dụng thuộc tính <code>cache.time-to-live</code>. Ví dụ sau đặt thời gian sống của bộ nhớ cache cho endpoint <code>beans</code> thành 10 giây:</p>
+
+    <div class="code-block-wrapper"><div class="code-tabs"><button class="code-tab active">Properties</button><button class="code-tab">YAML</button></div><div class="code-tab-content active"><pre><code>management.endpoint.beans.cache.time-to-live=10s</code></pre></div><div class="code-tab-content"><pre><code>management:
+  endpoint:
+    beans:
+      cache:
+        time-to-live: "10s"</code></pre></div></div>
+
+    <div class="admonition note">
+      <div class="admonition-title">LƯU Ý</div>
+      <p>Tiền tố <code>management.endpoint.&lt;name&gt;</code> xác định duy nhất endpoint đang được cấu hình.</p>
+    </div>
+
+    <h2 id="sanitize-sensitive-values">Làm sạch các giá trị nhạy cảm (Sanitize Sensitive Values)</h2>
+
+    <p>Thông tin được trả về từ các endpoint <code>/env</code>, <code>/configprops</code> và <code>/quartz</code> có thể nhạy cảm, vì vậy theo mặc định, các giá trị luôn được làm sạch hoàn toàn (thay thế bằng <code>******</code>).</p>
+
+    <p>Việc xem các giá trị chưa được làm sạch chỉ có thể thực hiện khi:</p>
+    <ul>
+      <li>Thuộc tính <code>show-values</code> đã được đặt thành một giá trị khác <code>never</code></li>
+      <li>Không có bean <code>SanitizingFunction</code> tùy chỉnh nào được áp dụng</li>
+    </ul>
+
+    <p>Thuộc tính <code>show-values</code> có thể được cấu hình thành một trong các giá trị sau:</p>
+    <ul>
+      <li><code>never</code> - các giá trị luôn được làm sạch hoàn toàn (thay thế bằng <code>******</code>)</li>
+      <li><code>always</code> - các giá trị được hiển thị cho tất cả người dùng (miễn là không có bean <code>SanitizingFunction</code> nào áp dụng)</li>
+      <li><code>when-authorized</code> - các giá trị được hiển thị chỉ tới người dùng đã ủy quyền (miễn là không có bean <code>SanitizingFunction</code> nào áp dụng)</li>
+    </ul>
+
+    <p>Đối với các endpoint HTTP, một người dùng được coi là đã ủy quyền nếu họ đã được xác thực và có các role được cấu hình. Theo mặc định, bất kỳ người dùng đã xác thực nào cũng được ủy quyền. Các role có thể được cấu hình bằng cách sử dụng thuộc tính <code>roles</code>.</p>
+
+    <div class="admonition note">
+      <div class="admonition-title">LƯU Ý</div>
+      <p>Đối với các endpoint JMX, tất cả người dùng đều được ủy quyền và các giá trị luôn được hiển thị, bất kể giá trị của thuộc tính <code>show-values</code>.</p>
+    </div>
+
+    <p>Ví dụ, ảnh chụp đoạn code sau đây cho phép tất cả người dùng có role <code>admin</code> xem các giá trị từ endpoint <code>env</code> ở dạng nguyên bản. Người dùng không được ủy quyền hoặc người dùng không có role <code>admin</code> sẽ chỉ thấy các giá trị đã được làm sạch.</p>
+
+    <div class="code-block-wrapper"><div class="code-tabs"><button class="code-tab active">Properties</button><button class="code-tab">YAML</button></div><div class="code-tab-content active"><pre><code>management.endpoint.env.show-values=when-authorized
+management.endpoint.env.roles=admin</code></pre></div><div class="code-tab-content"><pre><code>management:
+  endpoint:
+    env:
+      show-values: when-authorized
+      roles: "admin"</code></pre></div></div>
+
+    <h2 id="hypermedia">Hypermedia cho Actuator Web Endpoints</h2>
+
+    <p>Một "discovery page" được thêm vào với các link đến tất cả các endpoint. Trang khám phá có sẵn tại <code>/actuator</code> theo mặc định.</p>
+
+    <p>Để tắt trang khám phá, hãy thêm thuộc tính sau vào file cấu hình ứng dụng của bạn:</p>
+
+    <div class="code-block-wrapper"><div class="code-tabs"><button class="code-tab active">Properties</button><button class="code-tab">YAML</button></div><div class="code-tab-content active"><pre><code>management.endpoints.web.discovery.enabled=false</code></pre></div><div class="code-tab-content"><pre><code>management:
+  endpoints:
+    web:
+      discovery:
+        enabled: false</code></pre></div></div>
+
+    <p>Khi một management context path tùy chỉnh đã được cấu hình, trang khám phá sẽ tự động chuyển từ <code>/actuator</code> đến gốc của management context. Ví dụ, nếu management context path là <code>/management</code>, trang khám phá có sẵn tại <code>/management</code>. Khi management context path được đặt thành <code>/</code>, trang khám phá bị tắt để ngăn xung đột với các mapping khác.</p>
+
+    <h2 id="cors-support">Hỗ trợ CORS</h2>
+
+    <p>Cross-Origin Resource Sharing (CORS) là một <a href="https://www.w3.org/TR/cors/">đặc tả W3C</a> cho phép bạn chỉ định một cách linh hoạt loại request cross-domain nào được ủy quyền. Nếu bạn sử dụng Spring MVC hoặc Spring WebFlux, bạn có thể cấu hình các actuator web endpoint để hỗ trợ các kịch bản như vậy.</p>
+
+    <p>Hỗ trợ CORS bị tắt theo mặc định và chỉ được bật khi thuộc tính <code>management.endpoints.web.cors.allowed-origins</code> đã được đặt. Cấu hình sau cho phép các request <code>GET</code> và <code>POST</code> từ domain <code>example.com</code>:</p>
+
+    <div class="code-block-wrapper"><div class="code-tabs"><button class="code-tab active">Properties</button><button class="code-tab">YAML</button></div><div class="code-tab-content active"><pre><code>management.endpoints.web.cors.allowed-origins=https://example.com
+management.endpoints.web.cors.allowed-methods=GET,POST</code></pre></div><div class="code-tab-content"><pre><code>management:
+  endpoints:
+    web:
+      cors:
+        allowed-origins: "https://example.com"
+        allowed-methods: "GET,POST"</code></pre></div></div>
+
+    <div class="admonition tip">
+      <div class="admonition-title">MẸO</div>
+      <p>Xem <a href="https://docs.spring.io/spring-boot/3.5.14/api/java/org/springframework/boot/actuate/autoconfigure/endpoint/web/CorsEndpointProperties.html"><code>CorsEndpointProperties</code></a> để biết danh sách đầy đủ các tùy chọn.</p>
+    </div>
+
+    <h2 id="custom-endpoints">Triển khai Endpoint tùy chỉnh</h2>
+
+    <p>Nếu bạn thêm một <code>@Bean</code> được annotate bằng <code>@Endpoint</code>, mọi method được annotate bằng <code>@ReadOperation</code>, <code>@WriteOperation</code>, hoặc <code>@DeleteOperation</code> sẽ tự động được phơi bày qua JMX và, trong một ứng dụng web, qua HTTP. Các endpoint có thể được phơi bày qua HTTP bằng cách sử dụng Jersey, Spring MVC, hoặc Spring WebFlux. Nếu cả Jersey và Spring MVC đều khả dụng, Spring MVC sẽ được sử dụng.</p>
+
+    <p>Ví dụ sau phơi bày một thao tác đọc trả về một đối tượng tùy chỉnh:</p>
+
+    <div class="code-block-wrapper"><div class="code-tabs"><button class="code-tab active">Java</button><button class="code-tab">Kotlin</button></div><div class="code-tab-content active"><pre><code>@ReadOperation
+public CustomData getData() {
+	return new CustomData("test", 5);
+}</code></pre></div><div class="code-tab-content"><pre><code>@ReadOperation
+fun getData(): CustomData {
+	return CustomData("test", 5)
+}</code></pre></div></div>
+
+    <p>Bạn cũng có thể viết các endpoint đặc thù cho công nghệ bằng cách sử dụng <code>@JmxEndpoint</code> hoặc <code>@WebEndpoint</code>. Các endpoint này được giới hạn cho các công nghệ tương ứng. Ví dụ, <code>@WebEndpoint</code> chỉ được phơi bày qua HTTP và không qua JMX.</p>
+
+    <p>Bạn có thể viết các phần mở rộng (extension) đặc thù cho công nghệ bằng cách sử dụng <code>@EndpointWebExtension</code> và <code>@EndpointJmxExtension</code>. Các annotation này cho phép bạn cung cấp các thao tác đặc thù cho công nghệ để tăng cường một endpoint hiện có. Cuối cùng, nếu bạn cần truy cập vào các tính năng đặc thù của web framework, bạn có thể triển khai các endpoint servlet hoặc Spring <code>@Controller</code> và <code>@RestController</code> với chi phí là chúng không khả dụng qua JMX hoặc khi sử dụng một web framework khác.</p>
+
+    <h3 id="receiving-input">Nhận đầu vào (Input)</h3>
+
+    <p>Các thao tác trên một endpoint nhận đầu vào thông qua các tham số của chúng. Khi được phơi bày qua web, các giá trị của các tham số này được lấy từ các tham số query của URL và từ request body của JSON. Khi được phơi bày qua JMX, các tham số được ánh xạ tới các tham số của thao tác MBean. Các tham số là bắt buộc theo mặc định. Chúng có thể được làm tùy chọn bằng cách annotate chúng với <code>@javax.annotation.Nullable</code> hoặc <code>@Nullable</code>.</p>
+
+    <p>Bạn có thể ánh xạ từng property gốc trong JSON request body tới một tham số của endpoint. Hãy xem xét đoạn JSON request body sau:</p>
+
+    <pre><code>{
+	"name": "test",
+	"counter": 42
+}</code></pre>
+
+    <p>Bạn có thể sử dụng nó để gọi một thao tác viết (write operation) chấp nhận các tham số <code>String name</code> và <code>int counter</code>, như ví dụ sau cho thấy:</p>
+
+    <div class="code-block-wrapper"><div class="code-tabs"><button class="code-tab active">Java</button><button class="code-tab">Kotlin</button></div><div class="code-tab-content active"><pre><code>@WriteOperation
+public void updateData(String name, int counter) {
+	// injects "test" and 42
+}</code></pre></div><div class="code-tab-content"><pre><code>@WriteOperation
+fun updateData(name: String?, counter: Int) {
+	// injects "test" and 42
+}</code></pre></div></div>
+
+    <div class="admonition tip">
+      <div class="admonition-title">MẸO</div>
+      <p>Vì các endpoint là không phụ thuộc công nghệ, chỉ các kiểu đơn giản (simple types) mới có thể được chỉ định trong chữ ký method. Đặc biệt, không hỗ trợ khai báo một tham số kiểu tùy chỉnh <code>CustomData</code> với hai property <code>name</code> và <code>counter</code>.</p>
+    </div>
+
+    <div class="admonition note">
+      <div class="admonition-title">LƯU Ý</div>
+      <p>Để cho phép input được ánh xạ tới các tham số của method thao tác, code Java triển khai một endpoint phải được biên dịch với <code>-parameters</code>, và code Kotlin triển khai một endpoint phải được biên dịch với <code>-java-parameters</code>. Điều này sẽ xảy ra tự động nếu bạn sử dụng plugin Gradle của Spring Boot hoặc nếu bạn sử dụng Maven và <code>spring-boot-starter-parent</code>.</p>
+    </div>
+
+    <h4 id="input-type-conversion">Chuyển đổi kiểu dữ liệu đầu vào</h4>
+
+    <p>Các tham số được truyền tới các method thao tác của endpoint, nếu cần, được tự động chuyển đổi sang kiểu yêu cầu. Trước khi gọi một method thao tác, đầu vào được nhận qua JMX hoặc HTTP được chuyển đổi sang các kiểu yêu cầu bằng cách sử dụng instance <code>ApplicationConversionService</code> cũng như bất kỳ bean <code>Converter</code> hoặc <code>GenericConverter</code> nào được qualified bằng <code>@EndpointConverter</code>.</p>
+
+    <h3 id="custom-web-endpoints">Endpoint Web tùy chỉnh</h3>
+
+    <p>Các thao tác trên một <code>@Endpoint</code>, <code>@WebEndpoint</code>, hoặc <code>@EndpointWebExtension</code> được tự động phơi bày qua HTTP bằng cách sử dụng Jersey, Spring MVC, hoặc Spring WebFlux. Nếu cả Jersey và Spring MVC đều khả dụng, Spring MVC sẽ được sử dụng.</p>
+
+    <h4 id="web-request-predicates">Web Endpoint Request Predicates</h4>
+
+    <p>Một request predicate được tự động tạo cho mỗi thao tác trên một web endpoint.</p>
+
+    <h5>Path</h5>
+
+    <p>Path của predicate được xác định bởi ID của endpoint và base path của các web endpoint. Base path mặc định là <code>/actuator</code>. Ví dụ, một endpoint với ID là <code>sessions</code> sử dụng <code>/actuator/sessions</code> làm path của nó trong predicate.</p>
+
+    <p>Path có thể được tùy chỉnh thêm bằng cách annotate một hoặc nhiều tham số của method thao tác bằng <code>@Selector</code>. Một tham số như vậy được thêm vào path predicate dưới dạng một biến path. Khi một thao tác endpoint được gọi, giá trị của biến được truyền vào method thao tác. Nếu bạn muốn capture tất cả các phần tử path còn lại, bạn có thể thêm <code>@Selector(Match=ALL_REMAINING)</code> vào tham số cuối cùng và biến nó thành một kiểu tương thích với chuyển đổi từ <code>String[]</code>.</p>
+
+    <h5>HTTP method</h5>
+
+    <p>HTTP method của predicate được xác định bởi annotation thao tác, như được hiển thị trong bảng sau:</p>
+
+    <table>
+      <thead>
+        <tr><th>Operation</th><th>HTTP method</th></tr>
+      </thead>
+      <tbody>
+        <tr><td><code>@ReadOperation</code></td><td><code>GET</code></td></tr>
+        <tr><td><code>@WriteOperation</code></td><td><code>POST</code></td></tr>
+        <tr><td><code>@DeleteOperation</code></td><td><code>DELETE</code></td></tr>
+      </tbody>
+    </table>
+
+    <h5>Consumes</h5>
+
+    <p>Đối với một <code>@WriteOperation</code> (HTTP <code>POST</code>) sử dụng request body, <code>consumes</code> của predicate là <code>application/vnd.spring-boot.actuator.v2+json, application/json</code>. Đối với tất cả các thao tác khác, <code>consumes</code> là rỗng.</p>
+
+    <h5>Produces</h5>
+
+    <p><code>produces</code> của predicate có thể được xác định bởi thuộc tính <code>produces</code> của các annotation <code>@DeleteOperation</code>, <code>@ReadOperation</code>, và <code>@WriteOperation</code>. Thuộc tính này là tùy chọn. Nếu không được sử dụng, <code>produces</code> được xác định tự động.</p>
+
+    <p>Nếu method thao tác trả về <code>void</code> hoặc <code>Void</code>, <code>produces</code> rỗng. Nếu method thao tác trả về một <code>org.springframework.core.io.Resource</code>, <code>produces</code> là <code>application/octet-stream</code>. Đối với tất cả các thao tác khác, <code>produces</code> là <code>application/vnd.spring-boot.actuator.v2+json, application/json</code>.</p>
+
+    <h4 id="web-response-status">Web Endpoint Response Status</h4>
+
+    <p>Trạng thái phản hồi mặc định cho một thao tác endpoint phụ thuộc vào loại thao tác (đọc, ghi, hoặc xóa) và những gì, nếu có, mà thao tác trả về.</p>
+
+    <p>Nếu một <code>@ReadOperation</code> trả về một giá trị, response status sẽ là 200 (OK). Nếu nó không trả về giá trị, response status sẽ là 404 (Not Found).</p>
+
+    <p>Nếu một <code>@WriteOperation</code> hoặc <code>@DeleteOperation</code> trả về một giá trị, response status sẽ là 200 (OK). Nếu nó không trả về giá trị, response status sẽ là 204 (No Content).</p>
+
+    <p>Nếu một thao tác được gọi mà không có một tham số bắt buộc, hoặc với một tham số không thể chuyển đổi sang kiểu yêu cầu, method thao tác sẽ không được gọi, và response status sẽ là 400 (Bad Request).</p>
+
+    <h4 id="web-range-requests">Web Endpoint Range Requests</h4>
+
+    <p>Bạn có thể sử dụng một HTTP range request để yêu cầu một phần của một HTTP resource. Khi sử dụng Spring MVC hoặc Spring Web Flux, các thao tác trả về một <code>org.springframework.core.io.Resource</code> tự động hỗ trợ range request.</p>
+
+    <div class="admonition note">
+      <div class="admonition-title">LƯU Ý</div>
+      <p>Range request không được hỗ trợ khi sử dụng Jersey.</p>
+    </div>
+
+    <h4 id="web-security">Web Endpoint Security</h4>
+
+    <p>Một thao tác trên một web endpoint hoặc một web-specific endpoint extension có thể nhận <code>java.security.Principal</code> hiện tại hoặc <code>org.springframework.boot.actuate.endpoint.SecurityContext</code> làm tham số method. Cái trước thường được sử dụng kết hợp với <code>@Nullable</code> để cung cấp hành vi khác nhau cho người dùng đã xác thực và chưa xác thực. Cái sau thường được sử dụng để thực hiện các kiểm tra ủy quyền bằng cách sử dụng method <code>isUserInRole(String)</code> của nó.</p>
+
+    <h2 id="health">Thông tin Sức khỏe (Health)</h2>
+
+    <p>Bạn có thể sử dụng thông tin sức khỏe để kiểm tra trạng thái của ứng dụng đang chạy. Nó thường được phần mềm giám sát sử dụng để cảnh báo ai đó khi một hệ thống production gặp sự cố. Thông tin được endpoint <code>health</code> phơi bày phụ thuộc vào các thuộc tính <code>management.endpoint.health.show-details</code> và <code>management.endpoint.health.show-components</code>, có thể được cấu hình với một trong các giá trị sau:</p>
+
+    <table>
+      <thead>
+        <tr><th>Tên</th><th>Mô tả</th></tr>
+      </thead>
+      <tbody>
+        <tr><td><code>never</code></td><td>Chi tiết không bao giờ được hiển thị.</td></tr>
+        <tr><td><code>when-authorized</code></td><td>Chi tiết chỉ được hiển thị tới người dùng được ủy quyền. Các role được phép có thể được cấu hình bằng cách sử dụng <code>management.endpoint.health.roles</code>.</td></tr>
+        <tr><td><code>always</code></td><td>Chi tiết được hiển thị tới tất cả người dùng.</td></tr>
+      </tbody>
+    </table>
+
+    <p>Giá trị mặc định là <code>never</code>. Một người dùng được coi là được ủy quyền khi họ thuộc một hoặc nhiều role của endpoint. Nếu endpoint không có role được cấu hình (mặc định), tất cả người dùng đã xác thực được coi là được ủy quyền. Bạn có thể cấu hình các role bằng cách sử dụng thuộc tính <code>management.endpoint.health.roles</code>.</p>
+
+    <div class="admonition note">
+      <div class="admonition-title">LƯU Ý</div>
+      <p>Nếu bạn đã bảo mật ứng dụng của mình và muốn sử dụng <code>always</code>, cấu hình bảo mật của bạn phải cho phép truy cập tới endpoint health cho cả người dùng đã xác thực và chưa xác thực.</p>
+    </div>
+
+    <p>Thông tin health được thu thập từ nội dung của một <a href="https://docs.spring.io/spring-boot/3.5.14/api/java/org/springframework/boot/actuate/health/HealthContributorRegistry.html"><code>HealthContributorRegistry</code></a> (theo mặc định, tất cả các instance <a href="https://docs.spring.io/spring-boot/3.5.14/api/java/org/springframework/boot/actuate/health/HealthContributor.html"><code>HealthContributor</code></a> được định nghĩa trong <code>ApplicationContext</code> của bạn). Spring Boot bao gồm rất nhiều bean <code>HealthContributor</code> được auto-configured, và bạn cũng có thể viết bean của riêng mình.</p>
+
+    <p>Một <code>HealthContributor</code> có thể là một <code>HealthIndicator</code> hoặc một <code>CompositeHealthContributor</code>. Một <code>HealthIndicator</code> cung cấp thông tin sức khỏe thực tế, bao gồm một <code>Status</code>. Một <code>CompositeHealthContributor</code> cung cấp một composite của các <code>HealthContributor</code> khác. Cùng nhau, các contributor tạo thành một cấu trúc cây để biểu diễn sức khỏe tổng thể của hệ thống.</p>
+
+    <p>Theo mặc định, sức khỏe cuối cùng của hệ thống được suy ra bởi một <code>StatusAggregator</code>, sắp xếp các trạng thái từ mỗi <code>HealthIndicator</code> dựa trên một danh sách trạng thái có thứ tự. Trạng thái đầu tiên trong danh sách đã sắp xếp được sử dụng làm trạng thái sức khỏe tổng thể. Nếu không có <code>HealthIndicator</code> nào trả về một trạng thái mà <code>StatusAggregator</code> biết, một trạng thái <code>UNKNOWN</code> sẽ được sử dụng.</p>
+
+    <div class="admonition tip">
+      <div class="admonition-title">MẸO</div>
+      <p>Bạn có thể sử dụng <code>HealthContributorRegistry</code> để đăng ký và hủy đăng ký các health indicator tại runtime.</p>
+    </div>
+
+    <h3 id="auto-configured-health-indicators">HealthIndicators được Auto-configured</h3>
+
+    <p>Khi thích hợp, Spring Boot tự động cấu hình các bean <a href="https://docs.spring.io/spring-boot/3.5.14/api/java/org/springframework/boot/actuate/health/HealthIndicator.html"><code>HealthIndicator</code></a> sau. Bạn cũng có thể bật hoặc tắt các indicator được chọn bằng cách cấu hình <code>management.health.key.enabled</code>, với <code>key</code> được liệt kê trong bảng sau:</p>
+
+    <table>
+      <thead>
+        <tr><th>Key</th><th>Tên</th><th>Mô tả</th></tr>
+      </thead>
+      <tbody>
+        <tr><td><code>cassandra</code></td><td><code>CassandraDriverHealthIndicator</code></td><td>Kiểm tra rằng một Cassandra database đang hoạt động.</td></tr>
+        <tr><td><code>couchbase</code></td><td><code>CouchbaseHealthIndicator</code></td><td>Kiểm tra rằng một Couchbase cluster đang hoạt động.</td></tr>
+        <tr><td><code>db</code></td><td><code>DataSourceHealthIndicator</code></td><td>Kiểm tra rằng có thể lấy được một kết nối tới <code>DataSource</code>.</td></tr>
+        <tr><td><code>diskspace</code></td><td><code>DiskSpaceHealthIndicator</code></td><td>Kiểm tra dung lượng đĩa thấp.</td></tr>
+        <tr><td><code>elasticsearch</code></td><td><code>ElasticsearchRestClientHealthIndicator</code></td><td>Kiểm tra rằng một Elasticsearch cluster đang hoạt động.</td></tr>
+        <tr><td><code>hazelcast</code></td><td><code>HazelcastHealthIndicator</code></td><td>Kiểm tra rằng một Hazelcast server đang hoạt động.</td></tr>
+        <tr><td><code>jms</code></td><td><code>JmsHealthIndicator</code></td><td>Kiểm tra rằng một JMS broker đang hoạt động.</td></tr>
+        <tr><td><code>ldap</code></td><td><code>LdapHealthIndicator</code></td><td>Kiểm tra rằng một LDAP server đang hoạt động.</td></tr>
+        <tr><td><code>mail</code></td><td><code>MailHealthIndicator</code></td><td>Kiểm tra rằng một mail server đang hoạt động.</td></tr>
+        <tr><td><code>mongo</code></td><td><code>MongoHealthIndicator</code></td><td>Kiểm tra rằng một Mongo database đang hoạt động.</td></tr>
+        <tr><td><code>neo4j</code></td><td><code>Neo4jHealthIndicator</code></td><td>Kiểm tra rằng một Neo4j database đang hoạt động.</td></tr>
+        <tr><td><code>ping</code></td><td><code>PingHealthIndicator</code></td><td>Luôn phản hồi với <code>UP</code>.</td></tr>
+        <tr><td><code>rabbit</code></td><td><code>RabbitHealthIndicator</code></td><td>Kiểm tra rằng một Rabbit server đang hoạt động.</td></tr>
+        <tr><td><code>redis</code></td><td><code>RedisHealthIndicator</code></td><td>Kiểm tra rằng một Redis server đang hoạt động.</td></tr>
+        <tr><td><code>ssl</code></td><td><code>SslHealthIndicator</code></td><td>Kiểm tra rằng các SSL certificate là ok.</td></tr>
+      </tbody>
+    </table>
+
+    <div class="admonition tip">
+      <div class="admonition-title">MẸO</div>
+      <p>Bạn có thể tắt tất cả chúng bằng cách thiết lập thuộc tính <code>management.health.defaults.enabled</code>.</p>
+    </div>
+
+    <p><code>ssl</code> <code>HealthIndicator</code> có một thuộc tính "warning threshold" tên là <code>management.health.ssl.certificate-validity-warning-threshold</code>. Bạn có thể sử dụng ngưỡng này để cho mình đủ thời gian dẫn để xoay vòng chứng chỉ sắp hết hạn. Nếu một SSL certificate sẽ trở nên không hợp lệ trong khoảng thời gian được định nghĩa bởi ngưỡng này, <code>HealthIndicator</code> sẽ báo cáo điều này trong phần details của response, với <code>details.validChains.certificates.[*].validity.status</code> sẽ có giá trị <code>WILL_EXPIRE_SOON</code>.</p>
+
+    <p>Các bean <code>HealthIndicator</code> bổ sung có sẵn nhưng không được bật theo mặc định:</p>
+
+    <table>
+      <thead>
+        <tr><th>Key</th><th>Tên</th><th>Mô tả</th></tr>
+      </thead>
+      <tbody>
+        <tr><td><code>livenessstate</code></td><td><code>LivenessStateHealthIndicator</code></td><td>Phơi bày trạng thái application availability "Liveness".</td></tr>
+        <tr><td><code>readinessstate</code></td><td><code>ReadinessStateHealthIndicator</code></td><td>Phơi bày trạng thái application availability "Readiness".</td></tr>
+      </tbody>
+    </table>
+
+    <h3 id="writing-custom-health-indicators">Viết HealthIndicators tùy chỉnh</h3>
+
+    <p>Để cung cấp thông tin sức khỏe tùy chỉnh, bạn có thể đăng ký các Spring bean triển khai interface <a href="https://docs.spring.io/spring-boot/3.5.14/api/java/org/springframework/boot/actuate/health/HealthIndicator.html"><code>HealthIndicator</code></a>. Bạn cần cung cấp một triển khai của method <code>health()</code> và trả về một response <code>Health</code>. Response <code>Health</code> nên bao gồm một status và có thể bao gồm các chi tiết bổ sung tùy chọn để được hiển thị.</p>
+
+    <p>Đoạn code sau cho thấy một ví dụ <code>HealthIndicator</code>:</p>
+
+    <div class="code-block-wrapper"><div class="code-tabs"><button class="code-tab active">Java</button><button class="code-tab">Kotlin</button></div><div class="code-tab-content active"><pre><code>import org.springframework.boot.actuate.health.Health;
+import org.springframework.boot.actuate.health.HealthIndicator;
+import org.springframework.stereotype.Component;
+
+@Component
+public class MyHealthIndicator implements HealthIndicator {
+
+	@Override
+	public Health health() {
+		int errorCode = check();
+		if (errorCode != 0) {
+			return Health.down().withDetail("Error Code", errorCode).build();
+		}
+		return Health.up().build();
+	}
+
+	private int check() {
+		// thực hiện một số kiểm tra sức khỏe cụ thể
+		return ...
+	}
+
+}</code></pre></div><div class="code-tab-content"><pre><code>import org.springframework.boot.actuate.health.Health
+import org.springframework.boot.actuate.health.HealthIndicator
+import org.springframework.stereotype.Component
+
+@Component
+class MyHealthIndicator : HealthIndicator {
+
+	override fun health(): Health {
+		val errorCode = check()
+		if (errorCode != 0) {
+			return Health.down().withDetail("Error Code", errorCode).build()
+		}
+		return Health.up().build()
+	}
+
+	private fun check(): Int {
+		// thực hiện một số kiểm tra sức khỏe cụ thể
+		return  ...
+	}
+
+}</code></pre></div></div>
+
+    <div class="admonition note">
+      <div class="admonition-title">LƯU Ý</div>
+      <p>Định danh (identifier) cho một <code>HealthIndicator</code> nhất định là tên của bean mà không có hậu tố <code>HealthIndicator</code>, nếu nó tồn tại. Trong ví dụ trước, thông tin health khả dụng trong một entry tên là <code>my</code>.</p>
+    </div>
+
+    <div class="admonition tip">
+      <div class="admonition-title">MẸO</div>
+      <p>Health indicator thường được gọi qua HTTP và cần phản hồi trước bất kỳ connection timeout nào. Spring Boot sẽ ghi log một thông báo cảnh báo cho bất kỳ health indicator nào mất hơn 10 giây để phản hồi. Nếu bạn muốn cấu hình ngưỡng này, bạn có thể sử dụng thuộc tính <code>management.endpoint.health.logging.slow-indicator-threshold</code>.</p>
+    </div>
+
+    <p>Ngoài các kiểu <code>Status</code> đã được định nghĩa sẵn của Spring Boot, <code>Health</code> có thể trả về một <code>Status</code> tùy chỉnh đại diện cho một trạng thái hệ thống mới. Trong những trường hợp như vậy, bạn cũng cần cung cấp một triển khai tùy chỉnh của interface <code>StatusAggregator</code>, hoặc bạn phải cấu hình triển khai mặc định bằng cách sử dụng thuộc tính cấu hình <code>management.endpoint.health.status.order</code>.</p>
+
+    <p>Ví dụ, giả sử một <code>Status</code> mới với code <code>FATAL</code> đang được sử dụng trong một trong các triển khai <code>HealthIndicator</code> của bạn. Để cấu hình thứ tự nghiêm trọng, hãy thêm thuộc tính sau vào file cấu hình ứng dụng của bạn:</p>
+
+    <div class="code-block-wrapper"><div class="code-tabs"><button class="code-tab active">Properties</button><button class="code-tab">YAML</button></div><div class="code-tab-content active"><pre><code>management.endpoint.health.status.order=fatal,down,out-of-service,unknown,up</code></pre></div><div class="code-tab-content"><pre><code>management:
+  endpoint:
+    health:
+      status:
+        order: "fatal,down,out-of-service,unknown,up"</code></pre></div></div>
+
+    <p>HTTP status code trong response phản ánh trạng thái sức khỏe tổng thể. Theo mặc định, <code>OUT_OF_SERVICE</code> và <code>DOWN</code> map đến 503. Bất kỳ trạng thái sức khỏe nào không được map, bao gồm cả <code>UP</code>, map đến 200. Bạn cũng có thể muốn đăng ký các status mapping tùy chỉnh nếu bạn truy cập endpoint health qua HTTP. Việc cấu hình một mapping tùy chỉnh sẽ tắt các mapping mặc định cho <code>DOWN</code> và <code>OUT_OF_SERVICE</code>. Nếu bạn muốn giữ lại các mapping mặc định, bạn phải cấu hình chúng một cách rõ ràng, cùng với bất kỳ mapping tùy chỉnh nào. Ví dụ, đoạn code sau ánh xạ <code>FATAL</code> tới 503 (service unavailable) và giữ lại các mapping mặc định cho <code>DOWN</code> và <code>OUT_OF_SERVICE</code>:</p>
+
+    <div class="code-block-wrapper"><div class="code-tabs"><button class="code-tab active">Properties</button><button class="code-tab">YAML</button></div><div class="code-tab-content active"><pre><code>management.endpoint.health.status.http-mapping.down=503
+management.endpoint.health.status.http-mapping.fatal=503
+management.endpoint.health.status.http-mapping.out-of-service=503</code></pre></div><div class="code-tab-content"><pre><code>management:
+  endpoint:
+    health:
+      status:
+        http-mapping:
+          down: 503
+          fatal: 503
+          out-of-service: 503</code></pre></div></div>
+
+    <div class="admonition tip">
+      <div class="admonition-title">MẸO</div>
+      <p>Nếu bạn cần thêm kiểm soát, bạn có thể định nghĩa bean <code>HttpCodeStatusMapper</code> của riêng mình.</p>
+    </div>
+
+    <p>Bảng sau hiển thị các status mapping mặc định cho các trạng thái có sẵn:</p>
+
+    <table>
+      <thead>
+        <tr><th>Status</th><th>Mapping</th></tr>
+      </thead>
+      <tbody>
+        <tr><td><code>DOWN</code></td><td><code>SERVICE_UNAVAILABLE</code> (<code>503</code>)</td></tr>
+        <tr><td><code>OUT_OF_SERVICE</code></td><td><code>SERVICE_UNAVAILABLE</code> (<code>503</code>)</td></tr>
+        <tr><td><code>UP</code></td><td>Không có mapping mặc định, vì vậy HTTP status là <code>200</code></td></tr>
+        <tr><td><code>UNKNOWN</code></td><td>Không có mapping mặc định, vì vậy HTTP status là <code>200</code></td></tr>
+      </tbody>
+    </table>
+
+    <h3 id="reactive-health-indicators">Reactive Health Indicators</h3>
+
+    <p>Đối với các ứng dụng reactive, chẳng hạn như những ứng dụng sử dụng Spring WebFlux, <code>ReactiveHealthContributor</code> cung cấp một hợp đồng non-blocking để lấy thông tin sức khỏe ứng dụng. Tương tự như một <code>HealthContributor</code> truyền thống, thông tin sức khỏe được thu thập từ nội dung của một <a href="https://docs.spring.io/spring-boot/3.5.14/api/java/org/springframework/boot/actuate/health/ReactiveHealthContributorRegistry.html"><code>ReactiveHealthContributorRegistry</code></a> (theo mặc định, tất cả các instance <code>HealthContributor</code> và <code>ReactiveHealthContributor</code> được định nghĩa trong <code>ApplicationContext</code> của bạn). Các <code>HealthContributor</code> thông thường không kiểm tra theo một reactive API được thực thi trên elastic scheduler.</p>
+
+    <div class="admonition tip">
+      <div class="admonition-title">MẸO</div>
+      <p>Trong một ứng dụng reactive, bạn nên sử dụng <code>ReactiveHealthContributorRegistry</code> để đăng ký và hủy đăng ký các health indicator tại runtime. Nếu bạn cần đăng ký một <code>HealthContributor</code> thông thường, bạn nên bọc nó với <code>ReactiveHealthContributor#adapt</code>.</p>
+    </div>
+
+    <p>Để cung cấp thông tin sức khỏe tùy chỉnh từ một reactive API, bạn có thể đăng ký các Spring bean triển khai interface <a href="https://docs.spring.io/spring-boot/3.5.14/api/java/org/springframework/boot/actuate/health/ReactiveHealthIndicator.html"><code>ReactiveHealthIndicator</code></a>. Đoạn code sau hiển thị một ví dụ <code>ReactiveHealthIndicator</code>:</p>
+
+    <div class="code-block-wrapper"><div class="code-tabs"><button class="code-tab active">Java</button><button class="code-tab">Kotlin</button></div><div class="code-tab-content active"><pre><code>import reactor.core.publisher.Mono;
+
+import org.springframework.boot.actuate.health.Health;
+import org.springframework.boot.actuate.health.ReactiveHealthIndicator;
+import org.springframework.stereotype.Component;
+
+@Component
+public class MyReactiveHealthIndicator implements ReactiveHealthIndicator {
+
+	@Override
+	public Mono&lt;Health&gt; health() {
+		return doHealthCheck().onErrorResume((exception) -&gt;
+			Mono.just(new Health.Builder().down(exception).build()));
+	}
+
+	private Mono&lt;Health&gt; doHealthCheck() {
+		// thực hiện một số kiểm tra sức khỏe cụ thể
+		return ...
+	}
+
+}</code></pre></div><div class="code-tab-content"><pre><code>import org.springframework.boot.actuate.health.Health
+import org.springframework.boot.actuate.health.ReactiveHealthIndicator
+import org.springframework.stereotype.Component
+import reactor.core.publisher.Mono
+
+@Component
+class MyReactiveHealthIndicator : ReactiveHealthIndicator {
+
+	override fun health(): Mono&lt;Health&gt; {
+		return doHealthCheck()!!.onErrorResume { exception: Throwable? -&gt;
+			Mono.just(Health.Builder().down(exception).build())
+		}
+	}
+
+	private fun doHealthCheck(): Mono&lt;Health&gt;? {
+		// thực hiện một số kiểm tra sức khỏe cụ thể
+		return  ...
+	}
+
+}</code></pre></div></div>
+
+    <div class="admonition tip">
+      <div class="admonition-title">MẸO</div>
+      <p>Để xử lý lỗi tự động, hãy xem xét kế thừa từ <code>AbstractReactiveHealthIndicator</code>.</p>
+    </div>
+
+    <h3 id="auto-configured-reactive-health-indicators">ReactiveHealthIndicators được Auto-configured</h3>
+
+    <p>Khi thích hợp, Spring Boot tự động cấu hình các <a href="https://docs.spring.io/spring-boot/3.5.14/api/java/org/springframework/boot/actuate/health/ReactiveHealthIndicator.html"><code>ReactiveHealthIndicator</code></a> sau:</p>
+
+    <table>
+      <thead>
+        <tr><th>Key</th><th>Tên</th><th>Mô tả</th></tr>
+      </thead>
+      <tbody>
+        <tr><td><code>cassandra</code></td><td><code>CassandraDriverReactiveHealthIndicator</code></td><td>Kiểm tra rằng một Cassandra database đang hoạt động.</td></tr>
+        <tr><td><code>couchbase</code></td><td><code>CouchbaseReactiveHealthIndicator</code></td><td>Kiểm tra rằng một Couchbase cluster đang hoạt động.</td></tr>
+        <tr><td><code>elasticsearch</code></td><td><code>ElasticsearchReactiveHealthIndicator</code></td><td>Kiểm tra rằng một Elasticsearch cluster đang hoạt động.</td></tr>
+        <tr><td><code>mongo</code></td><td><code>MongoReactiveHealthIndicator</code></td><td>Kiểm tra rằng một Mongo database đang hoạt động.</td></tr>
+        <tr><td><code>neo4j</code></td><td><code>Neo4jReactiveHealthIndicator</code></td><td>Kiểm tra rằng một Neo4j database đang hoạt động.</td></tr>
+        <tr><td><code>redis</code></td><td><code>RedisReactiveHealthIndicator</code></td><td>Kiểm tra rằng một Redis server đang hoạt động.</td></tr>
+      </tbody>
+    </table>
+
+    <div class="admonition tip">
+      <div class="admonition-title">MẸO</div>
+      <p>Nếu cần thiết, các reactive indicator thay thế các indicator thông thường. Ngoài ra, bất kỳ <code>HealthIndicator</code> nào không được xử lý rõ ràng đều được tự động bọc.</p>
+    </div>
+
+    <h3 id="health-groups">Health Groups</h3>
+
+    <p>Đôi khi rất hữu ích khi tổ chức các health indicator thành các nhóm mà bạn có thể sử dụng cho các mục đích khác nhau.</p>
+
+    <p>Để tạo một health indicator group, bạn có thể sử dụng thuộc tính <code>management.endpoint.health.group.&lt;name&gt;</code> và chỉ định một danh sách các health indicator ID để <code>include</code> hoặc <code>exclude</code>. Ví dụ, để tạo một group chỉ bao gồm các database indicator, bạn có thể định nghĩa như sau:</p>
+
+    <div class="code-block-wrapper"><div class="code-tabs"><button class="code-tab active">Properties</button><button class="code-tab">YAML</button></div><div class="code-tab-content active"><pre><code>management.endpoint.health.group.custom.include=db</code></pre></div><div class="code-tab-content"><pre><code>management:
+  endpoint:
+    health:
+      group:
+        custom:
+          include: "db"</code></pre></div></div>
+
+    <p>Sau đó bạn có thể kiểm tra kết quả bằng cách truy cập <code>http://localhost:8080/actuator/health/custom</code>.</p>
+
+    <p>Tương tự, để tạo một group loại trừ các database indicator khỏi group và bao gồm tất cả các indicator khác, bạn có thể định nghĩa như sau:</p>
+
+    <div class="code-block-wrapper"><div class="code-tabs"><button class="code-tab active">Properties</button><button class="code-tab">YAML</button></div><div class="code-tab-content active"><pre><code>management.endpoint.health.group.custom.exclude=db</code></pre></div><div class="code-tab-content"><pre><code>management:
+  endpoint:
+    health:
+      group:
+        custom:
+          exclude: "db"</code></pre></div></div>
+
+    <p>Theo mặc định, startup sẽ thất bại nếu một health group bao gồm hoặc loại trừ một health indicator không tồn tại. Để tắt hành vi này, hãy đặt <code>management.endpoint.health.validate-group-membership</code> thành <code>false</code>.</p>
+
+    <p>Theo mặc định, các group kế thừa cùng cài đặt <code>StatusAggregator</code> và <code>HttpCodeStatusMapper</code> như sức khỏe hệ thống. Tuy nhiên, bạn cũng có thể định nghĩa các cài đặt này trên cơ sở từng group. Bạn cũng có thể ghi đè các thuộc tính <code>show-details</code> và <code>roles</code> nếu cần:</p>
+
+    <div class="code-block-wrapper"><div class="code-tabs"><button class="code-tab active">Properties</button><button class="code-tab">YAML</button></div><div class="code-tab-content active"><pre><code>management.endpoint.health.group.custom.show-details=when-authorized
+management.endpoint.health.group.custom.roles=admin
+management.endpoint.health.group.custom.status.order=fatal,up
+management.endpoint.health.group.custom.status.http-mapping.fatal=500
+management.endpoint.health.group.custom.status.http-mapping.out-of-service=500</code></pre></div><div class="code-tab-content"><pre><code>management:
+  endpoint:
+    health:
+      group:
+        custom:
+          show-details: "when-authorized"
+          roles: "admin"
+          status:
+            order: "fatal,up"
+            http-mapping:
+              fatal: 500
+              out-of-service: 500</code></pre></div></div>
+
+    <div class="admonition tip">
+      <div class="admonition-title">MẸO</div>
+      <p>Bạn có thể sử dụng <code>@Qualifier("groupname")</code> nếu bạn cần đăng ký các bean <code>StatusAggregator</code> hoặc <code>HttpCodeStatusMapper</code> tùy chỉnh để sử dụng với group.</p>
+    </div>
+
+    <p>Một health group cũng có thể bao gồm/loại trừ một <code>CompositeHealthContributor</code>. Bạn cũng có thể bao gồm/loại trừ chỉ một thành phần nhất định của một <code>CompositeHealthContributor</code>. Điều này có thể được thực hiện bằng cách sử dụng tên đầy đủ của thành phần như sau:</p>
+
+    <pre><code>management.endpoint.health.group.custom.include="test/primary"
+management.endpoint.health.group.custom.exclude="test/primary/b"</code></pre>
+
+    <p>Trong ví dụ trên, group <code>custom</code> sẽ bao gồm <code>HealthContributor</code> với tên <code>primary</code>, là một thành phần của composite <code>test</code>. Ở đây, bản thân <code>primary</code> là một composite và <code>HealthContributor</code> với tên <code>b</code> sẽ bị loại trừ khỏi group <code>custom</code>.</p>
+
+    <p>Health group có thể được làm khả dụng tại một path bổ sung trên cổng main hoặc cổng management. Điều này hữu ích trong các môi trường cloud chẳng hạn như Kubernetes, nơi việc sử dụng một cổng management riêng cho mục đích bảo mật là phổ biến, nhưng không thể sử dụng các đường dẫn redirect trên cùng một cổng.</p>
+
+    <p>Bạn có thể làm cho một health group có sẵn tại một path bổ sung bằng cách sử dụng thuộc tính <code>additional-path</code>. Ví dụ, sau đây sẽ làm cho group <code>live</code> có sẵn trên cổng main server tại <code>/healthz</code>:</p>
+
+    <pre><code>management.endpoint.health.group.live.additional-path="server:/healthz"</code></pre>
+
+    <p>Tiền tố là bắt buộc và phải là <code>server:</code> (đại diện cho cổng main server) hoặc <code>management:</code> (đại diện cho cổng management, nếu được cấu hình.) Path phải là một path segment đơn.</p>
+
+    <h3 id="datasource-health">Sức khỏe DataSource</h3>
+
+    <p><code>DataSource</code> health indicator hiển thị tình trạng sức khỏe của cả các data source tiêu chuẩn và các bean routing data source. Sức khỏe của một routing data source bao gồm sức khỏe của từng data source mục tiêu của nó. Trong response của endpoint health, mỗi target của một routing data source được đặt tên bằng cách sử dụng routing key của nó. Nếu bạn không muốn bao gồm các routing data source trong output của indicator, hãy đặt <code>management.health.db.ignore-routing-data-sources</code> thành <code>true</code>.</p>
+
+    <h3 id="kubernetes-probes">Kubernetes Probes</h3>
+
+    <p>Các ứng dụng được triển khai trên Kubernetes có thể cung cấp thông tin về trạng thái nội bộ của chúng với <a href="https://kubernetes.io/docs/concepts/workloads/pods/pod-lifecycle/#container-probes">Container Probes</a>. Tùy thuộc vào <a href="https://kubernetes.io/docs/tasks/configure-pod-container/configure-liveness-readiness-startup-probes/">cấu hình Kubernetes của bạn</a>, kubelet gọi các probe đó và phản ứng với kết quả.</p>
+
+    <p>Theo mặc định, Spring Boot quản lý trạng thái <a href="../features/spring-application.html#features.spring-application.application-availability">Application Availability</a> của bạn. Nếu được triển khai trong môi trường Kubernetes, actuator thu thập thông tin "Liveness" và "Readiness" từ interface <code>ApplicationAvailability</code> và sử dụng thông tin đó trong các health indicator chuyên dụng: <code>LivenessStateHealthIndicator</code> và <code>ReadinessStateHealthIndicator</code>. Các indicator này được hiển thị trên endpoint health toàn cục (<code>/actuator/health</code>). Chúng cũng được phơi bày dưới dạng các HTTP Probe riêng biệt bằng cách sử dụng <a href="#health-groups">health groups</a>: <code>/actuator/health/liveness</code> và <code>/actuator/health/readiness</code>.</p>
+
+    <p>Sau đó, bạn có thể cấu hình hạ tầng Kubernetes của mình với các thông tin endpoint sau:</p>
+
+    <pre><code>livenessProbe:
+  httpGet:
+    path: "/actuator/health/liveness"
+    port: &lt;actuator-port&gt;
+  failureThreshold: ...
+  periodSeconds: ...
+
+readinessProbe:
+  httpGet:
+    path: "/actuator/health/readiness"
+    port: &lt;actuator-port&gt;
+  failureThreshold: ...
+  periodSeconds: ...</code></pre>
+
+    <p><code>&lt;actuator-port&gt;</code> nên được đặt thành cổng mà các actuator endpoint khả dụng. Nó có thể là cổng main web server hoặc một cổng management riêng nếu thuộc tính <code>management.server.port</code> đã được đặt.</p>
+
+    <p>Các health group này chỉ được tự động bật khi ứng dụng <a href="../../how-to/deployment/cloud.html#howto.deployment.cloud.kubernetes">chạy trong môi trường Kubernetes</a>. Bạn có thể bật chúng trong bất kỳ môi trường nào bằng cách sử dụng thuộc tính cấu hình <code>management.endpoint.health.probes.enabled</code>.</p>
+
+    <div class="admonition note">
+      <div class="admonition-title">LƯU Ý</div>
+      <p>Nếu một ứng dụng mất nhiều thời gian hơn để khởi động so với liveness period đã được cấu hình, Kubernetes <a href="https://kubernetes.io/docs/concepts/workloads/pods/pod-lifecycle/#when-should-you-use-a-startup-probe">đề cập <code>startupProbe</code> như một giải pháp khả thi</a>. Nói chung, <code>startupProbe</code> không nhất thiết phải cần ở đây vì <code>readinessProbe</code> thất bại cho đến khi tất cả các tác vụ khởi động hoàn thành. Điều này có nghĩa là ứng dụng của bạn sẽ không nhận traffic cho đến khi nó sẵn sàng. Tuy nhiên, nếu ứng dụng của bạn mất nhiều thời gian để khởi động, hãy xem xét <a href="https://kubernetes.io/docs/tasks/configure-pod-container/configure-liveness-readiness-startup-probes/#define-startup-probes">cấu hình một <code>startupProbe</code></a> sử dụng liveness HTTP probe để đảm bảo Kubernetes sẽ không kill ứng dụng của bạn khi nó đang trong quá trình khởi động.</p>
+    </div>
+
+    <p>Nếu các Actuator endpoint của bạn được triển khai trên một management context riêng biệt, các endpoint không sử dụng cùng web infrastructure (cổng, connection pool, các thành phần framework) như ứng dụng main. Trong trường hợp này, một probe check có thể thành công ngay cả khi ứng dụng main không hoạt động đúng (ví dụ, nó không thể chấp nhận các kết nối mới). Vì lý do này, một ý tưởng tốt là làm cho các health group <code>liveness</code> và <code>readiness</code> có sẵn trên cổng main server. Điều này có thể được thực hiện bằng cách đặt thuộc tính sau:</p>
+
+    <pre><code>management.endpoint.health.probes.add-additional-paths=true</code></pre>
+
+    <p>Điều này sẽ làm cho group <code>liveness</code> có sẵn tại <code>/livez</code> và group <code>readiness</code> có sẵn tại <code>/readyz</code> trên cổng main server. Path có thể được tùy chỉnh bằng cách sử dụng thuộc tính <code>additional-path</code> trên mỗi group.</p>
+
+    <h4 id="external-state-probes">Kiểm tra trạng thái bên ngoài (External State) với Kubernetes Probes</h4>
+
+    <p>Actuator cấu hình các probe "liveness" và "readiness" như Health Group. Điều này có nghĩa là tất cả các <a href="#health-groups">tính năng health group</a> đều có sẵn cho chúng. Bạn có thể, ví dụ, cấu hình các Health Indicator bổ sung:</p>
+
+    <div class="code-block-wrapper"><div class="code-tabs"><button class="code-tab active">Properties</button><button class="code-tab">YAML</button></div><div class="code-tab-content active"><pre><code>management.endpoint.health.group.readiness.include=readinessState,customCheck</code></pre></div><div class="code-tab-content"><pre><code>management:
+  endpoint:
+    health:
+      group:
+        readiness:
+          include: "readinessState,customCheck"</code></pre></div></div>
+
+    <p>Theo mặc định, Spring Boot không thêm các health indicator khác vào các group này.</p>
+
+    <p>Probe "liveness" không nên phụ thuộc vào các health check cho các hệ thống bên ngoài. Nếu <a href="../features/spring-application.html#features.spring-application.application-availability.liveness">trạng thái liveness của một ứng dụng</a> bị hỏng, Kubernetes cố gắng giải quyết vấn đề đó bằng cách restart instance ứng dụng. Điều này có nghĩa là nếu một hệ thống bên ngoài (chẳng hạn như database, Web API, hoặc external cache) thất bại, Kubernetes có thể restart tất cả các instance ứng dụng và tạo ra các thất bại dây chuyền (cascading failures).</p>
+
+    <p>Đối với probe "readiness", lựa chọn kiểm tra các hệ thống bên ngoài phải được thực hiện cẩn thận bởi các nhà phát triển ứng dụng. Vì lý do này, Spring Boot không bao gồm bất kỳ health check bổ sung nào trong probe readiness. Nếu <a href="../features/spring-application.html#features.spring-application.application-availability.readiness">trạng thái readiness của một instance ứng dụng</a> không sẵn sàng, Kubernetes không định tuyến traffic tới instance đó. Một số hệ thống bên ngoài có thể không được chia sẻ bởi các instance ứng dụng, trong trường hợp đó chúng có thể được bao gồm trong probe readiness. Các hệ thống bên ngoài khác có thể không cần thiết cho ứng dụng (ứng dụng có thể có circuit breaker và fallback), trong trường hợp đó chúng chắc chắn không nên được bao gồm. Thật không may, một hệ thống bên ngoài được chia sẻ bởi tất cả các instance ứng dụng là phổ biến, và bạn phải đưa ra phán đoán: Bao gồm nó trong probe readiness và mong đợi rằng ứng dụng sẽ được đưa ra khỏi service khi external service down hoặc bỏ nó ra ngoài và xử lý các thất bại ở mức cao hơn trong stack, có lẽ bằng cách sử dụng circuit breaker trong caller.</p>
+
+    <div class="admonition note">
+      <div class="admonition-title">LƯU Ý</div>
+      <p>Nếu tất cả các instance của một ứng dụng đều không sẵn sàng, một Kubernetes Service với <code>type=ClusterIP</code> hoặc <code>NodePort</code> không chấp nhận bất kỳ kết nối đến nào. Không có HTTP error response (503 vv), vì không có kết nối. Một service với <code>type=LoadBalancer</code> có thể hoặc có thể không chấp nhận kết nối, tùy thuộc vào provider. Một service có một <a href="https://kubernetes.io/docs/concepts/services-networking/ingress/">ingress</a> rõ ràng cũng phản hồi theo cách phụ thuộc vào triển khai - bản thân ingress service phải quyết định cách xử lý "connection refused" từ downstream. HTTP 503 khá có thể xảy ra trong trường hợp của cả load balancer và ingress.</p>
+      <p>Ngoài ra, nếu một ứng dụng sử dụng Kubernetes <a href="https://kubernetes.io/docs/tasks/run-application/horizontal-pod-autoscale/">autoscaling</a>, nó có thể phản ứng khác nhau với việc các ứng dụng bị đưa ra khỏi load-balancer, tùy thuộc vào cấu hình autoscaler của nó.</p>
+    </div>
+
+    <h4 id="application-lifecycle-probe-states">Vòng đời ứng dụng và trạng thái Probe</h4>
+
+    <p>Một khía cạnh quan trọng của hỗ trợ Kubernetes Probes là sự nhất quán của nó với vòng đời ứng dụng. Có một sự khác biệt đáng kể giữa <code>AvailabilityState</code> (là trạng thái trong bộ nhớ, bên trong của ứng dụng) và probe thực tế (phơi bày trạng thái đó). Tùy thuộc vào giai đoạn của vòng đời ứng dụng, probe có thể không khả dụng.</p>
+
+    <p>Spring Boot publish <a href="../features/spring-application.html#features.spring-application.application-events-and-listeners">các sự kiện ứng dụng trong quá trình startup và shutdown</a>, và các probe có thể lắng nghe các sự kiện như vậy và phơi bày thông tin <code>AvailabilityState</code>.</p>
+
+    <p>Các bảng sau hiển thị <code>AvailabilityState</code> và trạng thái HTTP connector ở các giai đoạn khác nhau.</p>
+
+    <p>Khi một Spring Boot ứng dụng startup:</p>
+
+    <table>
+      <thead>
+        <tr><th>Giai đoạn Startup</th><th>LivenessState</th><th>ReadinessState</th><th>HTTP server</th><th>Ghi chú</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>Starting</td><td><code>BROKEN</code></td><td><code>REFUSING_TRAFFIC</code></td><td>Chưa khởi động</td><td>Kubernetes kiểm tra Probe "liveness" và restart ứng dụng nếu mất quá nhiều thời gian.</td></tr>
+        <tr><td>Started</td><td><code>CORRECT</code></td><td><code>REFUSING_TRAFFIC</code></td><td>Từ chối các request</td><td>Application context được refresh. Ứng dụng thực hiện các tác vụ startup và chưa nhận traffic.</td></tr>
+        <tr><td>Ready</td><td><code>CORRECT</code></td><td><code>ACCEPTING_TRAFFIC</code></td><td>Chấp nhận các request</td><td>Các tác vụ startup đã hoàn thành. Ứng dụng đang nhận traffic.</td></tr>
+      </tbody>
+    </table>
+
+    <p>Khi một Spring Boot ứng dụng shutdown:</p>
+
+    <table>
+      <thead>
+        <tr><th>Giai đoạn Shutdown</th><th>Liveness State</th><th>Readiness State</th><th>HTTP server</th><th>Ghi chú</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>Running</td><td><code>CORRECT</code></td><td><code>ACCEPTING_TRAFFIC</code></td><td>Chấp nhận các request</td><td>Shutdown đã được yêu cầu.</td></tr>
+        <tr><td>Graceful shutdown</td><td><code>CORRECT</code></td><td><code>REFUSING_TRAFFIC</code></td><td>Các request mới bị từ chối</td><td>Nếu được bật, <a href="../web/graceful-shutdown.html">graceful shutdown xử lý các request đang xử lý dở</a>. Các HTTP probe cũng ngừng chấp nhận traffic, do đó các trạng thái availability không sẵn sàng dễ dàng từ bên ngoài.</td></tr>
+        <tr><td>Shutdown complete</td><td>N/A</td><td>N/A</td><td>Server đã shutdown</td><td>Application context được đóng và ứng dụng được shutdown.</td></tr>
+      </tbody>
+    </table>
+
+    <div class="admonition tip">
+      <div class="admonition-title">MẸO</div>
+      <p>Xem <a href="../../how-to/deployment/cloud.html#howto.deployment.cloud.kubernetes.container-lifecycle">Kubernetes Container Lifecycle</a> để biết thêm thông tin về Kubernetes deployment. Đặc biệt, nó mô tả cách sử dụng hook <code>preStop</code> để cho ứng dụng của bạn thời gian shutdown một cách graceful trước khi Kubernetes kill nó.</p>
+    </div>
+
+    <h2 id="application-information">Thông tin Ứng dụng (Application Information)</h2>
+
+    <p>Thông tin ứng dụng phơi bày các thông tin khác nhau được thu thập từ tất cả các bean <a href="https://docs.spring.io/spring-boot/3.5.14/api/java/org/springframework/boot/actuate/info/InfoContributor.html"><code>InfoContributor</code></a> được định nghĩa trong <code>ApplicationContext</code> của bạn. Spring Boot bao gồm một số bean <code>InfoContributor</code> được auto-configured, và bạn có thể viết bean của riêng mình.</p>
+
+    <h3 id="auto-configured-info-contributors">InfoContributors được Auto-configured</h3>
+
+    <p>Khi thích hợp, Spring tự động cấu hình các bean <code>InfoContributor</code> sau:</p>
+
+    <table>
+      <thead>
+        <tr><th>ID</th><th>Tên</th><th>Mô tả</th><th>Yêu cầu trước</th></tr>
+      </thead>
+      <tbody>
+        <tr><td><code>build</code></td><td><code>BuildInfoContributor</code></td><td>Phơi bày thông tin build.</td><td>Một resource <code>META-INF/build-info.properties</code>.</td></tr>
+        <tr><td><code>env</code></td><td><code>EnvironmentInfoContributor</code></td><td>Phơi bày bất kỳ property nào từ <code>Environment</code> mà tên của nó bắt đầu với <code>info.</code>.</td><td>Không.</td></tr>
+        <tr><td><code>git</code></td><td><code>GitInfoContributor</code></td><td>Phơi bày thông tin git.</td><td>Một resource <code>git.properties</code>.</td></tr>
+        <tr><td><code>java</code></td><td><code>JavaInfoContributor</code></td><td>Phơi bày thông tin Java runtime.</td><td>Không.</td></tr>
+        <tr><td><code>os</code></td><td><code>OsInfoContributor</code></td><td>Phơi bày thông tin Hệ điều hành.</td><td>Không.</td></tr>
+        <tr><td><code>process</code></td><td><code>ProcessInfoContributor</code></td><td>Phơi bày thông tin process.</td><td>Không.</td></tr>
+        <tr><td><code>ssl</code></td><td><code>SslInfoContributor</code></td><td>Phơi bày thông tin SSL certificate.</td><td>Một <a href="../features/ssl.html#features.ssl.bundles">SSL Bundle</a> được cấu hình.</td></tr>
+      </tbody>
+    </table>
+
+    <p>Việc một contributor cụ thể có được bật hay không được kiểm soát bởi thuộc tính <code>management.info.&lt;id&gt;.enabled</code> của nó. Các contributor khác nhau có các giá trị mặc định khác nhau cho thuộc tính này, tùy thuộc vào các yêu cầu trước (prerequisites) của chúng và bản chất của thông tin chúng phơi bày.</p>
+
+    <p>Không có yêu cầu trước nào để chỉ ra rằng chúng nên được bật, các contributor <code>env</code>, <code>java</code>, <code>os</code>, và <code>process</code> bị tắt theo mặc định. Contributor <code>ssl</code> có yêu cầu trước là cần có <a href="../features/ssl.html#features.ssl.bundles">SSL Bundle</a> được cấu hình nhưng nó bị tắt theo mặc định. Mỗi cái có thể được bật bằng cách đặt thuộc tính <code>management.info.&lt;id&gt;.enabled</code> của nó thành <code>true</code>.</p>
+
+    <p>Các info contributor <code>build</code> và <code>git</code> được bật theo mặc định. Mỗi cái có thể bị tắt bằng cách đặt thuộc tính <code>management.info.&lt;id&gt;.enabled</code> của nó thành <code>false</code>. Cách khác, để tắt mọi contributor thường được bật theo mặc định, hãy đặt thuộc tính <code>management.info.defaults.enabled</code> thành <code>false</code>.</p>
+
+    <h3 id="custom-application-information">Thông tin Ứng dụng tùy chỉnh</h3>
+
+    <p>Khi contributor <code>env</code> được bật, bạn có thể tùy chỉnh dữ liệu được phơi bày bởi endpoint <code>info</code> bằng cách thiết lập các Spring property <code>info.*</code>. Tất cả các thuộc tính <code>Environment</code> dưới key <code>info</code> đều được tự động phơi bày. Ví dụ, bạn có thể thêm các cài đặt sau vào file <code>application.properties</code> của mình:</p>
+
+    <div class="code-block-wrapper"><div class="code-tabs"><button class="code-tab active">Properties</button><button class="code-tab">YAML</button></div><div class="code-tab-content active"><pre><code>info.app.encoding=UTF-8
+info.app.java.source=17
+info.app.java.target=17</code></pre></div><div class="code-tab-content"><pre><code>info:
+  app:
+    encoding: "UTF-8"
+    java:
+      source: "17"
+      target: "17"</code></pre></div></div>
+
+    <div class="admonition tip">
+      <div class="admonition-title">MẸO</div>
+      <p>Thay vì hardcode các giá trị đó, bạn cũng có thể <a href="../../how-to/properties-and-configuration.html#howto.properties-and-configuration.expand-properties">mở rộng các thuộc tính info tại thời điểm build</a>.</p>
+      <p>Giả sử bạn sử dụng Maven, bạn có thể viết lại ví dụ trên như sau:</p>
+    </div>
+
+    <div class="code-block-wrapper"><div class="code-tabs"><button class="code-tab active">Properties</button><button class="code-tab">YAML</button></div><div class="code-tab-content active"><pre><code>info.app.encoding=@project.build.sourceEncoding@
+info.app.java.source=@java.version@
+info.app.java.target=@java.version@</code></pre></div><div class="code-tab-content"><pre><code>info:
+  app:
+    encoding: "@project.build.sourceEncoding@"
+    java:
+      source: "@java.version@"
+      target: "@java.version@"</code></pre></div></div>
+
+    <h3 id="git-commit-information">Thông tin Git Commit</h3>
+
+    <p>Một tính năng hữu ích khác của endpoint <code>info</code> là khả năng publish thông tin về trạng thái của repository mã nguồn <code>git</code> của bạn khi project được build. Nếu một bean <code>GitProperties</code> khả dụng, bạn có thể sử dụng endpoint <code>info</code> để phơi bày các thuộc tính này.</p>
+
+    <div class="admonition tip">
+      <div class="admonition-title">MẸO</div>
+      <p>Một bean <code>GitProperties</code> được auto-configured nếu một file <code>git.properties</code> khả dụng tại gốc của classpath. Xem <a href="../../how-to/build.html#howto.build.generate-git-info">Generate Git Information</a> để biết thêm chi tiết.</p>
+    </div>
+
+    <p>Theo mặc định, endpoint phơi bày các thuộc tính <code>git.branch</code>, <code>git.commit.id</code>, và <code>git.commit.time</code>, nếu hiện diện. Nếu bạn không muốn bất kỳ thuộc tính nào trong số này trong response của endpoint, chúng cần được loại trừ khỏi file <code>git.properties</code>. Nếu bạn muốn hiển thị toàn bộ thông tin git (nghĩa là toàn bộ nội dung của <code>git.properties</code>), hãy sử dụng thuộc tính <code>management.info.git.mode</code>, như sau:</p>
+
+    <div class="code-block-wrapper"><div class="code-tabs"><button class="code-tab active">Properties</button><button class="code-tab">YAML</button></div><div class="code-tab-content active"><pre><code>management.info.git.mode=full</code></pre></div><div class="code-tab-content"><pre><code>management:
+  info:
+    git:
+      mode: "full"</code></pre></div></div>
+
+    <p>Để tắt hoàn toàn thông tin git commit khỏi endpoint <code>info</code>, hãy đặt thuộc tính <code>management.info.git.enabled</code> thành <code>false</code>, như sau:</p>
+
+    <div class="code-block-wrapper"><div class="code-tabs"><button class="code-tab active">Properties</button><button class="code-tab">YAML</button></div><div class="code-tab-content active"><pre><code>management.info.git.enabled=false</code></pre></div><div class="code-tab-content"><pre><code>management:
+  info:
+    git:
+      enabled: false</code></pre></div></div>
+
+    <h3 id="build-information">Thông tin Build</h3>
+
+    <p>Nếu một bean <code>BuildProperties</code> khả dụng, endpoint <code>info</code> cũng có thể publish thông tin về build của bạn. Điều này xảy ra nếu một file <code>META-INF/build-info.properties</code> khả dụng trong classpath.</p>
+
+    <div class="admonition tip">
+      <div class="admonition-title">MẸO</div>
+      <p>Cả các plugin Maven và Gradle đều có thể tạo file đó. Xem <a href="../../how-to/build.html#howto.build.generate-info">Generate Build Information</a> để biết thêm chi tiết.</p>
+    </div>
+
+    <h3 id="java-information">Thông tin Java</h3>
+
+    <p>Endpoint <code>info</code> publish thông tin về môi trường Java runtime của bạn, xem <a href="https://docs.spring.io/spring-boot/3.5.14/api/java/org/springframework/boot/info/JavaInfo.html"><code>JavaInfo</code></a> để biết thêm chi tiết.</p>
+
+    <h3 id="os-information">Thông tin OS</h3>
+
+    <p>Endpoint <code>info</code> publish thông tin về Hệ điều hành của bạn, xem <a href="https://docs.spring.io/spring-boot/3.5.14/api/java/org/springframework/boot/info/OsInfo.html"><code>OsInfo</code></a> để biết thêm chi tiết.</p>
+
+    <h3 id="process-information">Thông tin Process</h3>
+
+    <p>Endpoint <code>info</code> publish thông tin về process của bạn, xem <a href="https://docs.spring.io/spring-boot/3.5.14/api/java/org/springframework/boot/info/ProcessInfo.html"><code>ProcessInfo</code></a> để biết thêm chi tiết.</p>
+
+    <h3 id="ssl-information">Thông tin SSL</h3>
+
+    <p>Endpoint <code>info</code> publish thông tin về các SSL certificate của bạn (được cấu hình thông qua <a href="../features/ssl.html#features.ssl.bundles">SSL Bundles</a>), xem <a href="https://docs.spring.io/spring-boot/3.5.14/api/java/org/springframework/boot/info/SslInfo.html"><code>SslInfo</code></a> để biết thêm chi tiết. Endpoint này tái sử dụng thuộc tính "warning threshold" của <code>SslHealthIndicator</code> (<code>management.health.ssl.certificate-validity-warning-threshold</code>). Nếu một SSL certificate sẽ không hợp lệ trong khoảng thời gian được định nghĩa bởi ngưỡng này, status của nó sẽ là <code>WILL_EXPIRE_SOON</code> trong <a href="https://docs.spring.io/spring-boot/3.5/api/rest/actuator/info.html#info.retrieving.response-structure.ssl">phần SSL</a> của response của endpoint.</p>
+
+    <h3 id="writing-custom-info-contributors">Viết InfoContributors tùy chỉnh</h3>
+
+    <p>Để cung cấp thông tin ứng dụng tùy chỉnh, bạn có thể đăng ký các Spring bean triển khai interface <a href="https://docs.spring.io/spring-boot/3.5.14/api/java/org/springframework/boot/actuate/info/InfoContributor.html"><code>InfoContributor</code></a>.</p>
+
+    <p>Ví dụ sau đóng góp một entry <code>example</code> với một giá trị duy nhất:</p>
+
+    <div class="code-block-wrapper"><div class="code-tabs"><button class="code-tab active">Java</button><button class="code-tab">Kotlin</button></div><div class="code-tab-content active"><pre><code>import java.util.Collections;
+
+import org.springframework.boot.actuate.info.Info;
+import org.springframework.boot.actuate.info.InfoContributor;
+import org.springframework.stereotype.Component;
+
+@Component
+public class MyInfoContributor implements InfoContributor {
+
+	@Override
+	public void contribute(Info.Builder builder) {
+		builder.withDetail("example", Collections.singletonMap("key", "value"));
+	}
+
+}</code></pre></div><div class="code-tab-content"><pre><code>import org.springframework.boot.actuate.info.Info
+import org.springframework.boot.actuate.info.InfoContributor
+import org.springframework.stereotype.Component
+
+@Component
+class MyInfoContributor : InfoContributor {
+
+	override fun contribute(builder: Info.Builder) {
+		builder.withDetail("example", mapOf("key" to "value"))
+	}
+
+}</code></pre></div></div>
+
+    <p>Nếu bạn truy cập endpoint <code>info</code>, bạn sẽ thấy một response chứa một entry <code>example</code> bổ sung:</p>
+
+    <pre><code>{
+	"example": {
+		"key" : "value"
+	}
+}</code></pre>
+
+    <nav id="page-nav" class="page-nav" aria-label="Điều hướng trang"></nav>
+  </main>
+</div>
+
+<footer id="site-footer" class="site-footer"></footer>
+
+</body>
+</html>

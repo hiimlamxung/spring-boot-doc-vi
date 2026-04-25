@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Launching Executable Jars - Spring Boot 3.5.14 (Tiếng Việt)</title>
+<meta name="description" content="Bản dịch tiếng Việt của tài liệu Spring Boot 3.5.14 - Executable Jar: Launching">
+<link rel="stylesheet" href="../../styles.css">
+<script src="../../nav.js" defer></script>
+<script src="../../app.js" defer></script>
+</head>
+<body data-page="specifications/executable-jar/launching.html">
+<header id="site-header" class="site-header"></header>
+<div class="layout">
+  <aside id="sidebar" class="sidebar" aria-label="Mục lục"></aside>
+  <main class="main">
+    <h1>Launching Executable Jars</h1>
+
+    <p>Lớp <a href="https://docs.spring.io/spring-boot/3.5.14/api/java/org/springframework/boot/loader/launch/Launcher.html"><code>Launcher</code></a> là một lớp bootstrap đặc biệt được sử dụng làm điểm vào (entry point) chính của một executable jar. Nó đóng vai trò là <code>Main-Class</code> thực sự trong file jar của bạn và chịu trách nhiệm:</p>
+    <ol>
+      <li>Thiết lập một <a href="https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/ClassLoader.html"><code>ClassLoader</code></a> phù hợp.</li>
+      <li>Cuối cùng gọi phương thức <code>main()</code> của bạn.</li>
+    </ol>
+
+    <p>Có ba lớp con (subclass) của launcher, mỗi lớp được thiết kế để nạp tài nguyên (file <code>.class</code>, v.v.) từ các file jar hoặc war lồng nhau (nested) trong các thư mục:</p>
+    <ul>
+      <li><strong>JarLauncher</strong>: Tìm trong <code>BOOT-INF/lib/</code>. Sử dụng đường dẫn nested cố định. Bạn có thể thêm các jar bổ sung tại các vị trí đó nếu cần.</li>
+      <li><strong>WarLauncher</strong>: Tìm trong <code>WEB-INF/lib/</code> và <code>WEB-INF/lib-provided/</code>. Sử dụng đường dẫn nested cố định. Được thiết kế cho việc triển khai file war.</li>
+      <li><strong>PropertiesLauncher</strong>: Mặc định tìm trong <code>BOOT-INF/lib/</code>. <strong>Linh hoạt</strong>: Cho phép thêm các vị trí bổ sung thông qua:
+        <ul>
+          <li>Biến môi trường: <code>LOADER_PATH</code></li>
+          <li>File cấu hình: <code>loader.properties</code> (danh sách các thư mục, archive, hoặc các thư mục bên trong archive được phân tách bằng dấu phẩy)</li>
+        </ul>
+      </li>
+    </ul>
+
+    <h2 id="launcher-manifest">Launcher Manifest</h2>
+
+    <p>Bạn cần chỉ định một <code>Launcher</code> phù hợp làm thuộc tính <code>Main-Class</code> trong <code>META-INF/MANIFEST.MF</code>. Lớp thực sự chứa phương thức <code>main()</code> của bạn nên được chỉ định trong thuộc tính <code>Start-Class</code>.</p>
+
+    <p>Ví dụ, đối với một executable jar file, manifest sẽ trông như sau:</p>
+
+    <pre><code>Main-Class: org.springframework.boot.loader.launch.JarLauncher
+Start-Class: com.mycompany.project.MyApplication
+</code></pre>
+
+    <p>Đối với một file war, manifest sẽ trông như sau:</p>
+
+    <pre><code>Main-Class: org.springframework.boot.loader.launch.WarLauncher
+Start-Class: com.mycompany.project.MyApplication
+</code></pre>
+
+    <div class="admonition note">
+      <p><strong>Lưu ý:</strong> Bạn không cần chỉ định các mục <code>Class-Path</code> trong file manifest của mình. Classpath sẽ được tự động suy ra từ các nested jar.</p>
+    </div>
+
+    <h2 id="jarlauncher">JarLauncher</h2>
+
+    <p><code>JarLauncher</code> tìm các nested jar hoặc nested war trong thư mục <code>BOOT-INF/lib/</code>. Nó sử dụng đường dẫn nested cố định. Bạn có thể thêm các jar bổ sung tại vị trí đó nếu cần.</p>
+
+    <h2 id="warlauncher">WarLauncher</h2>
+
+    <p><code>WarLauncher</code> tìm các nested jar hoặc nested war trong các thư mục <code>WEB-INF/lib/</code> và <code>WEB-INF/lib-provided/</code>. Nó sử dụng đường dẫn nested cố định. Được thiết kế dành cho việc triển khai file war.</p>
+
+    <h2 id="propertieslauncher">PropertiesLauncher</h2>
+
+    <p><code>PropertiesLauncher</code> là một lớp launcher đặc biệt cho phép cấu hình bên ngoài (external configuration) của các Spring Boot executable JAR thông qua các properties. Các properties này có thể được thiết lập thông qua System properties, biến môi trường, các mục manifest hoặc một file <code>loader.properties</code>.</p>
+
+    <p><code>PropertiesLauncher</code> có một vài thuộc tính đặc biệt có thể được sử dụng để cấu hình nó. Bảng dưới đây liệt kê các properties có sẵn:</p>
+
+    <table>
+      <thead>
+        <tr>
+          <th>Key</th>
+          <th>Mục đích</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><code>loader.path</code></td>
+          <td>Classpath được phân tách bằng dấu phẩy, ví dụ <code>lib,${HOME}/app/lib</code>. Các mục đứng trước có độ ưu tiên cao hơn, giống như tham số <code>-classpath</code> thông thường trên dòng lệnh <code>javac</code>.</td>
+        </tr>
+        <tr>
+          <td><code>loader.home</code></td>
+          <td>Được sử dụng để phân giải các đường dẫn tương đối trong <code>loader.path</code>. Ví dụ, với <code>loader.path=lib</code>, thì <code>${loader.home}/lib</code> là một vị trí classpath (cùng với tất cả các file jar trong thư mục đó). Property này cũng được sử dụng để định vị file <code>loader.properties</code>, như trong ví dụ sau <code>/opt/app</code>. Mặc định là <code>${user.dir}</code>.</td>
+        </tr>
+        <tr>
+          <td><code>loader.args</code></td>
+          <td>Các đối số mặc định cho phương thức main (phân tách bằng khoảng trắng).</td>
+        </tr>
+        <tr>
+          <td><code>loader.main</code></td>
+          <td>Tên của lớp main để khởi chạy (ví dụ, <code>com.app.Application</code>).</td>
+        </tr>
+        <tr>
+          <td><code>loader.config.name</code></td>
+          <td>Tên của file properties (ví dụ, <code>launcher</code>). Mặc định là <code>loader</code>.</td>
+        </tr>
+        <tr>
+          <td><code>loader.config.location</code></td>
+          <td>Đường dẫn đến file properties (ví dụ, <code>classpath:loader.properties</code>). Mặc định là <code>loader.properties</code>.</td>
+        </tr>
+        <tr>
+          <td><code>loader.system</code></td>
+          <td>Cờ boolean cho biết tất cả các properties nên được thêm vào System properties. Mặc định là <code>false</code>.</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <p>Khi được chỉ định dưới dạng các biến môi trường hoặc các mục manifest, các tên sau đây nên được sử dụng:</p>
+
+    <table>
+      <thead>
+        <tr>
+          <th>Key</th>
+          <th>Mục Manifest</th>
+          <th>Biến môi trường</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><code>loader.path</code></td>
+          <td><code>Loader-Path</code></td>
+          <td><code>LOADER_PATH</code></td>
+        </tr>
+        <tr>
+          <td><code>loader.home</code></td>
+          <td><code>Loader-Home</code></td>
+          <td><code>LOADER_HOME</code></td>
+        </tr>
+        <tr>
+          <td><code>loader.args</code></td>
+          <td><code>Loader-Args</code></td>
+          <td><code>LOADER_ARGS</code></td>
+        </tr>
+        <tr>
+          <td><code>loader.main</code></td>
+          <td><code>Start-Class</code></td>
+          <td><code>LOADER_MAIN</code></td>
+        </tr>
+        <tr>
+          <td><code>loader.config.location</code></td>
+          <td><code>Loader-Config-Location</code></td>
+          <td><code>LOADER_CONFIG_LOCATION</code></td>
+        </tr>
+        <tr>
+          <td><code>loader.system</code></td>
+          <td><code>Loader-System</code></td>
+          <td><code>LOADER_SYSTEM</code></td>
+        </tr>
+      </tbody>
+    </table>
+
+    <div class="admonition tip">
+      <p><strong>Mẹo:</strong> Các build plugin tự động chuyển thuộc tính <code>Main-Class</code> sang <code>Start-Class</code> khi uber jar được build. Nếu bạn đang sử dụng tính năng đó, hãy chỉ định tên của lớp cần khởi chạy bằng cách sử dụng thuộc tính <code>Main-Class</code> và bỏ qua <code>Start-Class</code>.</p>
+    </div>
+
+    <p>Các quy tắc sau đây áp dụng cho cách <code>PropertiesLauncher</code> hoạt động:</p>
+    <ul>
+      <li><code>loader.properties</code> được tìm kiếm trong <code>loader.home</code>, sau đó là gốc của classpath, rồi đến <code>classpath:/BOOT-INF/classes</code>. Vị trí đầu tiên có file tồn tại sẽ được sử dụng.</li>
+      <li><code>loader.home</code> là vị trí thư mục của một file properties bổ sung (ghi đè giá trị mặc định) chỉ khi <code>loader.config.location</code> không được chỉ định.</li>
+      <li><code>loader.path</code> có thể chứa các thư mục (được quét đệ quy để tìm file jar và zip), đường dẫn archive, một thư mục bên trong một archive được tìm kiếm các jar (ví dụ, <code>dependencies.jar!/lib</code>) hoặc các mẫu wildcard (đối với hành vi mặc định của JVM). Đường dẫn archive có thể là tương đối so với <code>loader.home</code> hoặc bất cứ đâu trong hệ thống file với tiền tố <code>jar:file:</code>.</li>
+      <li><code>loader.path</code> (nếu rỗng) mặc định là <code>BOOT-INF/lib</code> (nghĩa là một mặc định khiến nó hoạt động giống với <code>JarLauncher</code>). Nói cách khác, <code>PropertiesLauncher</code> hoạt động giống <code>JarLauncher</code> khi không có cấu hình bổ sung nào được cung cấp.</li>
+      <li><code>loader.path</code> không thể được sử dụng để cấu hình vị trí của <code>loader.properties</code> (classpath được sử dụng để tìm kiếm <code>loader.properties</code> chính là JVM classpath khi <code>PropertiesLauncher</code> được khởi chạy).</li>
+      <li>Việc thay thế placeholder được thực hiện trên tất cả các giá trị từ System và biến môi trường, cộng với chính file properties, trên tất cả các giá trị trước khi được sử dụng.</li>
+      <li>Thứ tự tìm kiếm cho các properties là (đối với <code>${name}</code>): biến môi trường, system properties, <code>loader.properties</code>, exploded archive manifest, archive manifest.</li>
+    </ul>
+
+    <nav id="page-nav" class="page-nav" aria-label="Điều hướng trang"></nav>
+  </main>
+</div>
+<footer id="site-footer" class="site-footer"></footer>
+</body>
+</html>

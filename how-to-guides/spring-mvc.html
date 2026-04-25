@@ -1,0 +1,440 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Spring MVC - Spring Boot 3.5.14 (Tiếng Việt)</title>
+<meta name="description" content="Bản dịch tiếng Việt của tài liệu Spring Boot 3.5.14 - How-to: Spring MVC">
+<link rel="stylesheet" href="../styles.css">
+<script src="../nav.js" defer></script>
+<script src="../app.js" defer></script>
+</head>
+<body data-page="how-to-guides/spring-mvc.html">
+
+<header id="site-header" class="site-header"></header>
+
+<div class="layout">
+  <aside id="sidebar" class="sidebar" aria-label="Mục lục"></aside>
+
+  <main class="main">
+    <h1>Spring MVC</h1>
+
+    <p>
+      Spring Boot có một số starter bao gồm Spring MVC. Lưu ý rằng một số starter bao gồm phụ thuộc tới Spring MVC
+      thay vì bao gồm trực tiếp. Phần này trả lời các câu hỏi thường gặp về Spring MVC và Spring Boot.
+    </p>
+
+    <h2 id="write-a-json-rest-service">Viết một JSON REST Service</h2>
+
+    <p>
+      Bất kỳ Spring <code>@RestController</code> nào trong một ứng dụng Spring Boot sẽ render JSON response theo mặc định,
+      miễn là Jackson2 có trong classpath, như được minh họa trong ví dụ sau:
+    </p>
+
+    <div class="code-tabs">
+      <div class="tabs"><button class="tab active" data-target="t1-java">Java</button><button class="tab" data-target="t1-kotlin">Kotlin</button></div>
+      <pre id="t1-java" class="code-pane active"><code>import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RestController;
+
+@RestController
+public class MyController {
+
+	@RequestMapping("/thing")
+	public MyThing thing() {
+		return new MyThing();
+	}
+
+}</code></pre>
+      <pre id="t1-kotlin" class="code-pane"><code>import org.springframework.web.bind.annotation.RequestMapping
+import org.springframework.web.bind.annotation.RestController
+
+@RestController
+class MyController {
+
+	@RequestMapping("/thing")
+	fun thing(): MyThing {
+		return MyThing()
+	}
+
+}</code></pre>
+    </div>
+
+    <p>
+      Miễn là <code>MyThing</code> có thể được serialize bởi Jackson2 (đúng với một POJO bình thường hoặc một đối tượng Groovy),
+      thì <code>http://localhost:8080/thing</code> mặc định sẽ phục vụ một biểu diễn JSON của nó. Lưu ý rằng, trong trình duyệt,
+      đôi khi bạn có thể thấy XML response vì các trình duyệt có xu hướng gửi accept header thiên về XML.
+    </p>
+
+    <h2 id="write-an-xml-rest-service">Viết một XML REST Service</h2>
+
+    <p>
+      Nếu bạn có Jackson XML extension (<code>jackson-dataformat-xml</code>) trong classpath, nó sẽ được sử dụng để render
+      XML response, và ví dụ <em>"thing"</em> trước đó từ phần JSON cũng sẽ hoạt động với nó. Để sử dụng nó, hãy thêm phụ thuộc
+      sau vào dự án của bạn:
+    </p>
+
+    <pre><code>&lt;dependency&gt;
+	&lt;groupId&gt;com.fasterxml.jackson.dataformat&lt;/groupId&gt;
+	&lt;artifactId&gt;jackson-dataformat-xml&lt;/artifactId&gt;
+&lt;/dependency&gt;</code></pre>
+
+    <p>
+      Bạn cũng có thể muốn thêm phụ thuộc vào <code>woodstox</code>. Nó nhanh hơn StAX implementation mặc định được JDK cung cấp,
+      và còn bổ sung hỗ trợ pretty-print và cải thiện việc xử lý namespace.
+    </p>
+
+    <p>
+      Nếu Jackson XML extension không có sẵn và JAXB có sẵn, XML có thể được render với yêu cầu bổ sung là phải đánh dấu
+      <code>MyThing</code> bằng <code>@XmlRootElement</code>, như được minh họa trong ví dụ sau:
+    </p>
+
+    <div class="code-tabs">
+      <div class="tabs"><button class="tab active" data-target="t2-java">Java</button><button class="tab" data-target="t2-kotlin">Kotlin</button></div>
+      <pre id="t2-java" class="code-pane active"><code>import jakarta.xml.bind.annotation.XmlRootElement;
+
+@XmlRootElement
+public class MyThing {
+
+	private String name;
+
+	// getters/setters ...
+
+	public String getName() {
+		return this.name;
+	}
+
+	public void setName(String name) {
+		this.name = name;
+	}
+
+}</code></pre>
+      <pre id="t2-kotlin" class="code-pane"><code>import jakarta.xml.bind.annotation.XmlRootElement
+
+@XmlRootElement
+class MyThing {
+
+	var name: String? = null
+
+}</code></pre>
+    </div>
+
+    <p>
+      Bạn sẽ cần đảm bảo rằng JAXB library nằm trong classpath của dự án của bạn. Bạn có thể làm điều này bằng cách thêm
+      phụ thuộc sau:
+    </p>
+
+    <pre><code>&lt;dependency&gt;
+	&lt;groupId&gt;org.glassfish.jaxb&lt;/groupId&gt;
+	&lt;artifactId&gt;jaxb-runtime&lt;/artifactId&gt;
+&lt;/dependency&gt;</code></pre>
+
+    <div class="admonition note">
+      <p class="admonition-title">Ghi chú</p>
+      <p>
+        Để server render XML thay vì JSON, bạn có thể cần gửi header <code>Accept: text/xml</code> (hoặc sử dụng trình duyệt).
+      </p>
+    </div>
+
+    <h2 id="customize-the-jackson-objectmapper">Tùy chỉnh Jackson ObjectMapper</h2>
+
+    <p>
+      Spring MVC (cả phía client và server) sử dụng <code>HttpMessageConverters</code> để thương lượng việc chuyển đổi
+      content trong một HTTP exchange. Nếu Jackson có trong classpath, bạn đã có cấu hình mặc định mà
+      <code>Jackson2ObjectMapperBuilder</code> cung cấp, một instance của nó được tự động cấu hình cho bạn.
+    </p>
+
+    <p>
+      <code>ObjectMapper</code> (hoặc <code>XmlMapper</code> cho Jackson XML converter) instance được tạo mặc định
+      có các thuộc tính tùy chỉnh sau bị vô hiệu hóa:
+    </p>
+
+    <ul>
+      <li><code>MapperFeature.DEFAULT_VIEW_INCLUSION</code></li>
+      <li><code>DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES</code></li>
+      <li><code>SerializationFeature.WRITE_DATES_AS_TIMESTAMPS</code></li>
+      <li><code>SerializationFeature.WRITE_DURATIONS_AS_TIMESTAMPS</code></li>
+    </ul>
+
+    <p>
+      Spring Boot cũng có một số tính năng giúp việc tùy chỉnh hành vi này dễ dàng hơn.
+    </p>
+
+    <p>
+      Bạn có thể cấu hình <code>ObjectMapper</code> và <code>XmlMapper</code> instance bằng cách sử dụng environment.
+      Jackson cung cấp một bộ đa dạng các simple on/off feature có thể được sử dụng để cấu hình các khía cạnh khác nhau
+      của serialization và deserialization. Các feature này được mô tả trong sáu enum (trong Jackson) ánh xạ tới các
+      property trong environment:
+    </p>
+
+    <table>
+      <thead>
+        <tr>
+          <th>Enum</th>
+          <th>Property</th>
+          <th>Values</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><code>com.fasterxml.jackson.databind.cfg.EnumFeature</code></td>
+          <td><code>spring.jackson.datatype.enum.&lt;feature_name&gt;</code></td>
+          <td><code>true</code>, <code>false</code></td>
+        </tr>
+        <tr>
+          <td><code>com.fasterxml.jackson.databind.cfg.JsonNodeFeature</code></td>
+          <td><code>spring.jackson.datatype.json-node.&lt;feature_name&gt;</code></td>
+          <td><code>true</code>, <code>false</code></td>
+        </tr>
+        <tr>
+          <td><code>com.fasterxml.jackson.databind.DeserializationFeature</code></td>
+          <td><code>spring.jackson.deserialization.&lt;feature_name&gt;</code></td>
+          <td><code>true</code>, <code>false</code></td>
+        </tr>
+        <tr>
+          <td><code>com.fasterxml.jackson.core.JsonGenerator.Feature</code></td>
+          <td><code>spring.jackson.generator.&lt;feature_name&gt;</code></td>
+          <td><code>true</code>, <code>false</code></td>
+        </tr>
+        <tr>
+          <td><code>com.fasterxml.jackson.databind.MapperFeature</code></td>
+          <td><code>spring.jackson.mapper.&lt;feature_name&gt;</code></td>
+          <td><code>true</code>, <code>false</code></td>
+        </tr>
+        <tr>
+          <td><code>com.fasterxml.jackson.core.JsonParser.Feature</code></td>
+          <td><code>spring.jackson.parser.&lt;feature_name&gt;</code></td>
+          <td><code>true</code>, <code>false</code></td>
+        </tr>
+        <tr>
+          <td><code>com.fasterxml.jackson.databind.SerializationFeature</code></td>
+          <td><code>spring.jackson.serialization.&lt;feature_name&gt;</code></td>
+          <td><code>true</code>, <code>false</code></td>
+        </tr>
+        <tr>
+          <td><code>com.fasterxml.jackson.annotation.JsonInclude.Include</code></td>
+          <td><code>spring.jackson.default-property-inclusion</code></td>
+          <td><code>always</code>, <code>non_null</code>, <code>non_absent</code>, <code>non_default</code>, <code>non_empty</code></td>
+        </tr>
+      </tbody>
+    </table>
+
+    <p>
+      Ví dụ, để bật pretty print, hãy đặt <code>spring.jackson.serialization.indent_output=true</code>. Lưu ý rằng,
+      nhờ vào việc sử dụng <a href="https://docs.spring.io/spring-boot/3.5/reference/features/external-config.html#features.external-config.typesafe-configuration-properties.relaxed-binding" target="_blank" rel="noopener">relaxed binding</a>,
+      kiểu chữ của <code>indent_output</code> không cần phải khớp với tên của hằng số enum tương ứng,
+      vốn là <code>INDENT_OUTPUT</code>.
+    </p>
+
+    <p>
+      Cơ chế dựa trên environment này áp dụng cho phần lớn các tùy chọn được hỗ trợ. Tuy nhiên, để có quyền kiểm soát chi tiết hơn,
+      có một vài tùy chọn có thể được cấu hình thông qua các Jackson API khác hoặc thông qua các bean được expose bởi Spring Boot.
+      Để áp dụng cấu hình nâng cao đối với <code>ObjectMapper</code> đã được auto-configured, hãy sử dụng
+      <code>Jackson2ObjectMapperBuilderCustomizer</code> bean. Customizer này sẽ tùy chỉnh
+      <code>Jackson2ObjectMapperBuilder</code>, mà nó được sử dụng để tạo <code>ObjectMapper</code> mặc định.
+    </p>
+
+    <p>
+      Khi nhiều customizer được đăng ký trong context, chúng được áp dụng theo thứ tự được định nghĩa bởi annotation
+      <code>@Order</code>, với customizer của Spring Boot có order là 0, cho phép áp dụng tùy chỉnh trước cũng như sau
+      cấu hình mặc định của Boot.
+    </p>
+
+    <p>
+      Bất kỳ bean nào của type <code>com.fasterxml.jackson.databind.Module</code> sẽ được tự động đăng ký với
+      <code>Jackson2ObjectMapperBuilder</code> đã được auto-configured và được áp dụng cho bất kỳ <code>ObjectMapper</code>
+      instance nào mà nó tạo ra. Điều này cung cấp một cơ chế global để contribute custom module khi bạn thêm các tính năng
+      mới vào ứng dụng của mình.
+    </p>
+
+    <p>
+      Nếu bạn muốn thay thế <code>ObjectMapper</code> mặc định một cách hoàn toàn, hãy định nghĩa một bean
+      <code>@Bean</code> kiểu này và đánh dấu nó là <code>@Primary</code>, hoặc, nếu bạn thích phương pháp dựa trên builder hơn,
+      hãy định nghĩa một <code>Jackson2ObjectMapperBuilder</code> <code>@Bean</code>. Lưu ý rằng, trong cả hai trường hợp,
+      việc làm này sẽ vô hiệu hóa toàn bộ auto-configuration của <code>ObjectMapper</code>.
+    </p>
+
+    <p>
+      Nếu bạn cung cấp bất kỳ <code>@Bean</code>s nào kiểu <code>MappingJackson2HttpMessageConverter</code>, chúng sẽ thay thế
+      giá trị mặc định trong cấu hình MVC. Ngoài ra, một bean tiện lợi kiểu <code>HttpMessageConverters</code> được cung cấp
+      và luôn có sẵn nếu bạn sử dụng cấu hình MVC mặc định. Nó có một vài method hữu ích để truy cập các message converter
+      mặc định và do người dùng tăng cường.
+    </p>
+
+    <p>
+      Xem phần <a href="#customize-the-responsebody-rendering">"Tùy chỉnh @ResponseBody Rendering"</a>
+      và class <code>WebMvcAutoConfiguration</code> source để biết thêm chi tiết.
+    </p>
+
+    <h2 id="customize-the-responsebody-rendering">Tùy chỉnh @ResponseBody Rendering</h2>
+
+    <p>
+      Spring sử dụng <code>HttpMessageConverters</code> để render <code>@ResponseBody</code> (hoặc các response từ
+      <code>@RestController</code>). Bạn có thể contribute thêm các converter bằng cách thêm các bean phù hợp vào
+      Spring Boot context. Nếu một bean bạn thêm vào có kiểu mà mặc định sẽ được include theo tự động (chẳng hạn
+      <code>MappingJackson2HttpMessageConverter</code> cho JSON conversion), nó sẽ thay thế giá trị mặc định.
+      Một bean tiện lợi kiểu <code>HttpMessageConverters</code> được cung cấp và luôn có sẵn nếu bạn sử dụng cấu hình
+      MVC mặc định. Nó có một vài method hữu ích (bao bọc) để truy cập các message converter mặc định và do người dùng
+      tăng cường.
+    </p>
+
+    <p>
+      Xem phần <a href="#customize-the-jackson-objectmapper">"Tùy chỉnh Jackson ObjectMapper"</a>
+      và class <code>WebMvcAutoConfiguration</code> source để biết thêm chi tiết.
+    </p>
+
+    <h2 id="handling-multipart-file-uploads">Xử lý Multipart File Upload</h2>
+
+    <p>
+      Spring Boot embraces Servlet 5 <code>jakarta.servlet.http.Part</code> API để hỗ trợ upload file. Theo mặc định,
+      Spring Boot cấu hình Spring MVC với kích thước tối đa cho mỗi file là 1MB và tối đa 10MB dữ liệu file trong một
+      single request. Bạn có thể override các giá trị này, đặt vị trí lưu trữ tạm thời (ví dụ: lưu trữ ở thư mục
+      <code>/tmp</code>), và đặt ngưỡng mà tại đó dữ liệu được flush ra đĩa bằng cách sử dụng các property được expose
+      trong class <code>MultipartProperties</code>. Ví dụ, nếu bạn muốn chỉ định rằng các file không bị giới hạn,
+      hãy set property <code>spring.servlet.multipart.max-file-size</code> thành <code>-1</code>.
+    </p>
+
+    <p>
+      Hỗ trợ multipart sẽ hữu ích khi bạn muốn nhận multipart-encoded file data dưới dạng tham số method
+      <code>@RequestParam</code> được annotate <code>MultipartFile</code> trong một <code>@Controller</code> hoặc
+      một <code>@RestController</code> của Spring MVC.
+    </p>
+
+    <h2 id="switch-off-the-spring-mvc-dispatcherservlet">Tắt Spring MVC DispatcherServlet</h2>
+
+    <p>
+      Theo mặc định, tất cả content được phục vụ từ root của ứng dụng của bạn (<code>/</code>). Nếu thay vào đó,
+      bạn muốn ánh xạ tới một đường dẫn khác, bạn có thể cấu hình điều này như sau:
+    </p>
+
+    <div class="code-tabs">
+      <div class="tabs"><button class="tab active" data-target="t3-properties">Properties</button><button class="tab" data-target="t3-yaml">YAML</button></div>
+      <pre id="t3-properties" class="code-pane active"><code>spring.mvc.servlet.path=/mypath</code></pre>
+      <pre id="t3-yaml" class="code-pane"><code>spring:
+  mvc:
+    servlet:
+      path: "/mypath"</code></pre>
+    </div>
+
+    <p>
+      Nếu bạn có các Servlet bổ sung, bạn có thể khai báo một <code>@Bean</code> kiểu <code>Servlet</code> hoặc
+      <code>ServletRegistrationBean</code> cho mỗi servlet và Spring Boot sẽ đăng ký chúng một cách trong suốt với
+      container. Vì các servlet được đăng ký theo cách đó, chúng có thể được ánh xạ tới một sub-context của
+      <code>DispatcherServlet</code> mà không cần invoke nó. Ngoài ra, bạn có thể đăng ký các servlet bằng các annotation
+      như <code>@ServletRegistration</code>, hoặc đối với annotation tiêu chuẩn của Servlet API, bằng cách bật
+      classpath scanning với <code>@ServletComponentScan</code> trên class <code>@SpringBootApplication</code>.
+    </p>
+
+    <p>
+      Cấu hình <code>DispatcherServlet</code> tự bản thân nó tuân theo các bước thông thường của Spring Boot. Nó được tạo từ
+      một <code>DispatcherServletAutoConfiguration</code> để cung cấp các tính năng bổ sung của Boot, chẳng hạn như mặc định
+      hợp lý.
+    </p>
+
+    <h2 id="switch-off-the-default-mvc-configuration">Tắt cấu hình MVC mặc định</h2>
+
+    <p>
+      Cách dễ nhất để có toàn quyền kiểm soát cấu hình MVC là cung cấp <code>@Configuration</code> của riêng bạn cùng với
+      annotation <code>@EnableWebMvc</code>. Làm như vậy sẽ để toàn bộ cấu hình MVC trong tay bạn.
+    </p>
+
+    <h2 id="customize-viewresolvers">Tùy chỉnh ViewResolvers</h2>
+
+    <p>
+      <code>ViewResolver</code> là một component cốt lõi của Spring MVC, dịch tên <code>@Controller</code> view sang các
+      <code>View</code> implementation thực tế. Lưu ý rằng <code>ViewResolver</code> được sử dụng chủ yếu trong các
+      ứng dụng UI, hơn là REST-style services (một <code>View</code> không được sử dụng để render <code>@ResponseBody</code>).
+      Có nhiều implementation của <code>ViewResolver</code> để lựa chọn, và bản thân Spring không có ý kiến nào về việc bạn
+      nên sử dụng cái nào. Mặt khác, Spring Boot cài đặt một hoặc hai cho bạn, tùy thuộc vào những gì nó tìm thấy trên classpath
+      và trong application context. <code>DispatcherServlet</code> sử dụng tất cả các resolver mà nó tìm thấy trong
+      application context, thử lần lượt từng cái cho đến khi nó nhận được kết quả, vì vậy, nếu bạn thêm cái của riêng mình,
+      bạn phải nhận thức được thứ tự và cái nào nó sẽ thêm vào.
+    </p>
+
+    <p>
+      <code>WebMvcAutoConfiguration</code> thêm các <code>ViewResolver</code> sau vào context của bạn:
+    </p>
+
+    <ul>
+      <li>
+        Một <code>InternalResourceViewResolver</code> tên là <em>"defaultViewResolver"</em>. Cái này định vị các physical
+        resource có thể được render bằng <code>DefaultServlet</code> (bao gồm static resource và JSP page, nếu bạn sử dụng chúng).
+        Nó áp dụng prefix và suffix cho tên view và sau đó tìm physical resource có đường dẫn đó trong servlet context
+        (mặc định, cả hai đều rỗng nhưng có thể truy cập thông qua external configuration bằng cách sử dụng
+        <code>spring.mvc.view.prefix</code> và <code>spring.mvc.view.suffix</code>). Bạn có thể override nó bằng cách cung cấp
+        một bean cùng kiểu.
+      </li>
+      <li>
+        Một <code>BeanNameViewResolver</code> tên là <em>"beanNameViewResolver"</em>. Đây là một thành viên hữu ích trong họ
+        view resolver, lấy bất kỳ bean nào có cùng tên với view đang được phân giải. Không cần thiết phải override hoặc
+        thay thế nó. Nó có order 10.
+      </li>
+      <li>
+        Một <code>ContentNegotiatingViewResolver</code> tên là <em>"viewResolver"</em> chỉ được thêm vào nếu thực sự có
+        các <code>View</code> bean. Đây là một <em>"master"</em> resolver, ủy quyền cho tất cả các resolver khác và cố gắng
+        tìm sự khớp với HTTP request <em>"Accept"</em> header gửi bởi client. Có một
+        <a href="https://github.com/spring-projects/spring-framework/blob/v6.2.13/spring-webmvc/src/main/java/org/springframework/web/servlet/view/ContentNegotiatingViewResolver.java" target="_blank" rel="noopener">cuốn hữu ích về <code>ContentNegotiatingViewResolver</code></a>
+        mà bạn có thể tìm hiểu để học thêm, và bạn cũng có thể xem source code để biết chi tiết. Bạn có thể tắt
+        <code>ContentNegotiatingViewResolver</code> được auto-configured bằng cách định nghĩa một bean tên là
+        <em>"viewResolver"</em>.
+      </li>
+      <li>
+        Nếu bạn sử dụng Thymeleaf, bạn cũng có một <code>ThymeleafViewResolver</code> tên là <em>"thymeleafViewResolver"</em>.
+        Nó tìm resource bằng cách bao quanh tên view với một prefix và suffix. Prefix là
+        <code>spring.thymeleaf.prefix</code>, và suffix là <code>spring.thymeleaf.suffix</code>. Giá trị mặc định của prefix
+        và suffix lần lượt là <code>'classpath:/templates/'</code> và <code>'.html'</code>. Bạn có thể override
+        <code>ThymeleafViewResolver</code> bằng cách cung cấp một bean cùng tên.
+      </li>
+      <li>
+        Nếu bạn sử dụng FreeMarker, bạn cũng có một <code>FreeMarkerViewResolver</code> tên là
+        <em>"freeMarkerViewResolver"</em>. Nó tìm resource trong loader path (được externalize thành
+        <code>spring.freemarker.templateLoaderPath</code> và có giá trị mặc định là <code>'classpath:/templates/'</code>)
+        bằng cách bao quanh tên view với một prefix và suffix. Prefix được externalize thành
+        <code>spring.freemarker.prefix</code>, và suffix được externalize thành <code>spring.freemarker.suffix</code>.
+        Giá trị mặc định của prefix là rỗng, và giá trị mặc định của suffix là <code>'.ftlh'</code>. Bạn có thể tùy chỉnh
+        các default variable của FreeMarker bằng cách định nghĩa một bean kiểu <code>FreeMarkerVariablesCustomizer</code>.
+        Bạn có thể override <code>FreeMarkerViewResolver</code> bằng cách cung cấp một bean cùng tên.
+      </li>
+      <li>
+        Nếu bạn sử dụng Groovy template (thực ra là, nếu <code>groovy-templates</code> có trong classpath của bạn), bạn
+        cũng có một <code>GroovyMarkupViewResolver</code> tên là <em>"groovyMarkupViewResolver"</em>. Nó tìm resource trong
+        một loader path bằng cách bao quanh tên view với một prefix và suffix (được externalize thành
+        <code>spring.groovy.template.prefix</code> và <code>spring.groovy.template.suffix</code>). Prefix và suffix có giá trị
+        mặc định lần lượt là <code>'classpath:/templates/'</code> và <code>'.tpl'</code>. Bạn có thể override
+        <code>GroovyMarkupViewResolver</code> bằng cách cung cấp một bean cùng tên.
+      </li>
+      <li>
+        Nếu bạn sử dụng Mustache, bạn cũng có một <code>MustacheViewResolver</code> tên là <em>"mustacheViewResolver"</em>.
+        Nó tìm resource bằng cách bao quanh tên view với một prefix và suffix. Prefix là
+        <code>spring.mustache.prefix</code>, và suffix là <code>spring.mustache.suffix</code>. Giá trị mặc định của prefix
+        và suffix lần lượt là <code>'classpath:/templates/'</code> và <code>'.mustache'</code>. Bạn có thể override
+        <code>MustacheViewResolver</code> bằng cách cung cấp một bean cùng tên.
+      </li>
+    </ul>
+
+    <p>
+      Để biết thêm chi tiết, xem các phần sau:
+    </p>
+
+    <ul>
+      <li>
+        <a href="https://github.com/spring-projects/spring-boot/blob/v3.5.14/spring-boot-project/spring-boot-autoconfigure/src/main/java/org/springframework/boot/autoconfigure/web/servlet/WebMvcAutoConfiguration.java" target="_blank" rel="noopener"><code>WebMvcAutoConfiguration</code></a>
+      </li>
+      <li>
+        <a href="https://github.com/spring-projects/spring-boot/blob/v3.5.14/spring-boot-project/spring-boot-autoconfigure/src/main/java/org/springframework/boot/autoconfigure/thymeleaf/ThymeleafAutoConfiguration.java" target="_blank" rel="noopener"><code>ThymeleafAutoConfiguration</code></a>
+      </li>
+      <li>
+        <a href="https://github.com/spring-projects/spring-boot/blob/v3.5.14/spring-boot-project/spring-boot-autoconfigure/src/main/java/org/springframework/boot/autoconfigure/freemarker/FreeMarkerAutoConfiguration.java" target="_blank" rel="noopener"><code>FreeMarkerAutoConfiguration</code></a>
+      </li>
+      <li>
+        <a href="https://github.com/spring-projects/spring-boot/blob/v3.5.14/spring-boot-project/spring-boot-autoconfigure/src/main/java/org/springframework/boot/autoconfigure/groovy/template/GroovyTemplateAutoConfiguration.java" target="_blank" rel="noopener"><code>GroovyTemplateAutoConfiguration</code></a>
+      </li>
+    </ul>
+
+    <nav id="page-nav" class="page-nav" aria-label="Điều hướng trang"></nav>
+  </main>
+</div>
+
+<footer id="site-footer" class="site-footer"></footer>
+
+</body>
+</html>

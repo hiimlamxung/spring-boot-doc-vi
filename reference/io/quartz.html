@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Quartz Scheduler - Spring Boot 3.5.14 (Tiếng Việt)</title>
+<meta name="description" content="Bản dịch tiếng Việt của tài liệu Spring Boot 3.5.14 - Quartz Scheduler">
+<link rel="stylesheet" href="../../styles.css">
+<script src="../../nav.js" defer></script>
+<script src="../../app.js" defer></script>
+</head>
+<body data-page="reference/io/quartz.html">
+
+<header id="site-header" class="site-header"></header>
+
+<div class="layout">
+  <aside id="sidebar" class="sidebar" aria-label="Mục lục"></aside>
+
+  <main class="main">
+    <h1>Quartz Scheduler</h1>
+
+    <p>Spring Boot cung cấp khả năng tích hợp tiện lợi với <a href="https://www.quartz-scheduler.org/">Quartz scheduler</a> thông qua starter <code>spring-boot-starter-quartz</code>. Khi Quartz có sẵn, một <a href="https://javadoc.io/doc/org.quartz-scheduler/quartz/2.5.2/org/quartz/Scheduler.html"><code>Scheduler</code></a> sẽ được tự động cấu hình thông qua lớp trừu tượng <a href="https://docs.spring.io/spring-framework/docs/6.2.x/javadoc-api/org/springframework/scheduling/quartz/SchedulerFactoryBean.html"><code>SchedulerFactoryBean</code></a>.</p>
+
+    <h2 id="bean-tu-dong-nhan-dien">Các Loại Bean Được Tự Động Nhận Diện</h2>
+
+    <p>Các loại bean sau đây sẽ được tự động liên kết với <code>Scheduler</code>:</p>
+
+    <ul>
+      <li><a href="https://javadoc.io/doc/org.quartz-scheduler/quartz/2.5.2/org/quartz/JobDetail.html"><code>JobDetail</code></a>: định nghĩa một Job cụ thể. Các instance có thể được tạo bằng API <a href="https://javadoc.io/doc/org.quartz-scheduler/quartz/2.5.2/org/quartz/JobBuilder.html"><code>JobBuilder</code></a>.</li>
+      <li><a href="https://javadoc.io/doc/org.quartz-scheduler/quartz/2.5.2/org/quartz/Calendar.html"><code>Calendar</code></a>: các định nghĩa lịch.</li>
+      <li><a href="https://javadoc.io/doc/org.quartz-scheduler/quartz/2.5.2/org/quartz/Trigger.html"><code>Trigger</code></a>: định nghĩa thời điểm một job cụ thể được kích hoạt.</li>
+    </ul>
+
+    <h2 id="cau-hinh-job-store">Cấu Hình Job Store</h2>
+
+    <p>Theo mặc định, một <a href="https://javadoc.io/doc/org.quartz-scheduler/quartz/2.5.2/org/quartz/spi/JobStore.html"><code>JobStore</code></a> trong bộ nhớ (in-memory) được sử dụng (RAMJobStore).</p>
+
+    <h3 id="jdbc-job-store">JDBC JobStore</h3>
+
+    <p>Để cấu hình store dựa trên JDBC (yêu cầu một bean <code>DataSource</code>):</p>
+
+    <div class="code-tabs">
+      <div class="tab-properties">
+        <p><strong>Properties</strong></p>
+        <pre><code class="language-properties">spring.quartz.job-store-type=jdbc</code></pre>
+      </div>
+      <div class="tab-yaml">
+        <p><strong>YAML</strong></p>
+        <pre><code class="language-yaml">spring:
+  quartz:
+    job-store-type: "jdbc"</code></pre>
+      </div>
+    </div>
+
+    <h3 id="khoi-tao-schema">Khởi Tạo Schema</h3>
+
+    <p>Khởi tạo schema khi khởi động ứng dụng:</p>
+
+    <div class="code-tabs">
+      <div class="tab-properties">
+        <p><strong>Properties</strong></p>
+        <pre><code class="language-properties">spring.quartz.jdbc.initialize-schema=always</code></pre>
+      </div>
+      <div class="tab-yaml">
+        <p><strong>YAML</strong></p>
+        <pre><code class="language-yaml">spring:
+  quartz:
+    jdbc:
+      initialize-schema: "always"</code></pre>
+      </div>
+    </div>
+
+    <p>Theo mặc định, các script chuẩn của thư viện Quartz được sử dụng. Các script này sẽ xóa (drop) các bảng đang tồn tại và xóa toàn bộ trigger khi khởi động lại. Để dùng script tùy chỉnh, hãy đặt thuộc tính <code>spring.quartz.jdbc.schema</code>.</p>
+
+    <div class="admonition note">
+      <p><strong>Lưu ý:</strong> Một số script chuẩn (SQL Server, Azure SQL, Sybase) cần được chỉnh sửa trước khi sử dụng.</p>
+    </div>
+
+    <h2 id="datasource-transactionmanager-tuy-chinh">DataSource và TransactionManager Tùy Chỉnh</h2>
+
+    <h3 id="datasource-tuy-chinh">DataSource Tùy Chỉnh</h3>
+
+    <p>Khai báo một bean <code>DataSource</code> được đánh dấu bằng annotation <a href="https://docs.spring.io/spring-boot/3.5.14/api/java/org/springframework/boot/autoconfigure/quartz/QuartzDataSource.html"><code>@QuartzDataSource</code></a> để sử dụng một <code>DataSource</code> khác với <code>DataSource</code> chính của ứng dụng:</p>
+
+    <pre><code class="language-java">@Bean
+@QuartzDataSource
+DataSource quartzDataSource() {
+    // cấu hình và trả về DataSource
+}</code></pre>
+
+    <h3 id="transactionmanager-tuy-chinh">TransactionManager Tùy Chỉnh</h3>
+
+    <p>Tương tự, đối với một <a href="https://docs.spring.io/spring-framework/docs/6.2.x/javadoc-api/org/springframework/transaction/TransactionManager.html"><code>TransactionManager</code></a> tùy chỉnh, hãy đánh dấu bằng <a href="https://docs.spring.io/spring-boot/3.5.14/api/java/org/springframework/boot/autoconfigure/quartz/QuartzTransactionManager.html"><code>@QuartzTransactionManager</code></a>:</p>
+
+    <pre><code class="language-java">@Bean
+@QuartzTransactionManager
+TransactionManager quartzTransactionManager() {
+    // cấu hình và trả về TransactionManager
+}</code></pre>
+
+    <h2 id="dang-ky-job">Đăng Ký Job</h2>
+
+    <p>Theo mặc định, các job được tạo từ cấu hình sẽ <strong>không</strong> ghi đè lên các job đã được đăng ký từ một job store có lưu trữ (persistent). Để bật chế độ ghi đè:</p>
+
+    <pre><code class="language-properties">spring.quartz.overwrite-existing-jobs=true</code></pre>
+
+    <h2 id="tuy-chinh-cau-hinh">Tùy Chỉnh Cấu Hình</h2>
+
+    <p>Tùy chỉnh cấu hình Quartz Scheduler bằng cách sử dụng:</p>
+
+    <ol>
+      <li><strong>Thuộc tính <code>spring.quartz</code></strong>: các thuộc tính cấu hình trực tiếp.</li>
+      <li><strong>Bean <a href="https://docs.spring.io/spring-boot/3.5.14/api/java/org/springframework/boot/autoconfigure/quartz/SchedulerFactoryBeanCustomizer.html"><code>SchedulerFactoryBeanCustomizer</code></a></strong>: tùy chỉnh bằng lập trình.</li>
+      <li><strong><code>spring.quartz.properties.*</code></strong>: các thuộc tính cấu hình nâng cao của Quartz.</li>
+    </ol>
+
+    <h3 id="cau-hinh-task-executor">Cấu Hình Task Executor</h3>
+
+    <p>Một bean <a href="https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/util/concurrent/Executor.html"><code>Executor</code></a> sẽ <strong>không</strong> được tự động liên kết với scheduler. Nếu cần tùy chỉnh task executor, hãy triển khai <code>SchedulerFactoryBeanCustomizer</code>:</p>
+
+    <pre><code class="language-java">@Bean
+SchedulerFactoryBeanCustomizer quartzExecutorCustomizer(Executor taskExecutor) {
+    return schedulerFactoryBean -> schedulerFactoryBean.setTaskExecutor(taskExecutor);
+}</code></pre>
+
+    <h2 id="trien-khai-job-voi-di">Triển Khai Job Với Dependency Injection</h2>
+
+    <p>Job có thể định nghĩa các setter để inject các thuộc tính của job data map cũng như các Spring bean thông thường:</p>
+
+    <div class="code-tabs">
+      <div class="tab-java">
+        <p><strong>Java</strong></p>
+        <pre><code class="language-java">import org.quartz.JobExecutionContext;
+import org.quartz.JobExecutionException;
+import org.springframework.scheduling.quartz.QuartzJobBean;
+
+public class MySampleJob extends QuartzJobBean {
+
+	// các trường (fields) ...
+
+	private MyService myService;
+
+	private String name;
+
+	// Inject bean "MyService"
+	public void setMyService(MyService myService) {
+		this.myService = myService;
+	}
+
+	// Inject thuộc tính job data "name"
+	public void setName(String name) {
+		this.name = name;
+	}
+
+	@Override
+	protected void executeInternal(JobExecutionContext context) throws JobExecutionException {
+		this.myService.someMethod(context.getFireTime(), this.name);
+	}
+
+}</code></pre>
+      </div>
+      <div class="tab-kotlin">
+        <p><strong>Kotlin</strong></p>
+        <pre><code class="language-kotlin">import org.quartz.JobExecutionContext
+import org.springframework.scheduling.quartz.QuartzJobBean
+
+class MySampleJob : QuartzJobBean() {
+
+	// các trường (fields) ...
+
+	private var myService: MyService? = null
+
+	private var name: String? = null
+
+	// Inject bean "MyService"
+	fun setMyService(myService: MyService?) {
+		this.myService = myService
+	}
+
+	// Inject thuộc tính job data "name"
+	fun setName(name: String?) {
+		this.name = name
+	}
+
+	override fun executeInternal(context: JobExecutionContext) {
+		myService!!.someMethod(context.fireTime, name)
+	}
+
+}</code></pre>
+      </div>
+    </div>
+
+    <div class="admonition tip">
+      <p><strong>Mẹo:</strong> Job kế thừa từ <code>QuartzJobBean</code> có thể inject cả Spring-managed bean (qua setter injection) và các thuộc tính của job data map.</p>
+    </div>
+
+    <nav id="page-nav" class="page-nav" aria-label="Điều hướng trang"></nav>
+  </main>
+</div>
+
+<footer id="site-footer" class="site-footer"></footer>
+
+</body>
+</html>

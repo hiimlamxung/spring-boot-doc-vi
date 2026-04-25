@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Help Information - Maven Plugin - Spring Boot 3.5.14 (Tiếng Việt)</title>
+<meta name="description" content="Bản dịch tiếng Việt của tài liệu Spring Boot 3.5.14 - Maven Plugin: Help">
+<link rel="stylesheet" href="../../styles.css">
+<script src="../../nav.js" defer></script>
+<script src="../../app.js" defer></script>
+</head>
+<body data-page="build-tool-plugins/maven-plugin/help.html">
+
+<header id="site-header" class="site-header"></header>
+
+<div class="layout">
+  <aside id="sidebar" class="sidebar" aria-label="Mục lục"></aside>
+
+  <main class="main">
+    <h1>Help Information</h1>
+
+    <p><strong>spring-boot:help</strong></p>
+
+    <p><em>Hiển thị thông tin trợ giúp (help information) về spring-boot-maven-plugin.</em><br>
+    Gọi lệnh <code>mvn spring-boot:help -Ddetail=true -Dgoal=&lt;goal-name&gt;</code> để hiển thị chi tiết các parameter.</p>
+
+    <div class="admonition note">
+      <p><strong>Plugin:</strong> <code>org.springframework.boot:spring-boot-maven-plugin:3.5.14</code></p>
+    </div>
+
+    <h2 id="optional-parameters">Optional parameters (Các parameter tuỳ chọn)</h2>
+
+    <table>
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Default</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><a href="#detail"><code>detail</code></a></td>
+          <td><code>boolean</code></td>
+          <td><code>false</code></td>
+        </tr>
+        <tr>
+          <td><a href="#goal"><code>goal</code></a></td>
+          <td><code>String</code></td>
+          <td>&mdash;</td>
+        </tr>
+        <tr>
+          <td><a href="#indentSize"><code>indentSize</code></a></td>
+          <td><code>int</code></td>
+          <td><code>2</code></td>
+        </tr>
+        <tr>
+          <td><a href="#lineLength"><code>lineLength</code></a></td>
+          <td><code>int</code></td>
+          <td><code>80</code></td>
+        </tr>
+      </tbody>
+    </table>
+
+    <h2 id="parameter-details">Parameter details (Chi tiết các parameter)</h2>
+
+    <h3 id="detail"><code>detail</code></h3>
+    <p>Nếu là <code>true</code>, hiển thị toàn bộ các property có thể thiết lập (settable properties) cho mỗi goal.</p>
+    <ul>
+      <li><strong>Type:</strong> <code>boolean</code></li>
+      <li><strong>Default value:</strong> <code>false</code></li>
+      <li><strong>User property:</strong> <code>detail</code></li>
+    </ul>
+
+    <h3 id="goal"><code>goal</code></h3>
+    <p>Tên của goal cần hiển thị trợ giúp. Nếu không chỉ định, tất cả các goal sẽ được hiển thị.</p>
+    <ul>
+      <li><strong>Type:</strong> <code>java.lang.String</code></li>
+      <li><strong>Default value:</strong> &mdash; (không xác định)</li>
+      <li><strong>User property:</strong> <code>goal</code></li>
+    </ul>
+
+    <h3 id="indentSize"><code>indentSize</code></h3>
+    <p>Số khoảng trắng (spaces) cho mỗi cấp độ thụt lề (indentation level), phải là số dương.</p>
+    <ul>
+      <li><strong>Type:</strong> <code>int</code></li>
+      <li><strong>Default value:</strong> <code>2</code></li>
+      <li><strong>User property:</strong> <code>indentSize</code></li>
+    </ul>
+
+    <h3 id="lineLength"><code>lineLength</code></h3>
+    <p>Độ dài tối đa của một dòng hiển thị (display line), phải là số dương.</p>
+    <ul>
+      <li><strong>Type:</strong> <code>int</code></li>
+      <li><strong>Default value:</strong> <code>80</code></li>
+      <li><strong>User property:</strong> <code>lineLength</code></li>
+    </ul>
+
+    <h2 id="usage-examples">Usage examples (Ví dụ sử dụng)</h2>
+
+    <p>Hiển thị tất cả các goal:</p>
+<pre><code>mvn spring-boot:help</code></pre>
+
+    <p>Hiển thị thông tin chi tiết cho một goal cụ thể:</p>
+<pre><code>mvn spring-boot:help -Ddetail=true -Dgoal=run</code></pre>
+
+    <p>Hiển thị tất cả các goal với độ dài dòng tuỳ chỉnh:</p>
+<pre><code>mvn spring-boot:help -DlineLength=100</code></pre>
+
+    <div class="admonition tip">
+      <p><strong>Mẹo:</strong> Sử dụng goal <code>spring-boot:help</code> với tham số <code>detail=true</code> là cách nhanh nhất để khám phá toàn bộ parameter của một mojo mà không cần mở tài liệu trực tuyến.</p>
+    </div>
+
+    <nav id="page-nav" class="page-nav" aria-label="Điều hướng trang"></nav>
+  </main>
+</div>
+
+<footer id="site-footer" class="site-footer"></footer>
+
+</body>
+</html>

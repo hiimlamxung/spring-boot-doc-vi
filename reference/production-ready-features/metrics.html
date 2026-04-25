@@ -1,0 +1,1174 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Metrics - Spring Boot 3.5.14 (Tiếng Việt)</title>
+<meta name="description" content="Bản dịch tiếng Việt của tài liệu Spring Boot 3.5.14 - Metrics">
+<link rel="stylesheet" href="../../styles.css">
+<script src="../../nav.js" defer></script>
+<script src="../../app.js" defer></script>
+</head>
+<body data-page="reference/production-ready-features/metrics.html">
+
+<header id="site-header" class="site-header"></header>
+
+<div class="layout">
+  <aside id="sidebar" class="sidebar" aria-label="Mục lục"></aside>
+
+  <main class="main">
+    <h1>Metrics</h1>
+
+    <p>Spring Boot Actuator cung cấp khả năng quản lý dependency và auto-configuration cho <a href="https://micrometer.io">Micrometer</a>, một facade metrics cho ứng dụng hỗ trợ <a href="https://docs.micrometer.io/micrometer/reference/1.15">nhiều monitoring system</a>, bao gồm:</p>
+
+    <ul>
+      <li><a href="#appoptics">AppOptics</a></li>
+      <li><a href="#atlas">Atlas</a></li>
+      <li><a href="#datadog">Datadog</a></li>
+      <li><a href="#dynatrace">Dynatrace</a></li>
+      <li><a href="#elastic">Elastic</a></li>
+      <li><a href="#ganglia">Ganglia</a></li>
+      <li><a href="#graphite">Graphite</a></li>
+      <li><a href="#humio">Humio</a></li>
+      <li><a href="#influx">Influx</a></li>
+      <li><a href="#jmx">JMX</a></li>
+      <li><a href="#kairosdb">KairosDB</a></li>
+      <li><a href="#new-relic">New Relic</a></li>
+      <li><a href="#otlp">OTLP</a></li>
+      <li><a href="#prometheus">Prometheus</a></li>
+      <li><a href="#simple">Simple</a> (in-memory)</li>
+      <li><a href="#stackdriver">Stackdriver</a></li>
+      <li><a href="#statsd">StatsD</a></li>
+      <li><a href="#wavefront">Wavefront</a></li>
+    </ul>
+
+    <p>Để tìm hiểu thêm về các tính năng của Micrometer, xem <a href="https://docs.micrometer.io/micrometer/reference/1.15">tài liệu tham khảo</a> của Micrometer, đặc biệt là <a href="https://docs.micrometer.io/micrometer/reference/1.15/concepts">phần concepts</a>.</p>
+
+    <h2 id="getting-started">Bắt đầu</h2>
+
+    <p>Spring Boot tự động cấu hình một composite <a href="https://javadoc.io/doc/io.micrometer/micrometer-core/1.15.11/io/micrometer/core/instrument/MeterRegistry.html"><code>MeterRegistry</code></a> và thêm một registry vào composite cho mỗi implementation được hỗ trợ mà nó tìm thấy trên classpath. Chỉ cần có một dependency tới <code>micrometer-registry-{system}</code> trong runtime classpath là đủ để Spring Boot cấu hình registry.</p>
+
+    <p>Hầu hết các registry đều có chung một số tính năng. Ví dụ, bạn có thể disable một registry cụ thể ngay cả khi implementation của Micrometer registry đang có trên classpath. Ví dụ sau đây disable Datadog:</p>
+
+    <div class="code-block-wrapper"><div class="code-tabs"><button class="code-tab active">Properties</button><button class="code-tab">YAML</button></div><div class="code-tab-content active"><pre><code>management.datadog.metrics.export.enabled=false</code></pre></div><div class="code-tab-content"><pre><code>management:
+  datadog:
+    metrics:
+      export:
+        enabled: false</code></pre></div></div>
+
+    <p>Bạn cũng có thể disable tất cả registry trừ khi có chỉ định khác bởi property riêng của registry, như ví dụ sau:</p>
+
+    <div class="code-block-wrapper"><div class="code-tabs"><button class="code-tab active">Properties</button><button class="code-tab">YAML</button></div><div class="code-tab-content active"><pre><code>management.defaults.metrics.export.enabled=false</code></pre></div><div class="code-tab-content"><pre><code>management:
+  defaults:
+    metrics:
+      export:
+        enabled: false</code></pre></div></div>
+
+    <p>Spring Boot cũng thêm bất kỳ registry nào được auto-configured vào global static composite registry trên class <a href="https://javadoc.io/doc/io.micrometer/micrometer-core/1.15.11/io/micrometer/core/instrument/Metrics.html"><code>Metrics</code></a>, trừ khi bạn yêu cầu rõ ràng là không:</p>
+
+    <div class="code-block-wrapper"><div class="code-tabs"><button class="code-tab active">Properties</button><button class="code-tab">YAML</button></div><div class="code-tab-content active"><pre><code>management.metrics.use-global-registry=false</code></pre></div><div class="code-tab-content"><pre><code>management:
+  metrics:
+    use-global-registry: false</code></pre></div></div>
+
+    <p>Bạn có thể đăng ký bất kỳ số lượng bean <a href="https://docs.spring.io/spring-boot/3.5.14/api/java/org/springframework/boot/actuate/autoconfigure/metrics/MeterRegistryCustomizer.html"><code>MeterRegistryCustomizer</code></a> nào để cấu hình thêm cho registry, ví dụ như áp dụng common tag, trước khi bất kỳ meter nào được đăng ký với registry:</p>
+
+    <div class="code-block-wrapper"><div class="code-tabs"><button class="code-tab active">Java</button><button class="code-tab">Kotlin</button></div><div class="code-tab-content active"><pre><code>import io.micrometer.core.instrument.MeterRegistry;
+
+import org.springframework.boot.actuate.autoconfigure.metrics.MeterRegistryCustomizer;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Configuration;
+
+@Configuration(proxyBeanMethods = false)
+public class MyMeterRegistryConfiguration {
+
+    @Bean
+    public MeterRegistryCustomizer&lt;MeterRegistry&gt; metricsCommonTags() {
+        return (registry) -&gt; registry.config().commonTags("region", "us-east-1");
+    }
+
+}</code></pre></div><div class="code-tab-content"><pre><code>import io.micrometer.core.instrument.MeterRegistry
+import org.springframework.boot.actuate.autoconfigure.metrics.MeterRegistryCustomizer
+import org.springframework.context.annotation.Bean
+import org.springframework.context.annotation.Configuration
+
+@Configuration(proxyBeanMethods = false)
+class MyMeterRegistryConfiguration {
+
+    @Bean
+    fun metricsCommonTags(): MeterRegistryCustomizer&lt;MeterRegistry&gt; {
+        return MeterRegistryCustomizer { registry -&gt;
+            registry.config().commonTags("region", "us-east-1")
+        }
+    }
+
+}</code></pre></div></div>
+
+    <p>Bạn có thể áp dụng tùy biến cho các registry implementation cụ thể bằng cách chỉ định cụ thể hơn về generic type:</p>
+
+    <div class="code-block-wrapper"><div class="code-tabs"><button class="code-tab active">Java</button><button class="code-tab">Kotlin</button></div><div class="code-tab-content active"><pre><code>import io.micrometer.core.instrument.Meter;
+import io.micrometer.core.instrument.config.NamingConvention;
+import io.micrometer.graphite.GraphiteMeterRegistry;
+
+import org.springframework.boot.actuate.autoconfigure.metrics.MeterRegistryCustomizer;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Configuration;
+
+@Configuration(proxyBeanMethods = false)
+public class MyMeterRegistryConfiguration {
+
+    @Bean
+    public MeterRegistryCustomizer&lt;GraphiteMeterRegistry&gt; graphiteMetricsNamingConvention() {
+        return (registry) -&gt; registry.config().namingConvention(this::name);
+    }
+
+    private String name(String name, Meter.Type type, String baseUnit) {
+        return ...
+    }
+
+}</code></pre></div><div class="code-tab-content"><pre><code>import io.micrometer.core.instrument.Meter
+import io.micrometer.core.instrument.config.NamingConvention
+import io.micrometer.graphite.GraphiteMeterRegistry
+import org.springframework.boot.actuate.autoconfigure.metrics.MeterRegistryCustomizer
+import org.springframework.context.annotation.Bean
+import org.springframework.context.annotation.Configuration
+
+@Configuration(proxyBeanMethods = false)
+class MyMeterRegistryConfiguration {
+
+    @Bean
+    fun graphiteMetricsNamingConvention(): MeterRegistryCustomizer&lt;GraphiteMeterRegistry&gt; {
+        return MeterRegistryCustomizer { registry: GraphiteMeterRegistry -&gt;
+            registry.config().namingConvention(this::name)
+        }
+    }
+
+    private fun name(name: String, type: Meter.Type, baseUnit: String?): String {
+        return  ...
+    }
+
+}</code></pre></div></div>
+
+    <p>Spring Boot cũng <a href="#supported-metrics-and-meters">cấu hình instrumentation tích hợp sẵn</a> mà bạn có thể kiểm soát thông qua cấu hình hoặc các annotation marker chuyên dụng.</p>
+
+    <h2 id="supported-monitoring-systems">Các Monitoring System được hỗ trợ</h2>
+
+    <p>Phần này mô tả ngắn gọn từng monitoring system được hỗ trợ.</p>
+
+    <h3 id="appoptics">AppOptics</h3>
+
+    <p>Theo mặc định, AppOptics registry định kỳ push metrics tới <code><a href="https://api.appoptics.com/v1/measurements">api.appoptics.com/v1/measurements</a></code>. Để export metrics tới SaaS <a href="https://docs.micrometer.io/micrometer/reference/1.15/implementations/appOptics">AppOptics</a>, bạn phải cung cấp API token:</p>
+
+    <div class="code-block-wrapper"><div class="code-tabs"><button class="code-tab active">Properties</button><button class="code-tab">YAML</button></div><div class="code-tab-content active"><pre><code>management.appoptics.metrics.export.api-token=YOUR_TOKEN</code></pre></div><div class="code-tab-content"><pre><code>management:
+  appoptics:
+    metrics:
+      export:
+        api-token: "YOUR_TOKEN"</code></pre></div></div>
+
+    <h3 id="atlas">Atlas</h3>
+
+    <p>Theo mặc định, metrics được export tới <a href="https://docs.micrometer.io/micrometer/reference/1.15/implementations/atlas">Atlas</a> đang chạy trên máy local của bạn. Bạn có thể cung cấp vị trí của <a href="https://github.com/Netflix/atlas">Atlas server</a>:</p>
+
+    <div class="code-block-wrapper"><div class="code-tabs"><button class="code-tab active">Properties</button><button class="code-tab">YAML</button></div><div class="code-tab-content active"><pre><code>management.atlas.metrics.export.uri=https://atlas.example.com:7101/api/v1/publish</code></pre></div><div class="code-tab-content"><pre><code>management:
+  atlas:
+    metrics:
+      export:
+        uri: "https://atlas.example.com:7101/api/v1/publish"</code></pre></div></div>
+
+    <h3 id="datadog">Datadog</h3>
+
+    <p>Datadog registry định kỳ push metrics tới <a href="https://www.datadoghq.com">datadoghq</a>. Để export metrics tới <a href="https://docs.micrometer.io/micrometer/reference/1.15/implementations/datadog">Datadog</a>, bạn phải cung cấp API key:</p>
+
+    <div class="code-block-wrapper"><div class="code-tabs"><button class="code-tab active">Properties</button><button class="code-tab">YAML</button></div><div class="code-tab-content active"><pre><code>management.datadog.metrics.export.api-key=YOUR_KEY</code></pre></div><div class="code-tab-content"><pre><code>management:
+  datadog:
+    metrics:
+      export:
+        api-key: "YOUR_KEY"</code></pre></div></div>
+
+    <p>Nếu bạn cung cấp thêm application key (tùy chọn), thì metadata như mô tả meter, kiểu, và đơn vị cơ bản cũng sẽ được export:</p>
+
+    <div class="code-block-wrapper"><div class="code-tabs"><button class="code-tab active">Properties</button><button class="code-tab">YAML</button></div><div class="code-tab-content active"><pre><code>management.datadog.metrics.export.api-key=YOUR_API_KEY
+management.datadog.metrics.export.application-key=YOUR_APPLICATION_KEY</code></pre></div><div class="code-tab-content"><pre><code>management:
+  datadog:
+    metrics:
+      export:
+        api-key: "YOUR_API_KEY"
+        application-key: "YOUR_APPLICATION_KEY"</code></pre></div></div>
+
+    <p>Theo mặc định, metrics được gửi tới <a href="https://docs.datadoghq.com/getting_started/site">site</a> Datadog US (<code><a href="https://api.datadoghq.com">api.datadoghq.com</a></code>). Nếu dự án Datadog của bạn được host trên một trong các site khác, hoặc bạn cần gửi metrics qua proxy, hãy cấu hình URI tương ứng:</p>
+
+    <div class="code-block-wrapper"><div class="code-tabs"><button class="code-tab active">Properties</button><button class="code-tab">YAML</button></div><div class="code-tab-content active"><pre><code>management.datadog.metrics.export.uri=https://api.datadoghq.eu</code></pre></div><div class="code-tab-content"><pre><code>management:
+  datadog:
+    metrics:
+      export:
+        uri: "https://api.datadoghq.eu"</code></pre></div></div>
+
+    <p>Bạn cũng có thể thay đổi khoảng thời gian giữa các lần gửi metrics tới Datadog:</p>
+
+    <div class="code-block-wrapper"><div class="code-tabs"><button class="code-tab active">Properties</button><button class="code-tab">YAML</button></div><div class="code-tab-content active"><pre><code>management.datadog.metrics.export.step=30s</code></pre></div><div class="code-tab-content"><pre><code>management:
+  datadog:
+    metrics:
+      export:
+        step: "30s"</code></pre></div></div>
+
+    <h3 id="dynatrace">Dynatrace</h3>
+
+    <p>Dynatrace cung cấp hai metrics ingest API, cả hai đều được implement cho <a href="https://docs.micrometer.io/micrometer/reference/1.15/implementations/dynatrace">Micrometer</a>. Bạn có thể tìm thấy tài liệu Dynatrace về Micrometer metrics ingest <a href="https://docs.dynatrace.com/docs/shortlink/micrometer-metrics-ingest">tại đây</a>. Configuration property trong namespace <code>v1</code> chỉ áp dụng khi export tới <a href="https://docs.dynatrace.com/docs/shortlink/api-metrics">Timeseries v1 API</a>. Configuration property trong namespace <code>v2</code> chỉ áp dụng khi export tới <a href="https://docs.dynatrace.com/docs/shortlink/api-metrics-v2-post-datapoints">Metrics v2 API</a>. Lưu ý rằng tích hợp này chỉ có thể export tới phiên bản <code>v1</code> hoặc <code>v2</code> của API tại một thời điểm, với <code>v2</code> được ưu tiên. Nếu <code>device-id</code> (bắt buộc cho v1 nhưng không sử dụng trong v2) được set trong namespace <code>v1</code>, metrics sẽ được export tới endpoint <code>v1</code>. Ngược lại, <code>v2</code> được giả định.</p>
+
+    <h4 id="dynatrace-v2-api">v2 API</h4>
+
+    <p>Bạn có thể sử dụng v2 API theo hai cách.</p>
+
+    <h5>Auto-configuration</h5>
+
+    <p>Auto-configuration của Dynatrace có sẵn cho các host được monitor bởi OneAgent hoặc bởi Dynatrace Operator cho Kubernetes.</p>
+
+    <p><strong>Local OneAgent:</strong> Nếu OneAgent đang chạy trên host, metrics sẽ được tự động export tới <a href="https://docs.dynatrace.com/docs/shortlink/local-api">local OneAgent ingest endpoint</a>. Ingest endpoint sẽ chuyển tiếp metrics tới Dynatrace backend.</p>
+
+    <p><strong>Dynatrace Kubernetes Operator:</strong> Khi chạy trong Kubernetes với Dynatrace Operator được cài đặt, registry sẽ tự động lấy endpoint URI và API token từ operator.</p>
+
+    <p>Đây là hành vi mặc định và không yêu cầu thiết lập đặc biệt nào ngoài dependency tới <code>io.micrometer:micrometer-registry-dynatrace</code>.</p>
+
+    <h5>Manual Configuration</h5>
+
+    <p>Nếu auto-configuration không khả dụng, endpoint của <a href="https://docs.dynatrace.com/docs/shortlink/api-metrics-v2-post-datapoints">Metrics v2 API</a> và một API token là bắt buộc. <a href="https://docs.dynatrace.com/docs/shortlink/api-authentication">API token</a> phải có quyền "Ingest metrics" (<code>metrics.ingest</code>) được set. Chúng tôi khuyến nghị giới hạn scope của token chỉ ở quyền này. Bạn phải đảm bảo URI endpoint chứa path (ví dụ <code>/api/v2/metrics/ingest</code>):</p>
+
+    <p>URL của Metrics API v2 ingest endpoint khác nhau tùy theo deployment option của bạn:</p>
+
+    <ul>
+      <li>SaaS: <code>https://{your-environment-id}.live.dynatrace.com/api/v2/metrics/ingest</code></li>
+      <li>Managed deployments: <code>https://{your-domain}/e/{your-environment-id}/api/v2/metrics/ingest</code></li>
+    </ul>
+
+    <p>Ví dụ dưới đây cấu hình metrics export sử dụng environment id <code>example</code>:</p>
+
+    <div class="code-block-wrapper"><div class="code-tabs"><button class="code-tab active">Properties</button><button class="code-tab">YAML</button></div><div class="code-tab-content active"><pre><code>management.dynatrace.metrics.export.uri=https://example.live.dynatrace.com/api/v2/metrics/ingest
+management.dynatrace.metrics.export.api-token=YOUR_TOKEN</code></pre></div><div class="code-tab-content"><pre><code>management:
+  dynatrace:
+    metrics:
+      export:
+        uri: "https://example.live.dynatrace.com/api/v2/metrics/ingest"
+        api-token: "YOUR_TOKEN"</code></pre></div></div>
+
+    <p>Khi sử dụng Dynatrace v2 API, các tính năng tùy chọn sau đây có sẵn (chi tiết hơn có thể xem trong <a href="https://docs.dynatrace.com/docs/shortlink/micrometer-metrics-ingest#dt-configuration-properties">tài liệu Dynatrace</a>):</p>
+
+    <ul>
+      <li><strong>Metric key prefix:</strong> Set một prefix được prepend vào tất cả metric key được export.</li>
+      <li><strong>Enrich with Dynatrace metadata:</strong> Nếu OneAgent hoặc Dynatrace operator đang chạy, làm phong phú metrics với metadata bổ sung (ví dụ: thông tin về host, process, hoặc pod).</li>
+      <li><strong>Default dimensions:</strong> Chỉ định các cặp key-value được thêm vào tất cả metrics được export. Nếu các tag với cùng key được chỉ định bằng Micrometer, chúng sẽ ghi đè default dimension.</li>
+      <li><strong>Use Dynatrace Summary instruments:</strong> Trong một số trường hợp, Micrometer Dynatrace registry tạo ra các metric bị từ chối. Trong Micrometer 1.9.x, điều này đã được khắc phục bằng cách giới thiệu các Dynatrace-specific summary instrument. Set toggle này thành <code>false</code> buộc Micrometer fallback về hành vi mặc định trước 1.9.x. Chỉ nên dùng khi gặp vấn đề khi migrate từ Micrometer 1.8.x sang 1.9.x.</li>
+      <li><strong>Export meter metadata:</strong> Bắt đầu từ Micrometer 1.12.0, Dynatrace exporter cũng sẽ export meter metadata, như đơn vị và mô tả theo mặc định. Sử dụng toggle <code>export-meter-metadata</code> để tắt tính năng này.</li>
+    </ul>
+
+    <p>Có thể không chỉ định URI và API token, như ví dụ sau. Trong tình huống này, endpoint được tự động cấu hình sẽ được sử dụng:</p>
+
+    <div class="code-block-wrapper"><div class="code-tabs"><button class="code-tab active">Properties</button><button class="code-tab">YAML</button></div><div class="code-tab-content active"><pre><code>management.dynatrace.metrics.export.v2.metric-key-prefix=your.key.prefix
+management.dynatrace.metrics.export.v2.enrich-with-dynatrace-metadata=true
+management.dynatrace.metrics.export.v2.default-dimensions.key1=value1
+management.dynatrace.metrics.export.v2.default-dimensions.key2=value2
+management.dynatrace.metrics.export.v2.use-dynatrace-summary-instruments=true
+management.dynatrace.metrics.export.v2.export-meter-metadata=true</code></pre></div><div class="code-tab-content"><pre><code>management:
+  dynatrace:
+    metrics:
+      export:
+        # Chỉ định uri và api-token tại đây nếu không sử dụng local OneAgent endpoint.
+        v2:
+          metric-key-prefix: "your.key.prefix"
+          enrich-with-dynatrace-metadata: true
+          default-dimensions:
+            key1: "value1"
+            key2: "value2"
+          use-dynatrace-summary-instruments: true # (mặc định: true)
+          export-meter-metadata: true             # (mặc định: true)</code></pre></div></div>
+
+    <h4 id="dynatrace-v1-api">v1 API (Legacy)</h4>
+
+    <p>Dynatrace v1 API metrics registry push metrics định kỳ tới URI đã cấu hình bằng cách sử dụng <a href="https://docs.dynatrace.com/docs/shortlink/api-metrics">Timeseries v1 API</a>. Để tương thích ngược với các thiết lập hiện có, khi <code>device-id</code> được set (bắt buộc cho v1, nhưng không sử dụng trong v2), metrics sẽ được export tới Timeseries v1 endpoint. Để export metrics tới <a href="https://docs.micrometer.io/micrometer/reference/1.15/implementations/dynatrace">Dynatrace</a>, bạn phải cung cấp API token, device ID, và URI:</p>
+
+    <div class="code-block-wrapper"><div class="code-tabs"><button class="code-tab active">Properties</button><button class="code-tab">YAML</button></div><div class="code-tab-content active"><pre><code>management.dynatrace.metrics.export.uri=https://{your-environment-id}.live.dynatrace.com
+management.dynatrace.metrics.export.api-token=YOUR_TOKEN
+management.dynatrace.metrics.export.v1.device-id=YOUR_DEVICE_ID</code></pre></div><div class="code-tab-content"><pre><code>management:
+  dynatrace:
+    metrics:
+      export:
+        uri: "https://{your-environment-id}.live.dynatrace.com"
+        api-token: "YOUR_TOKEN"
+        v1:
+          device-id: "YOUR_DEVICE_ID"</code></pre></div></div>
+
+    <p>Đối với v1 API, bạn phải chỉ định base environment URI mà không có path, vì path của v1 endpoint sẽ được thêm tự động.</p>
+
+    <h4 id="dynatrace-version-independent">Version-independent Settings</h4>
+
+    <p>Ngoài API endpoint và token, bạn cũng có thể thay đổi khoảng thời gian giữa các lần gửi metrics tới Dynatrace. Khoảng thời gian export mặc định là <code>60s</code>. Ví dụ sau đặt khoảng thời gian export là 30 giây:</p>
+
+    <div class="code-block-wrapper"><div class="code-tabs"><button class="code-tab active">Properties</button><button class="code-tab">YAML</button></div><div class="code-tab-content active"><pre><code>management.dynatrace.metrics.export.step=30s</code></pre></div><div class="code-tab-content"><pre><code>management:
+  dynatrace:
+    metrics:
+      export:
+        step: "30s"</code></pre></div></div>
+
+    <p>Bạn có thể tìm thêm thông tin về cách thiết lập Dynatrace exporter cho Micrometer trong <a href="https://docs.micrometer.io/micrometer/reference/1.15/implementations/dynatrace">tài liệu Micrometer</a> và <a href="https://docs.dynatrace.com/docs/shortlink/micrometer-metrics-ingest">tài liệu Dynatrace</a>.</p>
+
+    <h3 id="elastic">Elastic</h3>
+
+    <p>Theo mặc định, metrics được export tới <a href="https://docs.micrometer.io/micrometer/reference/1.15/implementations/elastic">Elastic</a> đang chạy trên máy local của bạn. Bạn có thể cung cấp vị trí của Elastic server bằng property sau:</p>
+
+    <div class="code-block-wrapper"><div class="code-tabs"><button class="code-tab active">Properties</button><button class="code-tab">YAML</button></div><div class="code-tab-content active"><pre><code>management.elastic.metrics.export.host=https://elastic.example.com:8086</code></pre></div><div class="code-tab-content"><pre><code>management:
+  elastic:
+    metrics:
+      export:
+        host: "https://elastic.example.com:8086"</code></pre></div></div>
+
+    <h3 id="ganglia">Ganglia</h3>
+
+    <p>Theo mặc định, metrics được export tới <a href="https://docs.micrometer.io/micrometer/reference/1.15/implementations/ganglia">Ganglia</a> đang chạy trên máy local của bạn. Bạn có thể cung cấp host và port của <a href="http://ganglia.sourceforge.net">Ganglia server</a>, như ví dụ sau:</p>
+
+    <div class="code-block-wrapper"><div class="code-tabs"><button class="code-tab active">Properties</button><button class="code-tab">YAML</button></div><div class="code-tab-content active"><pre><code>management.ganglia.metrics.export.host=ganglia.example.com
+management.ganglia.metrics.export.port=9649</code></pre></div><div class="code-tab-content"><pre><code>management:
+  ganglia:
+    metrics:
+      export:
+        host: "ganglia.example.com"
+        port: 9649</code></pre></div></div>
+
+    <h3 id="graphite">Graphite</h3>
+
+    <p>Theo mặc định, metrics được export tới <a href="https://docs.micrometer.io/micrometer/reference/1.15/implementations/graphite">Graphite</a> đang chạy trên máy local của bạn. Bạn có thể cung cấp host và port của <a href="https://graphiteapp.org">Graphite server</a>, như ví dụ sau:</p>
+
+    <div class="code-block-wrapper"><div class="code-tabs"><button class="code-tab active">Properties</button><button class="code-tab">YAML</button></div><div class="code-tab-content active"><pre><code>management.graphite.metrics.export.host=graphite.example.com
+management.graphite.metrics.export.port=9004</code></pre></div><div class="code-tab-content"><pre><code>management:
+  graphite:
+    metrics:
+      export:
+         host: "graphite.example.com"
+         port: 9004</code></pre></div></div>
+
+    <p>Micrometer cung cấp một <a href="https://javadoc.io/doc/io.micrometer/micrometer-core/1.15.11/io/micrometer/core/instrument/util/HierarchicalNameMapper.html"><code>HierarchicalNameMapper</code></a> mặc định điều khiển cách một dimensional meter ID được <a href="https://docs.micrometer.io/micrometer/reference/1.15/implementations/graphite#_hierarchical_name_mapping">map sang flat hierarchical name</a>.</p>
+
+    <p>Để kiểm soát hành vi này, hãy định nghĩa <a href="https://javadoc.io/doc/io.micrometer/micrometer-registry-graphite/1.15.11/io/micrometer/graphite/GraphiteMeterRegistry.html"><code>GraphiteMeterRegistry</code></a> của riêng bạn và cung cấp <a href="https://javadoc.io/doc/io.micrometer/micrometer-core/1.15.11/io/micrometer/core/instrument/util/HierarchicalNameMapper.html"><code>HierarchicalNameMapper</code></a> của riêng bạn. Các bean <a href="https://javadoc.io/doc/io.micrometer/micrometer-registry-graphite/1.15.11/io/micrometer/graphite/GraphiteConfig.html"><code>GraphiteConfig</code></a> và <a href="https://javadoc.io/doc/io.micrometer/micrometer-core/1.15.11/io/micrometer/core/instrument/Clock.html"><code>Clock</code></a> được auto-configured trừ khi bạn định nghĩa của riêng mình:</p>
+
+    <div class="code-block-wrapper"><div class="code-tabs"><button class="code-tab active">Java</button><button class="code-tab">Kotlin</button></div><div class="code-tab-content active"><pre><code>import io.micrometer.core.instrument.Clock;
+import io.micrometer.core.instrument.Meter;
+import io.micrometer.core.instrument.config.NamingConvention;
+import io.micrometer.core.instrument.util.HierarchicalNameMapper;
+import io.micrometer.graphite.GraphiteConfig;
+import io.micrometer.graphite.GraphiteMeterRegistry;
+
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Configuration;
+
+@Configuration(proxyBeanMethods = false)
+public class MyGraphiteConfiguration {
+
+    @Bean
+    public GraphiteMeterRegistry graphiteMeterRegistry(GraphiteConfig config, Clock clock) {
+        return new GraphiteMeterRegistry(config, clock, this::toHierarchicalName);
+    }
+
+    private String toHierarchicalName(Meter.Id id, NamingConvention convention) {
+        return ...
+    }
+
+}</code></pre></div><div class="code-tab-content"><pre><code>import io.micrometer.core.instrument.Clock
+import io.micrometer.core.instrument.Meter
+import io.micrometer.core.instrument.config.NamingConvention
+import io.micrometer.core.instrument.util.HierarchicalNameMapper
+import io.micrometer.graphite.GraphiteConfig
+import io.micrometer.graphite.GraphiteMeterRegistry
+import org.springframework.context.annotation.Bean
+import org.springframework.context.annotation.Configuration
+
+@Configuration(proxyBeanMethods = false)
+class MyGraphiteConfiguration {
+
+    @Bean
+    fun graphiteMeterRegistry(config: GraphiteConfig, clock: Clock): GraphiteMeterRegistry {
+        return GraphiteMeterRegistry(config, clock, this::toHierarchicalName)
+    }
+    private fun toHierarchicalName(id: Meter.Id, convention: NamingConvention): String {
+        return  ...
+    }
+
+}</code></pre></div></div>
+
+    <h3 id="humio">Humio</h3>
+
+    <p>Theo mặc định, Humio registry định kỳ push metrics tới <a href="https://cloud.humio.com">cloud.humio.com</a>. Để export metrics tới SaaS <a href="https://docs.micrometer.io/micrometer/reference/1.15/implementations/humio">Humio</a>, bạn phải cung cấp API token:</p>
+
+    <div class="code-block-wrapper"><div class="code-tabs"><button class="code-tab active">Properties</button><button class="code-tab">YAML</button></div><div class="code-tab-content active"><pre><code>management.humio.metrics.export.api-token=YOUR_TOKEN</code></pre></div><div class="code-tab-content"><pre><code>management:
+  humio:
+    metrics:
+      export:
+        api-token: "YOUR_TOKEN"</code></pre></div></div>
+
+    <p>Bạn cũng nên cấu hình một hoặc nhiều tag để xác định data source mà metrics được push tới:</p>
+
+    <div class="code-block-wrapper"><div class="code-tabs"><button class="code-tab active">Properties</button><button class="code-tab">YAML</button></div><div class="code-tab-content active"><pre><code>management.humio.metrics.export.tags.alpha=a
+management.humio.metrics.export.tags.bravo=b</code></pre></div><div class="code-tab-content"><pre><code>management:
+  humio:
+    metrics:
+      export:
+        tags:
+          alpha: "a"
+          bravo: "b"</code></pre></div></div>
+
+    <h3 id="influx">Influx</h3>
+
+    <p>Theo mặc định, metrics được export tới một instance <a href="https://docs.micrometer.io/micrometer/reference/1.15/implementations/influx">Influx</a> v1 đang chạy trên máy local của bạn với cấu hình mặc định. Để export metrics tới InfluxDB v2, hãy cấu hình <code>org</code>, <code>bucket</code>, và authentication <code>token</code> cho việc ghi metrics. Bạn có thể cung cấp vị trí của <a href="https://www.influxdata.com">Influx server</a> bằng cách:</p>
+
+    <div class="code-block-wrapper"><div class="code-tabs"><button class="code-tab active">Properties</button><button class="code-tab">YAML</button></div><div class="code-tab-content active"><pre><code>management.influx.metrics.export.uri=https://influx.example.com:8086</code></pre></div><div class="code-tab-content"><pre><code>management:
+  influx:
+    metrics:
+      export:
+        uri: "https://influx.example.com:8086"</code></pre></div></div>
+
+    <h3 id="jmx">JMX</h3>
+
+    <p>Micrometer cung cấp một hierarchical mapping tới <a href="https://docs.micrometer.io/micrometer/reference/1.15/implementations/jmx">JMX</a>, chủ yếu là một cách rẻ và portable để xem metrics local. Theo mặc định, metrics được export tới JMX domain <code>metrics</code>. Bạn có thể cung cấp domain để sử dụng bằng cách:</p>
+
+    <div class="code-block-wrapper"><div class="code-tabs"><button class="code-tab active">Properties</button><button class="code-tab">YAML</button></div><div class="code-tab-content active"><pre><code>management.jmx.metrics.export.domain=com.example.app.metrics</code></pre></div><div class="code-tab-content"><pre><code>management:
+  jmx:
+    metrics:
+      export:
+        domain: "com.example.app.metrics"</code></pre></div></div>
+
+    <p>Micrometer cung cấp một <a href="https://javadoc.io/doc/io.micrometer/micrometer-core/1.15.11/io/micrometer/core/instrument/util/HierarchicalNameMapper.html"><code>HierarchicalNameMapper</code></a> mặc định điều khiển cách một dimensional meter ID được <a href="https://docs.micrometer.io/micrometer/reference/1.15/implementations/jmx#_hierarchical_name_mapping">map sang flat hierarchical name</a>.</p>
+
+    <p>Để kiểm soát hành vi này, hãy định nghĩa <a href="https://javadoc.io/doc/io.micrometer/micrometer-registry-jmx/1.15.11/io/micrometer/jmx/JmxMeterRegistry.html"><code>JmxMeterRegistry</code></a> của riêng bạn và cung cấp <a href="https://javadoc.io/doc/io.micrometer/micrometer-core/1.15.11/io/micrometer/core/instrument/util/HierarchicalNameMapper.html"><code>HierarchicalNameMapper</code></a> của riêng bạn. Các bean <a href="https://javadoc.io/doc/io.micrometer/micrometer-registry-jmx/1.15.11/io/micrometer/jmx/JmxConfig.html"><code>JmxConfig</code></a> và <a href="https://javadoc.io/doc/io.micrometer/micrometer-core/1.15.11/io/micrometer/core/instrument/Clock.html"><code>Clock</code></a> được auto-configured trừ khi bạn định nghĩa của riêng mình:</p>
+
+    <div class="code-block-wrapper"><div class="code-tabs"><button class="code-tab active">Java</button><button class="code-tab">Kotlin</button></div><div class="code-tab-content active"><pre><code>import io.micrometer.core.instrument.Clock;
+import io.micrometer.core.instrument.Meter;
+import io.micrometer.core.instrument.config.NamingConvention;
+import io.micrometer.core.instrument.util.HierarchicalNameMapper;
+import io.micrometer.jmx.JmxConfig;
+import io.micrometer.jmx.JmxMeterRegistry;
+
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Configuration;
+
+@Configuration(proxyBeanMethods = false)
+public class MyJmxConfiguration {
+
+    @Bean
+    public JmxMeterRegistry jmxMeterRegistry(JmxConfig config, Clock clock) {
+        return new JmxMeterRegistry(config, clock, this::toHierarchicalName);
+    }
+
+    private String toHierarchicalName(Meter.Id id, NamingConvention convention) {
+        return ...
+    }
+
+}</code></pre></div><div class="code-tab-content"><pre><code>import io.micrometer.core.instrument.Clock
+import io.micrometer.core.instrument.Meter
+import io.micrometer.core.instrument.config.NamingConvention
+import io.micrometer.core.instrument.util.HierarchicalNameMapper
+import io.micrometer.jmx.JmxConfig
+import io.micrometer.jmx.JmxMeterRegistry
+import org.springframework.context.annotation.Bean
+import org.springframework.context.annotation.Configuration
+
+@Configuration(proxyBeanMethods = false)
+class MyJmxConfiguration {
+
+    @Bean
+    fun jmxMeterRegistry(config: JmxConfig, clock: Clock): JmxMeterRegistry {
+        return JmxMeterRegistry(config, clock, this::toHierarchicalName)
+    }
+
+    private fun toHierarchicalName(id: Meter.Id, convention: NamingConvention): String {
+        return  ...
+    }
+
+}</code></pre></div></div>
+
+    <h3 id="kairosdb">KairosDB</h3>
+
+    <p>Theo mặc định, metrics được export tới <a href="https://docs.micrometer.io/micrometer/reference/1.15/implementations/kairos">KairosDB</a> đang chạy trên máy local của bạn. Bạn có thể cung cấp vị trí của <a href="https://kairosdb.github.io/">KairosDB server</a> bằng cách:</p>
+
+    <div class="code-block-wrapper"><div class="code-tabs"><button class="code-tab active">Properties</button><button class="code-tab">YAML</button></div><div class="code-tab-content active"><pre><code>management.kairos.metrics.export.uri=https://kairosdb.example.com:8080/api/v1/datapoints</code></pre></div><div class="code-tab-content"><pre><code>management:
+  kairos:
+    metrics:
+      export:
+        uri: "https://kairosdb.example.com:8080/api/v1/datapoints"</code></pre></div></div>
+
+    <h3 id="new-relic">New Relic</h3>
+
+    <p>New Relic registry định kỳ push metrics tới <a href="https://docs.micrometer.io/micrometer/reference/1.15/implementations/new-relic">New Relic</a>. Để export metrics tới <a href="https://newrelic.com">New Relic</a>, bạn phải cung cấp API key và account ID:</p>
+
+    <div class="code-block-wrapper"><div class="code-tabs"><button class="code-tab active">Properties</button><button class="code-tab">YAML</button></div><div class="code-tab-content active"><pre><code>management.newrelic.metrics.export.api-key=YOUR_KEY
+management.newrelic.metrics.export.account-id=YOUR_ACCOUNT_ID</code></pre></div><div class="code-tab-content"><pre><code>management:
+  newrelic:
+    metrics:
+      export:
+        api-key: "YOUR_KEY"
+        account-id: "YOUR_ACCOUNT_ID"</code></pre></div></div>
+
+    <p>Bạn cũng có thể thay đổi khoảng thời gian giữa các lần gửi metrics tới New Relic:</p>
+
+    <div class="code-block-wrapper"><div class="code-tabs"><button class="code-tab active">Properties</button><button class="code-tab">YAML</button></div><div class="code-tab-content active"><pre><code>management.newrelic.metrics.export.step=30s</code></pre></div><div class="code-tab-content"><pre><code>management:
+  newrelic:
+    metrics:
+      export:
+        step: "30s"</code></pre></div></div>
+
+    <p>Theo mặc định, metrics được publish thông qua REST call, nhưng bạn cũng có thể sử dụng Java Agent API nếu có nó trên classpath:</p>
+
+    <div class="code-block-wrapper"><div class="code-tabs"><button class="code-tab active">Properties</button><button class="code-tab">YAML</button></div><div class="code-tab-content active"><pre><code>management.newrelic.metrics.export.client-provider-type=insights-agent</code></pre></div><div class="code-tab-content"><pre><code>management:
+  newrelic:
+    metrics:
+      export:
+        client-provider-type: "insights-agent"</code></pre></div></div>
+
+    <p>Cuối cùng, bạn có thể kiểm soát hoàn toàn bằng cách định nghĩa bean <a href="https://javadoc.io/doc/io.micrometer/micrometer-registry-new-relic/1.15.11/io/micrometer/newrelic/NewRelicClientProvider.html"><code>NewRelicClientProvider</code></a> của riêng bạn.</p>
+
+    <h3 id="otlp">OTLP</h3>
+
+    <p>Theo mặc định, metrics được export qua <a href="https://docs.micrometer.io/micrometer/reference/1.15/implementations/otlp">OpenTelemetry protocol (OTLP)</a> tới một consumer chạy trên máy local của bạn. Để export tới vị trí khác, hãy cung cấp vị trí của <a href="https://opentelemetry.io/">OTLP metrics endpoint</a> bằng <code>management.otlp.metrics.export.url</code>:</p>
+
+    <div class="code-block-wrapper"><div class="code-tabs"><button class="code-tab active">Properties</button><button class="code-tab">YAML</button></div><div class="code-tab-content active"><pre><code>management.otlp.metrics.export.url=https://otlp.example.com:4318/v1/metrics</code></pre></div><div class="code-tab-content"><pre><code>management:
+  otlp:
+    metrics:
+      export:
+        url: "https://otlp.example.com:4318/v1/metrics"</code></pre></div></div>
+
+    <p>Custom header, ví dụ cho authentication, cũng có thể được cung cấp bằng property <code>management.otlp.metrics.export.headers.*</code>.</p>
+
+    <p>Nếu một bean <code>OtlpMetricsSender</code> có sẵn, nó sẽ được cấu hình trên <code>OtlpMeterRegistry</code> mà Spring Boot auto-configure.</p>
+
+    <h3 id="prometheus">Prometheus</h3>
+
+    <p><a href="https://docs.micrometer.io/micrometer/reference/1.15/implementations/prometheus">Prometheus</a> mong đợi scrape hoặc poll các instance ứng dụng riêng lẻ để lấy metrics. Spring Boot cung cấp một actuator endpoint tại <code>/actuator/prometheus</code> để present <a href="https://prometheus.io">Prometheus scrape</a> với định dạng phù hợp.</p>
+
+    <p>Theo mặc định, endpoint này không khả dụng và phải được expose. Xem <a href="https://docs.spring.io/spring-boot/3.5/reference/actuator/endpoints.html#actuator.endpoints.exposing">exposing endpoints</a> để biết thêm chi tiết.</p>
+
+    <p>Ví dụ <code>scrape_config</code> sau đây thêm vào <code>prometheus.yml</code>:</p>
+
+    <pre><code>scrape_configs:
+- job_name: "spring"
+  metrics_path: "/actuator/prometheus"
+  static_configs:
+  - targets: ["HOST:PORT"]</code></pre>
+
+    <p><a href="https://prometheus.io/docs/prometheus/latest/feature_flags/#exemplars-storage">Prometheus Exemplars</a> cũng được hỗ trợ. Để bật tính năng này, một bean <a href="https://javadoc.io/doc/io.prometheus/prometheus-metrics-tracer-common/1.3.10/io/prometheus/metrics/tracer/common/SpanContext.html"><code>SpanContext</code></a> cần phải có. Nếu bạn đang sử dụng Prometheus simpleclient support đã deprecated và muốn bật tính năng đó, một bean <a href="https://javadoc.io/doc/io.prometheus/simpleclient_tracer_common/0.16.0/io/prometheus/client/exemplars/tracer/common/SpanContextSupplier.html"><code>SpanContextSupplier</code></a> cần phải có. Nếu bạn dùng <a href="https://docs.micrometer.io/tracing/reference/1.5">Micrometer Tracing</a>, điều này sẽ được auto-configured cho bạn, nhưng bạn vẫn có thể tạo của riêng mình nếu muốn. Hãy kiểm tra <a href="https://prometheus.io/docs/prometheus/latest/feature_flags/#exemplars-storage">Prometheus Docs</a>, vì tính năng này cần được enable rõ ràng ở phía Prometheus, và nó chỉ được hỗ trợ khi dùng định dạng <a href="https://github.com/OpenObservability/OpenMetrics/blob/v1.0.0/specification/OpenMetrics.md#exemplars">OpenMetrics</a>.</p>
+
+    <p>Đối với các ephemeral hoặc batch job có thể không tồn tại đủ lâu để được scrape, bạn có thể sử dụng <a href="https://github.com/prometheus/pushgateway">Prometheus Pushgateway</a> support để expose metrics tới Prometheus.</p>
+
+    <p>Để bật Prometheus Pushgateway support, hãy thêm dependency sau vào dự án của bạn:</p>
+
+    <pre><code>&lt;dependency&gt;
+    &lt;groupId&gt;io.prometheus&lt;/groupId&gt;
+    &lt;artifactId&gt;prometheus-metrics-exporter-pushgateway&lt;/artifactId&gt;
+&lt;/dependency&gt;</code></pre>
+
+    <p>Khi dependency của Prometheus Pushgateway có trên classpath và property <code>management.prometheus.metrics.export.pushgateway.enabled</code> được set thành <code>true</code>, một bean <a href="https://docs.spring.io/spring-boot/3.5.14/api/java/org/springframework/boot/actuate/metrics/export/prometheus/PrometheusPushGatewayManager.html"><code>PrometheusPushGatewayManager</code></a> sẽ được auto-configured. Bean này quản lý việc push metrics tới Prometheus Pushgateway.</p>
+
+    <p>Bạn có thể tinh chỉnh <a href="https://docs.spring.io/spring-boot/3.5.14/api/java/org/springframework/boot/actuate/metrics/export/prometheus/PrometheusPushGatewayManager.html"><code>PrometheusPushGatewayManager</code></a> bằng cách sử dụng các property dưới <code>management.prometheus.metrics.export.pushgateway</code>. Để cấu hình nâng cao, bạn cũng có thể cung cấp bean <a href="https://docs.spring.io/spring-boot/3.5.14/api/java/org/springframework/boot/actuate/metrics/export/prometheus/PrometheusPushGatewayManager.html"><code>PrometheusPushGatewayManager</code></a> của riêng bạn.</p>
+
+    <h3 id="simple">Simple</h3>
+
+    <p>Micrometer được cung cấp kèm một backend in-memory đơn giản, được tự động sử dụng làm fallback nếu không có registry nào khác được cấu hình. Điều này cho phép bạn xem các metrics nào đang được thu thập trong <a href="#metrics-endpoint">metrics endpoint</a>.</p>
+
+    <p>Backend in-memory tự disable khi bạn sử dụng bất kỳ backend khả dụng nào khác. Bạn cũng có thể disable nó một cách rõ ràng:</p>
+
+    <div class="code-block-wrapper"><div class="code-tabs"><button class="code-tab active">Properties</button><button class="code-tab">YAML</button></div><div class="code-tab-content active"><pre><code>management.simple.metrics.export.enabled=false</code></pre></div><div class="code-tab-content"><pre><code>management:
+  simple:
+    metrics:
+      export:
+        enabled: false</code></pre></div></div>
+
+    <h3 id="stackdriver">Stackdriver</h3>
+
+    <p>Stackdriver registry định kỳ push metrics tới <a href="https://cloud.google.com/stackdriver/">Stackdriver</a>. Để export metrics tới SaaS <a href="https://docs.micrometer.io/micrometer/reference/1.15/implementations/stackdriver">Stackdriver</a>, bạn phải cung cấp Google Cloud project ID:</p>
+
+    <div class="code-block-wrapper"><div class="code-tabs"><button class="code-tab active">Properties</button><button class="code-tab">YAML</button></div><div class="code-tab-content active"><pre><code>management.stackdriver.metrics.export.project-id=my-project</code></pre></div><div class="code-tab-content"><pre><code>management:
+  stackdriver:
+    metrics:
+      export:
+        project-id: "my-project"</code></pre></div></div>
+
+    <p>Bạn cũng có thể thay đổi khoảng thời gian giữa các lần gửi metrics tới Stackdriver:</p>
+
+    <div class="code-block-wrapper"><div class="code-tabs"><button class="code-tab active">Properties</button><button class="code-tab">YAML</button></div><div class="code-tab-content active"><pre><code>management.stackdriver.metrics.export.step=30s</code></pre></div><div class="code-tab-content"><pre><code>management:
+  stackdriver:
+    metrics:
+      export:
+        step: "30s"</code></pre></div></div>
+
+    <h3 id="statsd">StatsD</h3>
+
+    <p>StatsD registry push metrics qua UDP một cách eager tới một StatsD agent. Theo mặc định, metrics được export tới một <a href="https://docs.micrometer.io/micrometer/reference/1.15/implementations/statsD">StatsD</a> agent đang chạy trên máy local của bạn. Bạn có thể cung cấp host, port, và protocol của StatsD agent bằng cách:</p>
+
+    <div class="code-block-wrapper"><div class="code-tabs"><button class="code-tab active">Properties</button><button class="code-tab">YAML</button></div><div class="code-tab-content active"><pre><code>management.statsd.metrics.export.host=statsd.example.com
+management.statsd.metrics.export.port=9125
+management.statsd.metrics.export.protocol=udp</code></pre></div><div class="code-tab-content"><pre><code>management:
+  statsd:
+    metrics:
+      export:
+        host: "statsd.example.com"
+        port: 9125
+        protocol: "udp"</code></pre></div></div>
+
+    <p>Bạn cũng có thể thay đổi StatsD line protocol để sử dụng (mặc định là Datadog):</p>
+
+    <div class="code-block-wrapper"><div class="code-tabs"><button class="code-tab active">Properties</button><button class="code-tab">YAML</button></div><div class="code-tab-content active"><pre><code>management.statsd.metrics.export.flavor=etsy</code></pre></div><div class="code-tab-content"><pre><code>management:
+  statsd:
+    metrics:
+      export:
+        flavor: "etsy"</code></pre></div></div>
+
+    <h3 id="wavefront">Wavefront</h3>
+
+    <p>Wavefront registry định kỳ push metrics tới <a href="https://docs.micrometer.io/micrometer/reference/1.15/implementations/wavefront">Wavefront</a>. Nếu bạn export metrics tới <a href="https://www.wavefront.com/">Wavefront</a> trực tiếp, bạn phải cung cấp API token:</p>
+
+    <div class="code-block-wrapper"><div class="code-tabs"><button class="code-tab active">Properties</button><button class="code-tab">YAML</button></div><div class="code-tab-content active"><pre><code>management.wavefront.api-token=YOUR_API_TOKEN</code></pre></div><div class="code-tab-content"><pre><code>management:
+  wavefront:
+    api-token: "YOUR_API_TOKEN"</code></pre></div></div>
+
+    <p>Ngoài ra, bạn có thể sử dụng một Wavefront sidecar hoặc một internal proxy trong môi trường của bạn để forward dữ liệu metrics tới Wavefront API host:</p>
+
+    <div class="code-block-wrapper"><div class="code-tabs"><button class="code-tab active">Properties</button><button class="code-tab">YAML</button></div><div class="code-tab-content active"><pre><code>management.wavefront.uri=proxy://localhost:2878</code></pre></div><div class="code-tab-content"><pre><code>management:
+  wavefront:
+    uri: "proxy://localhost:2878"</code></pre></div></div>
+
+    <p>Nếu bạn publish metrics tới một Wavefront proxy (như mô tả trong <a href="https://docs.wavefront.com/proxies_installing.html">tài liệu Wavefront</a>), host phải có định dạng <code>proxy://HOST:PORT</code>.</p>
+
+    <p>Bạn cũng có thể thay đổi khoảng thời gian giữa các lần gửi metrics tới Wavefront:</p>
+
+    <div class="code-block-wrapper"><div class="code-tabs"><button class="code-tab active">Properties</button><button class="code-tab">YAML</button></div><div class="code-tab-content active"><pre><code>management.wavefront.metrics.export.step=30s</code></pre></div><div class="code-tab-content"><pre><code>management:
+  wavefront:
+    metrics:
+      export:
+        step: "30s"</code></pre></div></div>
+
+    <h2 id="supported-metrics-and-meters">Các Metrics và Meter được hỗ trợ</h2>
+
+    <p>Spring Boot cung cấp đăng ký meter tự động cho nhiều công nghệ khác nhau. Trong hầu hết các trường hợp, các giá trị mặc định cung cấp metrics hợp lý có thể được publish tới bất kỳ monitoring system nào được hỗ trợ.</p>
+
+    <h3 id="jvm-metrics">JVM Metrics</h3>
+
+    <p>Auto-configuration kích hoạt JVM Metrics bằng cách sử dụng các class core của Micrometer. JVM metrics được publish dưới meter name <code>jvm.</code>.</p>
+
+    <p>Các JVM metrics sau được cung cấp:</p>
+
+    <ul>
+      <li>Các chi tiết khác nhau về memory và buffer pool</li>
+      <li>Thống kê liên quan đến garbage collection</li>
+      <li>Thread utilization</li>
+      <li><a href="https://docs.micrometer.io/micrometer/reference/reference/jvm.html#_java_21_metrics">Virtual threads statistics</a> (cho cái này, <code>io.micrometer:micrometer-java21</code> phải có trên classpath)</li>
+      <li>Số lượng class được load và unload</li>
+      <li>Thông tin phiên bản JVM</li>
+      <li>Thời gian JIT compilation</li>
+    </ul>
+
+    <h3 id="system-metrics">System Metrics</h3>
+
+    <p>Auto-configuration kích hoạt system metrics bằng cách sử dụng các class core của Micrometer. System metrics được publish dưới các meter name <code>system.</code>, <code>process.</code>, và <code>disk.</code>.</p>
+
+    <p>Các system metrics sau được cung cấp:</p>
+
+    <ul>
+      <li>CPU metrics</li>
+      <li>File descriptor metrics</li>
+      <li>Uptime metrics (cả thời gian ứng dụng đã chạy và một fixed gauge của thời gian khởi động tuyệt đối)</li>
+      <li>Disk space khả dụng</li>
+    </ul>
+
+    <h3 id="application-startup-metrics">Application Startup Metrics</h3>
+
+    <p>Auto-configuration expose các metrics về thời gian khởi động ứng dụng:</p>
+
+    <ul>
+      <li><code>application.started.time</code>: thời gian để khởi động ứng dụng.</li>
+      <li><code>application.ready.time</code>: thời gian để ứng dụng sẵn sàng phục vụ request.</li>
+    </ul>
+
+    <p>Metrics được tag bằng tên đầy đủ (fully qualified) của application class.</p>
+
+    <h3 id="logger-metrics">Logger Metrics</h3>
+
+    <p>Auto-configuration kích hoạt event metrics cho cả Logback và Log4J2. Các chi tiết được publish dưới meter name <code>log4j2.events.</code> hoặc <code>logback.events.</code>.</p>
+
+    <h3 id="task-execution-scheduling">Task Execution và Scheduling Metrics</h3>
+
+    <p>Auto-configuration kích hoạt instrumentation cho tất cả bean <a href="https://docs.spring.io/spring-framework/docs/6.2.x/javadoc-api/org/springframework/scheduling/concurrent/ThreadPoolTaskExecutor.html"><code>ThreadPoolTaskExecutor</code></a> và <a href="https://docs.spring.io/spring-framework/docs/6.2.x/javadoc-api/org/springframework/scheduling/concurrent/ThreadPoolTaskScheduler.html"><code>ThreadPoolTaskScheduler</code></a> khả dụng, miễn là <a href="https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/util/concurrent/ThreadPoolExecutor.html"><code>ThreadPoolExecutor</code></a> bên dưới có sẵn. Metrics được tag bằng tên của executor, được suy ra từ tên bean.</p>
+
+    <h3 id="jms-metrics">JMS Metrics</h3>
+
+    <p>Auto-configuration kích hoạt instrumentation cho tất cả bean <a href="https://docs.spring.io/spring-framework/docs/6.2.x/javadoc-api/org/springframework/jms/core/JmsTemplate.html"><code>JmsTemplate</code></a> khả dụng và các method được annotate với <a href="https://docs.spring.io/spring-framework/docs/6.2.x/javadoc-api/org/springframework/jms/annotation/JmsListener.html"><code>@JmsListener</code></a>. Điều này sẽ tạo ra các metric <code>"jms.message.publish"</code> và <code>"jms.message.process"</code> tương ứng. Xem <a href="https://docs.spring.io/spring-framework/reference/6.2/integration/observability.html#observability.jms">tài liệu tham khảo Spring Framework để biết thêm thông tin về các observation được tạo ra</a>.</p>
+
+    <h3 id="spring-mvc-metrics">Spring MVC Metrics</h3>
+
+    <p>Auto-configuration kích hoạt instrumentation cho tất cả các request được xử lý bởi Spring MVC controller và functional handler. Theo mặc định, metrics được tạo với tên <code>http.server.requests</code>. Bạn có thể tùy biến tên này bằng cách set property <code>management.observations.http.server.requests.name</code>.</p>
+
+    <p>Xem <a href="https://docs.spring.io/spring-framework/reference/6.2/integration/observability.html#observability.http-server.servlet">tài liệu tham khảo Spring Framework để biết thêm thông tin về các observation được tạo ra</a>.</p>
+
+    <p>Để thêm vào các default tag, hãy cung cấp một <a href="https://docs.spring.io/spring-framework/docs/6.2.x/javadoc-api/org/springframework/context/annotation/Bean.html"><code>@Bean</code></a> kế thừa <a href="https://docs.spring.io/spring-framework/docs/6.2.x/javadoc-api/org/springframework/http/server/observation/DefaultServerRequestObservationConvention.html"><code>DefaultServerRequestObservationConvention</code></a> từ package <code>org.springframework.http.server.observation</code>. Để thay thế các default tag, hãy cung cấp một <a href="https://docs.spring.io/spring-framework/docs/6.2.x/javadoc-api/org/springframework/context/annotation/Bean.html"><code>@Bean</code></a> implement <a href="https://docs.spring.io/spring-framework/docs/6.2.x/javadoc-api/org/springframework/http/server/observation/ServerRequestObservationConvention.html"><code>ServerRequestObservationConvention</code></a>.</p>
+
+    <p>Trong một số trường hợp, các exception được handle trong web controller không được record thành tag của request metrics. Ứng dụng có thể opt in và record exception bằng cách <a href="https://docs.spring.io/spring-boot/3.5/reference/web/servlet.html#web.servlet.spring-mvc.error-handling">đặt các exception đã handle làm request attribute</a>.</p>
+
+    <p>Theo mặc định, tất cả request đều được handle. Để tùy biến filter, hãy cung cấp một <a href="https://docs.spring.io/spring-framework/docs/6.2.x/javadoc-api/org/springframework/context/annotation/Bean.html"><code>@Bean</code></a> implement <code>FilterRegistrationBean&lt;ServerHttpObservationFilter&gt;</code>.</p>
+
+    <h3 id="spring-webflux-metrics">Spring WebFlux Metrics</h3>
+
+    <p>Auto-configuration kích hoạt instrumentation cho tất cả các request được xử lý bởi Spring WebFlux controller và functional handler. Theo mặc định, metrics được tạo với tên <code>http.server.requests</code>. Bạn có thể tùy biến tên này bằng cách set property <code>management.observations.http.server.requests.name</code>.</p>
+
+    <p>Xem <a href="https://docs.spring.io/spring-framework/reference/6.2/integration/observability.html#observability.http-server.reactive">tài liệu tham khảo Spring Framework để biết thêm thông tin về các observation được tạo ra</a>.</p>
+
+    <p>Để thêm vào các default tag, hãy cung cấp một <a href="https://docs.spring.io/spring-framework/docs/6.2.x/javadoc-api/org/springframework/context/annotation/Bean.html"><code>@Bean</code></a> kế thừa <a href="https://docs.spring.io/spring-framework/docs/6.2.x/javadoc-api/org/springframework/http/server/reactive/observation/DefaultServerRequestObservationConvention.html"><code>DefaultServerRequestObservationConvention</code></a> từ package <code>org.springframework.http.server.reactive.observation</code>. Để thay thế các default tag, hãy cung cấp một <a href="https://docs.spring.io/spring-framework/docs/6.2.x/javadoc-api/org/springframework/context/annotation/Bean.html"><code>@Bean</code></a> implement <a href="https://docs.spring.io/spring-framework/docs/6.2.x/javadoc-api/org/springframework/http/server/reactive/observation/ServerRequestObservationConvention.html"><code>ServerRequestObservationConvention</code></a>.</p>
+
+    <p>Trong một số trường hợp, các exception được handle trong controller và handler function không được record thành tag của request metrics. Ứng dụng có thể opt in và record exception bằng cách <a href="https://docs.spring.io/spring-boot/3.5/reference/web/reactive.html#web.reactive.webflux.error-handling">đặt các exception đã handle làm request attribute</a>.</p>
+
+    <h3 id="jersey-server-metrics">Jersey Server Metrics</h3>
+
+    <p>Auto-configuration kích hoạt instrumentation cho tất cả request được xử lý bởi Jersey JAX-RS implementation. Theo mặc định, metrics được tạo với tên <code>http.server.requests</code>. Bạn có thể tùy biến tên này bằng cách set property <code>management.observations.http.server.requests.name</code>.</p>
+
+    <p>Theo mặc định, Jersey server metrics được tag với các thông tin sau:</p>
+
+    <table>
+      <thead>
+        <tr><th>Tag</th><th>Mô tả</th></tr>
+      </thead>
+      <tbody>
+        <tr><td><code>exception</code></td><td>Tên class đơn giản của bất kỳ exception nào được throw khi xử lý request.</td></tr>
+        <tr><td><code>method</code></td><td>Method của request (ví dụ: <code>GET</code> hoặc <code>POST</code>)</td></tr>
+        <tr><td><code>outcome</code></td><td>Kết quả của request, dựa trên status code của response. 1xx là <code>INFORMATIONAL</code>, 2xx là <code>SUCCESS</code>, 3xx là <code>REDIRECTION</code>, 4xx là <code>CLIENT_ERROR</code>, và 5xx là <code>SERVER_ERROR</code></td></tr>
+        <tr><td><code>status</code></td><td>HTTP status code của response (ví dụ: <code>200</code> hoặc <code>500</code>)</td></tr>
+        <tr><td><code>uri</code></td><td>URI template của request trước khi thay thế biến, nếu có thể (ví dụ: <code>/api/person/{id}</code>)</td></tr>
+      </tbody>
+    </table>
+
+    <p>Để tùy biến các tag, hãy cung cấp một <a href="https://docs.spring.io/spring-framework/docs/6.2.x/javadoc-api/org/springframework/context/annotation/Bean.html"><code>@Bean</code></a> implement <a href="https://javadoc.io/doc/io.micrometer/micrometer-core/1.15.11/io/micrometer/core/instrument/binder/jersey/server/JerseyObservationConvention.html"><code>JerseyObservationConvention</code></a>.</p>
+
+    <h3 id="ssl-bundle-metrics">SSL Bundle Metrics</h3>
+
+    <p>Spring Boot Actuator publish các expiry metrics về SSL bundle. Metric <code>ssl.chain.expiry</code> đo lường thời điểm hết hạn của mỗi certificate chain tính bằng giây. Số này sẽ là số âm nếu chain đã hết hạn. Metric này được tag với các thông tin sau:</p>
+
+    <table>
+      <thead>
+        <tr><th>Tag</th><th>Mô tả</th></tr>
+      </thead>
+      <tbody>
+        <tr><td><code>bundle</code></td><td>Tên của bundle chứa certificate chain</td></tr>
+        <tr><td><code>certificate</code></td><td>Số serial (định dạng hex) của certificate sắp hết hạn sớm nhất trong chain</td></tr>
+        <tr><td><code>chain</code></td><td>Tên của certificate chain.</td></tr>
+      </tbody>
+    </table>
+
+    <h3 id="http-client-metrics">HTTP Client Metrics</h3>
+
+    <p>Spring Boot Actuator quản lý instrumentation của <a href="https://docs.spring.io/spring-framework/docs/6.2.x/javadoc-api/org/springframework/web/client/RestTemplate.html"><code>RestTemplate</code></a>, <a href="https://docs.spring.io/spring-framework/docs/6.2.x/javadoc-api/org/springframework/web/reactive/function/client/WebClient.html"><code>WebClient</code></a> và <a href="https://docs.spring.io/spring-framework/docs/6.2.x/javadoc-api/org/springframework/web/client/RestClient.html"><code>RestClient</code></a>. Để làm điều này, bạn phải inject builder được auto-configured và sử dụng nó để tạo các instance:</p>
+
+    <ul>
+      <li><a href="https://docs.spring.io/spring-boot/3.5.14/api/java/org/springframework/boot/web/client/RestTemplateBuilder.html"><code>RestTemplateBuilder</code></a> cho <a href="https://docs.spring.io/spring-framework/docs/6.2.x/javadoc-api/org/springframework/web/client/RestTemplate.html"><code>RestTemplate</code></a></li>
+      <li><a href="https://docs.spring.io/spring-framework/docs/6.2.x/javadoc-api/org/springframework/web/reactive/function/client/WebClient.Builder.html"><code>WebClient.Builder</code></a> cho <a href="https://docs.spring.io/spring-framework/docs/6.2.x/javadoc-api/org/springframework/web/reactive/function/client/WebClient.html"><code>WebClient</code></a></li>
+      <li><a href="https://docs.spring.io/spring-framework/docs/6.2.x/javadoc-api/org/springframework/web/client/RestClient.Builder.html"><code>RestClient.Builder</code></a> cho <a href="https://docs.spring.io/spring-framework/docs/6.2.x/javadoc-api/org/springframework/web/client/RestClient.html"><code>RestClient</code></a></li>
+    </ul>
+
+    <p>Bạn cũng có thể áp dụng thủ công các customizer chịu trách nhiệm cho instrumentation này, cụ thể là <a href="https://docs.spring.io/spring-boot/3.5.14/api/java/org/springframework/boot/actuate/metrics/web/client/ObservationRestTemplateCustomizer.html"><code>ObservationRestTemplateCustomizer</code></a>, <a href="https://docs.spring.io/spring-boot/3.5.14/api/java/org/springframework/boot/actuate/metrics/web/reactive/client/ObservationWebClientCustomizer.html"><code>ObservationWebClientCustomizer</code></a> và <a href="https://docs.spring.io/spring-boot/3.5.14/api/java/org/springframework/boot/actuate/metrics/web/client/ObservationRestClientCustomizer.html"><code>ObservationRestClientCustomizer</code></a>.</p>
+
+    <p>Theo mặc định, metrics được tạo với tên <code>http.client.requests</code>. Bạn có thể tùy biến tên này bằng cách set property <code>management.observations.http.client.requests.name</code>.</p>
+
+    <p>Xem <a href="https://docs.spring.io/spring-framework/reference/6.2/integration/observability.html#observability.http-client">tài liệu tham khảo Spring Framework để biết thêm thông tin về các observation được tạo ra</a>.</p>
+
+    <p>Để tùy biến các tag khi sử dụng <a href="https://docs.spring.io/spring-framework/docs/6.2.x/javadoc-api/org/springframework/web/client/RestTemplate.html"><code>RestTemplate</code></a> hoặc <a href="https://docs.spring.io/spring-framework/docs/6.2.x/javadoc-api/org/springframework/web/client/RestClient.html"><code>RestClient</code></a>, hãy cung cấp một <a href="https://docs.spring.io/spring-framework/docs/6.2.x/javadoc-api/org/springframework/context/annotation/Bean.html"><code>@Bean</code></a> implement <a href="https://docs.spring.io/spring-framework/docs/6.2.x/javadoc-api/org/springframework/http/client/observation/ClientRequestObservationConvention.html"><code>ClientRequestObservationConvention</code></a> từ package <code>org.springframework.http.client.observation</code>. Để tùy biến các tag khi sử dụng <a href="https://docs.spring.io/spring-framework/docs/6.2.x/javadoc-api/org/springframework/web/reactive/function/client/WebClient.html"><code>WebClient</code></a>, hãy cung cấp một <a href="https://docs.spring.io/spring-framework/docs/6.2.x/javadoc-api/org/springframework/context/annotation/Bean.html"><code>@Bean</code></a> implement <a href="https://docs.spring.io/spring-framework/docs/6.2.x/javadoc-api/org/springframework/web/reactive/function/client/ClientRequestObservationConvention.html"><code>ClientRequestObservationConvention</code></a> từ package <code>org.springframework.web.reactive.function.client</code>.</p>
+
+    <h3 id="tomcat-metrics">Tomcat Metrics</h3>
+
+    <p>Auto-configuration kích hoạt instrumentation của Tomcat chỉ khi MBean <a href="https://tomcat.apache.org/tomcat-10.1-doc/api/org/apache/tomcat/util/modeler/Registry.html"><code>Registry</code></a> được kích hoạt. Theo mặc định, MBean registry bị disable, nhưng bạn có thể enable nó bằng cách set <code>server.tomcat.mbeanregistry.enabled</code> thành <code>true</code>.</p>
+
+    <p>Tomcat metrics được publish dưới meter name <code>tomcat.</code>.</p>
+
+    <h3 id="cache-metrics">Cache Metrics</h3>
+
+    <p>Auto-configuration kích hoạt instrumentation cho tất cả instance <a href="https://docs.spring.io/spring-framework/docs/6.2.x/javadoc-api/org/springframework/cache/Cache.html"><code>Cache</code></a> khả dụng tại lúc startup, với metrics có prefix <code>cache</code>. Cache instrumentation được chuẩn hóa cho một tập metric cơ bản. Metric riêng cho từng cache cụ thể cũng có sẵn.</p>
+
+    <p>Các thư viện cache sau được hỗ trợ:</p>
+
+    <ul>
+      <li>Cache2k</li>
+      <li>Caffeine</li>
+      <li>Hazelcast</li>
+      <li>Bất kỳ implementation JCache (JSR-107) tương thích nào</li>
+      <li>Redis</li>
+    </ul>
+
+    <p>Metrics phải được enable để auto-configuration nhận diện chúng. Tham khảo tài liệu của thư viện cache bạn đang sử dụng để biết thêm chi tiết.</p>
+
+    <p>Metrics được tag bằng tên của cache và bằng tên của <a href="https://docs.spring.io/spring-framework/docs/6.2.x/javadoc-api/org/springframework/cache/CacheManager.html"><code>CacheManager</code></a>, được suy ra từ tên bean.</p>
+
+    <p>Chỉ những cache được cấu hình tại lúc startup mới được bind với registry. Đối với các cache không được định nghĩa trong cấu hình của cache, ví dụ như cache được tạo on-the-fly hoặc programmatically sau giai đoạn startup, cần phải đăng ký một cách rõ ràng. Một bean <a href="https://docs.spring.io/spring-boot/3.5.14/api/java/org/springframework/boot/actuate/metrics/cache/CacheMetricsRegistrar.html"><code>CacheMetricsRegistrar</code></a> được cung cấp để giúp quá trình này dễ dàng hơn.</p>
+
+    <h3 id="spring-batch-metrics">Spring Batch Metrics</h3>
+
+    <p>Xem <a href="https://docs.spring.io/spring-batch/reference/5.2/monitoring-and-metrics.html">tài liệu tham khảo Spring Batch</a>.</p>
+
+    <h3 id="spring-graphql-metrics">Spring GraphQL Metrics</h3>
+
+    <p>Xem <a href="https://docs.spring.io/spring-graphql/reference/1.4/observability.html">tài liệu tham khảo Spring GraphQL</a>.</p>
+
+    <h3 id="datasource-metrics">DataSource Metrics</h3>
+
+    <p>Auto-configuration kích hoạt instrumentation của tất cả các đối tượng <a href="https://docs.oracle.com/en/java/javase/17/docs/api/java.sql/javax/sql/DataSource.html"><code>DataSource</code></a> khả dụng với metrics có prefix <code>jdbc.connections</code>. Data source instrumentation tạo ra các gauge biểu diễn các connection hiện đang active, idle, maximum allowed, và minimum allowed trong pool.</p>
+
+    <p>Metrics cũng được tag bằng tên của <a href="https://docs.oracle.com/en/java/javase/17/docs/api/java.sql/javax/sql/DataSource.html"><code>DataSource</code></a> được tính toán dựa trên tên bean.</p>
+
+    <p>Theo mặc định, Spring Boot cung cấp metadata cho tất cả các data source được hỗ trợ. Bạn có thể thêm các bean <a href="https://docs.spring.io/spring-boot/3.5.14/api/java/org/springframework/boot/jdbc/metadata/DataSourcePoolMetadataProvider.html"><code>DataSourcePoolMetadataProvider</code></a> bổ sung nếu data source yêu thích của bạn không được hỗ trợ. Xem <a href="https://docs.spring.io/spring-boot/3.5.14/api/java/org/springframework/boot/autoconfigure/jdbc/metadata/DataSourcePoolMetadataProvidersConfiguration.html"><code>DataSourcePoolMetadataProvidersConfiguration</code></a> để biết ví dụ.</p>
+
+    <p>Ngoài ra, các metric đặc thù cho Hikari được expose với prefix <code>hikaricp</code>. Mỗi metric được tag bằng tên của pool (bạn có thể kiểm soát nó bằng <code>spring.datasource.name</code>).</p>
+
+    <h3 id="hibernate-metrics">Hibernate Metrics</h3>
+
+    <p>Nếu <code>org.hibernate.orm:hibernate-micrometer</code> có trên classpath, tất cả instance <a href="https://jakarta.ee/specifications/persistence/3.1/apidocs/jakarta.persistence/jakarta/persistence/EntityManagerFactory.html"><code>EntityManagerFactory</code></a> Hibernate khả dụng có statistic được enable sẽ được instrument với một metric có tên là <code>hibernate</code>.</p>
+
+    <p>Metrics cũng được tag bằng tên của <a href="https://jakarta.ee/specifications/persistence/3.1/apidocs/jakarta.persistence/jakarta/persistence/EntityManagerFactory.html"><code>EntityManagerFactory</code></a>, được suy ra từ tên bean.</p>
+
+    <p>Để enable statistic, JPA property chuẩn <code>hibernate.generate_statistics</code> phải được set thành <code>true</code>. Bạn có thể enable trên <a href="https://jakarta.ee/specifications/persistence/3.1/apidocs/jakarta.persistence/jakarta/persistence/EntityManagerFactory.html"><code>EntityManagerFactory</code></a> được auto-configured:</p>
+
+    <div class="code-block-wrapper"><div class="code-tabs"><button class="code-tab active">Properties</button><button class="code-tab">YAML</button></div><div class="code-tab-content active"><pre><code>spring.jpa.properties[hibernate.generate_statistics]=true</code></pre></div><div class="code-tab-content"><pre><code>spring:
+  jpa:
+    properties:
+      "[hibernate.generate_statistics]": true</code></pre></div></div>
+
+    <h3 id="spring-data-repository-metrics">Spring Data Repository Metrics</h3>
+
+    <p>Auto-configuration kích hoạt instrumentation của tất cả các method invocation trên Spring Data <a href="https://docs.spring.io/spring-data/commons/docs/3.5.x/api/org/springframework/data/repository/Repository.html"><code>Repository</code></a>. Theo mặc định, metrics được tạo với tên <code>spring.data.repository.invocations</code>. Bạn có thể tùy biến tên bằng cách set property <code>management.metrics.data.repository.metric-name</code>.</p>
+
+    <p>Annotation <a href="https://javadoc.io/doc/io.micrometer/micrometer-core/1.15.11/io/micrometer/core/annotation/Timed.html"><code>@Timed</code></a> từ package <code>io.micrometer.core.annotation</code> được hỗ trợ trên các interface và method của <a href="https://docs.spring.io/spring-data/commons/docs/3.5.x/api/org/springframework/data/repository/Repository.html"><code>Repository</code></a>. Nếu bạn không muốn record metrics cho tất cả các invocation của <a href="https://docs.spring.io/spring-data/commons/docs/3.5.x/api/org/springframework/data/repository/Repository.html"><code>Repository</code></a>, bạn có thể set <code>management.metrics.data.repository.autotime.enabled</code> thành <code>false</code> và sử dụng độc quyền annotation <a href="https://javadoc.io/doc/io.micrometer/micrometer-core/1.15.11/io/micrometer/core/annotation/Timed.html"><code>@Timed</code></a> thay thế.</p>
+
+    <p>Một annotation <a href="https://javadoc.io/doc/io.micrometer/micrometer-core/1.15.11/io/micrometer/core/annotation/Timed.html"><code>@Timed</code></a> với <code>longTask = true</code> kích hoạt long task timer cho method. Long task timer yêu cầu một metric name riêng và có thể được stack với short task timer.</p>
+
+    <p>Theo mặc định, metric liên quan đến repository invocation được tag với các thông tin sau:</p>
+
+    <table>
+      <thead>
+        <tr><th>Tag</th><th>Mô tả</th></tr>
+      </thead>
+      <tbody>
+        <tr><td><code>repository</code></td><td>Tên class đơn giản của <a href="https://docs.spring.io/spring-data/commons/docs/3.5.x/api/org/springframework/data/repository/Repository.html"><code>Repository</code></a> nguồn.</td></tr>
+        <tr><td><code>method</code></td><td>Tên của method <a href="https://docs.spring.io/spring-data/commons/docs/3.5.x/api/org/springframework/data/repository/Repository.html"><code>Repository</code></a> được invoke.</td></tr>
+        <tr><td><code>state</code></td><td>Trạng thái kết quả (<code>SUCCESS</code>, <code>ERROR</code>, <code>CANCELED</code>, hoặc <code>RUNNING</code>).</td></tr>
+        <tr><td><code>exception</code></td><td>Tên class đơn giản của bất kỳ exception nào được throw từ invocation.</td></tr>
+      </tbody>
+    </table>
+
+    <p>Để thay thế các default tag, hãy cung cấp một <a href="https://docs.spring.io/spring-framework/docs/6.2.x/javadoc-api/org/springframework/context/annotation/Bean.html"><code>@Bean</code></a> implement <a href="https://docs.spring.io/spring-boot/3.5.14/api/java/org/springframework/boot/actuate/metrics/data/RepositoryTagsProvider.html"><code>RepositoryTagsProvider</code></a>.</p>
+
+    <h3 id="rabbitmq-metrics">RabbitMQ Metrics</h3>
+
+    <p>Auto-configuration kích hoạt instrumentation của tất cả các RabbitMQ connection factory khả dụng với một metric có tên <code>rabbitmq</code>.</p>
+
+    <h3 id="spring-integration-metrics">Spring Integration Metrics</h3>
+
+    <p>Spring Integration tự động cung cấp <a href="https://docs.spring.io/spring-integration/reference/6.5/metrics.html#micrometer-integration">Micrometer support</a> bất cứ khi nào một bean <a href="https://javadoc.io/doc/io.micrometer/micrometer-core/1.15.11/io/micrometer/core/instrument/MeterRegistry.html"><code>MeterRegistry</code></a> có sẵn. Metrics được publish dưới meter name <code>spring.integration.</code>.</p>
+
+    <h3 id="kafka-metrics">Kafka Metrics</h3>
+
+    <p>Auto-configuration đăng ký một <a href="https://docs.spring.io/spring-kafka/docs/3.3.x/api/org/springframework/kafka/core/MicrometerConsumerListener.html"><code>MicrometerConsumerListener</code></a> và <a href="https://docs.spring.io/spring-kafka/docs/3.3.x/api/org/springframework/kafka/core/MicrometerProducerListener.html"><code>MicrometerProducerListener</code></a> cho consumer factory và producer factory được auto-configured tương ứng. Nó cũng đăng ký một <a href="https://docs.spring.io/spring-kafka/docs/3.3.x/api/org/springframework/kafka/streams/KafkaStreamsMicrometerListener.html"><code>KafkaStreamsMicrometerListener</code></a> cho <a href="https://docs.spring.io/spring-kafka/docs/3.3.x/api/org/springframework/kafka/config/StreamsBuilderFactoryBean.html"><code>StreamsBuilderFactoryBean</code></a>. Để biết thêm chi tiết, xem phần <a href="https://docs.spring.io/spring-kafka/reference/3.3/kafka/micrometer.html#micrometer-native">Micrometer Native Metrics</a> của tài liệu Spring Kafka.</p>
+
+    <h3 id="mongodb-metrics">MongoDB Metrics</h3>
+
+    <p>Phần này mô tả ngắn gọn các metric có sẵn cho MongoDB.</p>
+
+    <h4 id="mongodb-command-metrics">MongoDB Command Metrics</h4>
+
+    <p>Auto-configuration đăng ký một <a href="https://javadoc.io/doc/io.micrometer/micrometer-core/1.15.11/io/micrometer/core/instrument/binder/mongodb/MongoMetricsCommandListener.html"><code>MongoMetricsCommandListener</code></a> với <a href="https://mongodb.github.io/mongo-java-driver/5.5/apidocs/mongodb-driver-sync/com/mongodb/client/MongoClient.html"><code>MongoClient</code></a> được auto-configured.</p>
+
+    <p>Một timer metric có tên <code>mongodb.driver.commands</code> được tạo cho mỗi command được issue tới MongoDB driver bên dưới. Mỗi metric được tag với các thông tin sau theo mặc định:</p>
+
+    <table>
+      <thead>
+        <tr><th>Tag</th><th>Mô tả</th></tr>
+      </thead>
+      <tbody>
+        <tr><td><code>command</code></td><td>Tên của command được issue.</td></tr>
+        <tr><td><code>cluster.id</code></td><td>Định danh của cluster mà command được gửi tới.</td></tr>
+        <tr><td><code>server.address</code></td><td>Địa chỉ của server mà command được gửi tới.</td></tr>
+        <tr><td><code>status</code></td><td>Kết quả của command (<code>SUCCESS</code> hoặc <code>FAILED</code>).</td></tr>
+      </tbody>
+    </table>
+
+    <p>Để thay thế các default metric tag, hãy định nghĩa một bean <a href="https://javadoc.io/doc/io.micrometer/micrometer-core/1.15.11/io/micrometer/core/instrument/binder/mongodb/MongoCommandTagsProvider.html"><code>MongoCommandTagsProvider</code></a>, như ví dụ sau:</p>
+
+    <div class="code-block-wrapper"><div class="code-tabs"><button class="code-tab active">Java</button><button class="code-tab">Kotlin</button></div><div class="code-tab-content active"><pre><code>import io.micrometer.core.instrument.binder.mongodb.MongoCommandTagsProvider;
+
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Configuration;
+
+@Configuration(proxyBeanMethods = false)
+public class MyCommandTagsProviderConfiguration {
+
+    @Bean
+    public MongoCommandTagsProvider customCommandTagsProvider() {
+        return new CustomCommandTagsProvider();
+    }
+
+}</code></pre></div><div class="code-tab-content"><pre><code>import io.micrometer.core.instrument.binder.mongodb.MongoCommandTagsProvider
+import org.springframework.context.annotation.Bean
+import org.springframework.context.annotation.Configuration
+
+@Configuration(proxyBeanMethods = false)
+class MyCommandTagsProviderConfiguration {
+
+    @Bean
+    fun customCommandTagsProvider(): MongoCommandTagsProvider? {
+        return CustomCommandTagsProvider()
+    }
+
+}</code></pre></div></div>
+
+    <p>Để disable command metrics được auto-configured, set property sau:</p>
+
+    <div class="code-block-wrapper"><div class="code-tabs"><button class="code-tab active">Properties</button><button class="code-tab">YAML</button></div><div class="code-tab-content active"><pre><code>management.metrics.mongo.command.enabled=false</code></pre></div><div class="code-tab-content"><pre><code>management:
+  metrics:
+    mongo:
+      command:
+        enabled: false</code></pre></div></div>
+
+    <h4 id="mongodb-connection-pool-metrics">MongoDB Connection Pool Metrics</h4>
+
+    <p>Auto-configuration đăng ký một <a href="https://javadoc.io/doc/io.micrometer/micrometer-core/1.15.11/io/micrometer/core/instrument/binder/mongodb/MongoMetricsConnectionPoolListener.html"><code>MongoMetricsConnectionPoolListener</code></a> với <a href="https://mongodb.github.io/mongo-java-driver/5.5/apidocs/mongodb-driver-sync/com/mongodb/client/MongoClient.html"><code>MongoClient</code></a> được auto-configured.</p>
+
+    <p>Các gauge metric sau được tạo cho connection pool:</p>
+
+    <ul>
+      <li><code>mongodb.driver.pool.size</code> báo cáo size hiện tại của connection pool, bao gồm các member idle và đang sử dụng.</li>
+      <li><code>mongodb.driver.pool.checkedout</code> báo cáo số lượng connection đang được sử dụng.</li>
+      <li><code>mongodb.driver.pool.waitqueuesize</code> báo cáo size hiện tại của wait queue cho một connection từ pool.</li>
+    </ul>
+
+    <p>Mỗi metric được tag với các thông tin sau theo mặc định:</p>
+
+    <table>
+      <thead>
+        <tr><th>Tag</th><th>Mô tả</th></tr>
+      </thead>
+      <tbody>
+        <tr><td><code>cluster.id</code></td><td>Định danh của cluster mà connection pool tương ứng.</td></tr>
+        <tr><td><code>server.address</code></td><td>Địa chỉ của server mà connection pool tương ứng.</td></tr>
+      </tbody>
+    </table>
+
+    <p>Để thay thế các default metric tag, hãy định nghĩa một bean <a href="https://javadoc.io/doc/io.micrometer/micrometer-core/1.15.11/io/micrometer/core/instrument/binder/mongodb/MongoConnectionPoolTagsProvider.html"><code>MongoConnectionPoolTagsProvider</code></a>:</p>
+
+    <div class="code-block-wrapper"><div class="code-tabs"><button class="code-tab active">Java</button><button class="code-tab">Kotlin</button></div><div class="code-tab-content active"><pre><code>import io.micrometer.core.instrument.binder.mongodb.MongoConnectionPoolTagsProvider;
+
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Configuration;
+
+@Configuration(proxyBeanMethods = false)
+public class MyConnectionPoolTagsProviderConfiguration {
+
+    @Bean
+    public MongoConnectionPoolTagsProvider customConnectionPoolTagsProvider() {
+        return new CustomConnectionPoolTagsProvider();
+    }
+
+}</code></pre></div><div class="code-tab-content"><pre><code>import io.micrometer.core.instrument.binder.mongodb.MongoConnectionPoolTagsProvider
+import org.springframework.context.annotation.Bean
+import org.springframework.context.annotation.Configuration
+
+@Configuration(proxyBeanMethods = false)
+class MyConnectionPoolTagsProviderConfiguration {
+
+    @Bean
+    fun customConnectionPoolTagsProvider(): MongoConnectionPoolTagsProvider {
+        return CustomConnectionPoolTagsProvider()
+    }
+
+}</code></pre></div></div>
+
+    <p>Để disable connection pool metrics được auto-configured, set property sau:</p>
+
+    <div class="code-block-wrapper"><div class="code-tabs"><button class="code-tab active">Properties</button><button class="code-tab">YAML</button></div><div class="code-tab-content active"><pre><code>management.metrics.mongo.connectionpool.enabled=false</code></pre></div><div class="code-tab-content"><pre><code>management:
+  metrics:
+    mongo:
+      connectionpool:
+        enabled: false</code></pre></div></div>
+
+    <h3 id="jetty-metrics">Jetty Metrics</h3>
+
+    <p>Auto-configuration bind metrics cho <a href="https://javadoc.jetty.org/jetty-12/org/eclipse/jetty/util/thread/ThreadPool.html"><code>ThreadPool</code></a> của Jetty bằng cách sử dụng <a href="https://javadoc.io/doc/io.micrometer/micrometer-core/1.15.11/io/micrometer/core/instrument/binder/jetty/JettyServerThreadPoolMetrics.html"><code>JettyServerThreadPoolMetrics</code></a> của Micrometer. Metrics cho các instance <a href="https://javadoc.jetty.org/jetty-12/org/eclipse/jetty/server/Connector.html"><code>Connector</code></a> của Jetty được bind bằng cách sử dụng <a href="https://javadoc.io/doc/io.micrometer/micrometer-core/1.15.11/io/micrometer/core/instrument/binder/jetty/JettyConnectionMetrics.html"><code>JettyConnectionMetrics</code></a> của Micrometer và, khi <code>server.ssl.enabled</code> được set thành <code>true</code>, <a href="https://javadoc.io/doc/io.micrometer/micrometer-core/1.15.11/io/micrometer/core/instrument/binder/jetty/JettySslHandshakeMetrics.html"><code>JettySslHandshakeMetrics</code></a> của Micrometer.</p>
+
+    <h3 id="redis-metrics">Redis Metrics</h3>
+
+    <p>Auto-configuration đăng ký một <a href="https://javadoc.io/doc/io.lettuce/lettuce-core/6.6.0.RELEASE/io/lettuce/core/metrics/MicrometerCommandLatencyRecorder.html"><code>MicrometerCommandLatencyRecorder</code></a> cho <a href="https://docs.spring.io/spring-data/redis/docs/3.5.x/api/org/springframework/data/redis/connection/lettuce/LettuceConnectionFactory.html"><code>LettuceConnectionFactory</code></a> được auto-configured. Để biết thêm chi tiết, xem <a href="https://redis.github.io/lettuce/advanced-usage/observability">phần Observability</a> của tài liệu Lettuce.</p>
+
+    <h2 id="registering-custom-metrics">Đăng ký Custom Metrics</h2>
+
+    <p>Để đăng ký các metric tùy chỉnh, hãy inject <a href="https://javadoc.io/doc/io.micrometer/micrometer-core/1.15.11/io/micrometer/core/instrument/MeterRegistry.html"><code>MeterRegistry</code></a> vào component của bạn:</p>
+
+    <div class="code-block-wrapper"><div class="code-tabs"><button class="code-tab active">Java</button><button class="code-tab">Kotlin</button></div><div class="code-tab-content active"><pre><code>import io.micrometer.core.instrument.MeterRegistry;
+import io.micrometer.core.instrument.Tags;
+
+import org.springframework.stereotype.Component;
+
+@Component
+public class MyBean {
+
+    private final Dictionary dictionary;
+
+    public MyBean(MeterRegistry registry) {
+        this.dictionary = Dictionary.load();
+        registry.gauge("dictionary.size", Tags.empty(), this.dictionary.getWords().size());
+    }
+
+}</code></pre></div><div class="code-tab-content"><pre><code>import io.micrometer.core.instrument.MeterRegistry
+import io.micrometer.core.instrument.Tags
+import org.springframework.stereotype.Component
+
+@Component
+class MyBean(registry: MeterRegistry) {
+
+    private val dictionary: Dictionary
+
+    init {
+        dictionary = Dictionary.load()
+        registry.gauge("dictionary.size", Tags.empty(), dictionary.words.size)
+    }
+
+}</code></pre></div></div>
+
+    <p>Nếu metrics của bạn phụ thuộc vào các bean khác, chúng tôi khuyến nghị bạn sử dụng một <a href="https://javadoc.io/doc/io.micrometer/micrometer-core/1.15.11/io/micrometer/core/instrument/binder/MeterBinder.html"><code>MeterBinder</code></a> để đăng ký chúng:</p>
+
+    <div class="code-block-wrapper"><div class="code-tabs"><button class="code-tab active">Java</button><button class="code-tab">Kotlin</button></div><div class="code-tab-content active"><pre><code>import io.micrometer.core.instrument.Gauge;
+import io.micrometer.core.instrument.binder.MeterBinder;
+
+import org.springframework.context.annotation.Bean;
+
+public class MyMeterBinderConfiguration {
+
+    @Bean
+    public MeterBinder queueSize(Queue queue) {
+        return (registry) -&gt; Gauge.builder("queueSize", queue::size).register(registry);
+    }
+
+}</code></pre></div><div class="code-tab-content"><pre><code>import io.micrometer.core.instrument.Gauge
+import io.micrometer.core.instrument.binder.MeterBinder
+import org.springframework.context.annotation.Bean
+
+class MyMeterBinderConfiguration {
+
+    @Bean
+    fun queueSize(queue: Queue): MeterBinder {
+        return MeterBinder { registry -&gt;
+            Gauge.builder("queueSize", queue::size).register(registry)
+        }
+    }
+
+}</code></pre></div></div>
+
+    <p>Sử dụng một <a href="https://javadoc.io/doc/io.micrometer/micrometer-core/1.15.11/io/micrometer/core/instrument/binder/MeterBinder.html"><code>MeterBinder</code></a> đảm bảo rằng các quan hệ phụ thuộc đúng đắn được thiết lập và rằng bean có sẵn khi giá trị metric được truy xuất. Một implementation <a href="https://javadoc.io/doc/io.micrometer/micrometer-core/1.15.11/io/micrometer/core/instrument/binder/MeterBinder.html"><code>MeterBinder</code></a> cũng có thể hữu ích nếu bạn nhận thấy mình lặp đi lặp lại việc instrument một bộ metric trên nhiều component hoặc ứng dụng.</p>
+
+    <p>Theo mặc định, metrics từ tất cả bean <a href="https://javadoc.io/doc/io.micrometer/micrometer-core/1.15.11/io/micrometer/core/instrument/binder/MeterBinder.html"><code>MeterBinder</code></a> được tự động bind tới <a href="https://javadoc.io/doc/io.micrometer/micrometer-core/1.15.11/io/micrometer/core/instrument/MeterRegistry.html"><code>MeterRegistry</code></a> được Spring quản lý.</p>
+
+    <h2 id="customizing-individual-metrics">Tùy biến các Metric Riêng lẻ</h2>
+
+    <p>Nếu bạn cần áp dụng tùy biến cho các instance <a href="https://javadoc.io/doc/io.micrometer/micrometer-core/1.15.11/io/micrometer/core/instrument/Meter.html"><code>Meter</code></a> cụ thể, bạn có thể sử dụng interface <a href="https://javadoc.io/doc/io.micrometer/micrometer-core/1.15.11/io/micrometer/core/instrument/config/MeterFilter.html"><code>MeterFilter</code></a>.</p>
+
+    <p>Ví dụ, nếu bạn muốn đổi tên tag <code>mytag.region</code> thành <code>mytag.area</code> cho tất cả meter ID bắt đầu bằng <code>com.example</code>, bạn có thể làm như sau:</p>
+
+    <div class="code-block-wrapper"><div class="code-tabs"><button class="code-tab active">Java</button><button class="code-tab">Kotlin</button></div><div class="code-tab-content active"><pre><code>import io.micrometer.core.instrument.config.MeterFilter;
+
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Configuration;
+
+@Configuration(proxyBeanMethods = false)
+public class MyMetricsFilterConfiguration {
+
+    @Bean
+    public MeterFilter renameRegionTagMeterFilter() {
+        return MeterFilter.renameTag("com.example", "mytag.region", "mytag.area");
+    }
+
+}</code></pre></div><div class="code-tab-content"><pre><code>import io.micrometer.core.instrument.config.MeterFilter
+import org.springframework.context.annotation.Bean
+import org.springframework.context.annotation.Configuration
+
+@Configuration(proxyBeanMethods = false)
+class MyMetricsFilterConfiguration {
+
+    @Bean
+    fun renameRegionTagMeterFilter(): MeterFilter {
+        return MeterFilter.renameTag("com.example", "mytag.region", "mytag.area")
+    }
+
+}</code></pre></div></div>
+
+    <p>Theo mặc định, tất cả các bean <a href="https://javadoc.io/doc/io.micrometer/micrometer-core/1.15.11/io/micrometer/core/instrument/config/MeterFilter.html"><code>MeterFilter</code></a> đều được tự động bind tới <a href="https://javadoc.io/doc/io.micrometer/micrometer-core/1.15.11/io/micrometer/core/instrument/MeterRegistry.html"><code>MeterRegistry</code></a> được Spring quản lý. Hãy chắc chắn đăng ký metric của bạn bằng cách sử dụng <a href="https://javadoc.io/doc/io.micrometer/micrometer-core/1.15.11/io/micrometer/core/instrument/MeterRegistry.html"><code>MeterRegistry</code></a> được Spring quản lý chứ không phải bằng các static method trên <a href="https://javadoc.io/doc/io.micrometer/micrometer-core/1.15.11/io/micrometer/core/instrument/Metrics.html"><code>Metrics</code></a>. Các method đó sử dụng global registry không được Spring quản lý.</p>
+
+    <h3 id="common-tags">Common Tags</h3>
+
+    <p>Common tag thường được sử dụng cho dimensional drill-down trên môi trường vận hành, như host, instance, region, stack, và các thứ khác. Common tag được áp dụng cho tất cả meter và có thể được cấu hình, như ví dụ sau:</p>
+
+    <div class="code-block-wrapper"><div class="code-tabs"><button class="code-tab active">Properties</button><button class="code-tab">YAML</button></div><div class="code-tab-content active"><pre><code>management.metrics.tags.region=us-east-1
+management.metrics.tags.stack=prod</code></pre></div><div class="code-tab-content"><pre><code>management:
+  metrics:
+    tags:
+      region: "us-east-1"
+      stack: "prod"</code></pre></div></div>
+
+    <p>Ví dụ trên thêm tag <code>region</code> và <code>stack</code> vào tất cả meter với giá trị lần lượt là <code>us-east-1</code> và <code>prod</code>.</p>
+
+    <div class="admonition note">
+      <div class="admonition-title">LƯU Ý</div>
+      <p>Thứ tự của common tag rất quan trọng nếu bạn dùng Graphite. Vì thứ tự của common tag không được đảm bảo khi sử dụng cách tiếp cận này, người dùng Graphite được khuyên định nghĩa một <a href="https://javadoc.io/doc/io.micrometer/micrometer-core/1.15.11/io/micrometer/core/instrument/config/MeterFilter.html"><code>MeterFilter</code></a> tùy chỉnh thay thế.</p>
+    </div>
+
+    <h3 id="per-meter-properties">Per-meter Properties</h3>
+
+    <p>Ngoài các bean <a href="https://javadoc.io/doc/io.micrometer/micrometer-core/1.15.11/io/micrometer/core/instrument/config/MeterFilter.html"><code>MeterFilter</code></a>, bạn có thể áp dụng một tập tùy biến giới hạn trên từng meter cụ thể bằng property. Tùy biến trên từng meter được áp dụng, sử dụng <a href="https://docs.spring.io/spring-boot/3.5.14/api/java/org/springframework/boot/actuate/autoconfigure/metrics/PropertiesMeterFilter.html"><code>PropertiesMeterFilter</code></a> của Spring Boot, cho bất kỳ meter ID nào bắt đầu với tên đã cho. Ví dụ sau lọc bỏ bất kỳ meter nào có ID bắt đầu bằng <code>example.remote</code>.</p>
+
+    <div class="code-block-wrapper"><div class="code-tabs"><button class="code-tab active">Properties</button><button class="code-tab">YAML</button></div><div class="code-tab-content active"><pre><code>management.metrics.enable.example.remote=false</code></pre></div><div class="code-tab-content"><pre><code>management:
+  metrics:
+    enable:
+      example:
+        remote: false</code></pre></div></div>
+
+    <p>Các property sau cho phép tùy biến trên từng meter:</p>
+
+    <table>
+      <thead>
+        <tr><th>Property</th><th>Mô tả</th></tr>
+      </thead>
+      <tbody>
+        <tr><td><code>management.metrics.enable</code></td><td>Có chấp nhận meter với ID nhất định hay không. Các meter không được chấp nhận sẽ bị filter khỏi <a href="https://javadoc.io/doc/io.micrometer/micrometer-core/1.15.11/io/micrometer/core/instrument/MeterRegistry.html"><code>MeterRegistry</code></a>.</td></tr>
+        <tr><td><code>management.metrics.distribution.percentiles-histogram</code></td><td>Có publish histogram phù hợp cho việc tính toán xấp xỉ percentile có thể aggregate (qua các dimension) hay không.</td></tr>
+        <tr><td><code>management.metrics.distribution.minimum-expected-value</code>, <code>management.metrics.distribution.maximum-expected-value</code></td><td>Publish ít histogram bucket hơn bằng cách clamping range của expected value.</td></tr>
+        <tr><td><code>management.metrics.distribution.percentiles</code></td><td>Publish các giá trị percentile được tính toán trong ứng dụng của bạn</td></tr>
+        <tr><td><code>management.metrics.distribution.expiry</code>, <code>management.metrics.distribution.buffer-length</code></td><td>Cho trọng số lớn hơn cho các sample gần đây bằng cách tích lũy chúng trong ring buffer xoay vòng sau một expiry có thể cấu hình, với buffer length có thể cấu hình.</td></tr>
+        <tr><td><code>management.metrics.distribution.slo</code></td><td>Publish một cumulative histogram với các bucket được định nghĩa bởi service-level objective của bạn.</td></tr>
+      </tbody>
+    </table>
+
+    <p>Để biết thêm chi tiết về các khái niệm đằng sau <code>percentiles-histogram</code>, <code>percentiles</code>, và <code>slo</code>, xem phần <a href="https://docs.micrometer.io/micrometer/reference/1.15/concepts/histogram-quantiles.html">Histograms and percentiles</a> của tài liệu Micrometer.</p>
+
+    <h2 id="metrics-endpoint">Metrics Endpoint</h2>
+
+    <p>Spring Boot cung cấp một endpoint <code>metrics</code> mà bạn có thể sử dụng cho mục đích chẩn đoán để kiểm tra các metric được thu thập bởi ứng dụng. Endpoint này không khả dụng theo mặc định và phải được expose. Xem <a href="https://docs.spring.io/spring-boot/3.5/reference/actuator/endpoints.html#actuator.endpoints.exposing">exposing endpoints</a> để biết thêm chi tiết.</p>
+
+    <p>Truy cập <code>/actuator/metrics</code> hiển thị danh sách các tên meter có sẵn. Bạn có thể drill down để xem thông tin về một meter cụ thể bằng cách cung cấp tên của nó như một selector — ví dụ, <code>/actuator/metrics/jvm.memory.max</code>.</p>
+
+    <div class="admonition tip">
+      <div class="admonition-title">MẸO</div>
+      <p>Tên bạn sử dụng ở đây phải khớp với tên được sử dụng trong code, không phải tên sau khi nó đã được chuẩn hóa naming convention cho monitoring system mà nó được gửi tới. Nói cách khác, nếu <code>jvm.memory.max</code> xuất hiện dưới dạng <code>jvm_memory_max</code> trong Prometheus do quy ước snake case, bạn vẫn nên sử dụng <code>jvm.memory.max</code> làm selector khi inspect meter trong endpoint <code>metrics</code>.</p>
+    </div>
+
+    <p>Bạn cũng có thể thêm bất kỳ số lượng query parameter <code>tag=KEY:VALUE</code> nào vào cuối URL để dimensionally drill down trên một meter — ví dụ, <code>/actuator/metrics/jvm.memory.max?tag=area:nonheap</code>.</p>
+
+    <div class="admonition note">
+      <div class="admonition-title">LƯU Ý</div>
+      <p>Các phép đo được báo cáo là <em>tổng</em> của các thống kê của tất cả các meter khớp với meter name và bất kỳ tag nào đã được áp dụng. Trong ví dụ trước, thống kê <code>Value</code> trả về là tổng của các giá trị maximum memory footprint của các vùng "Code Cache", "Compressed Class Space", và "Metaspace" của heap. Nếu bạn muốn chỉ thấy maximum size cho "Metaspace", bạn có thể thêm một <code>tag=id:Metaspace</code> bổ sung — tức là <code>/actuator/metrics/jvm.memory.max?tag=area:nonheap&amp;tag=id:Metaspace</code>.</p>
+    </div>
+
+    <h2 id="integration-with-micrometer-observation">Tích hợp với Micrometer Observation</h2>
+
+    <p>Một <a href="https://javadoc.io/doc/io.micrometer/micrometer-core/1.15.11/io/micrometer/core/instrument/observation/DefaultMeterObservationHandler.html"><code>DefaultMeterObservationHandler</code></a> được tự động đăng ký trên <a href="https://javadoc.io/doc/io.micrometer/micrometer-observation/1.15.11/io/micrometer/observation/ObservationRegistry.html"><code>ObservationRegistry</code></a>, tạo ra metric cho mỗi observation đã hoàn thành.</p>
+
+    <nav id="page-nav" class="page-nav" aria-label="Điều hướng trang"></nav>
+  </main>
+</div>
+
+<footer id="site-footer" class="site-footer"></footer>
+
+</body>
+</html>

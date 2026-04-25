@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Auto-configuration - Spring Boot 3.5.14 (Tiếng Việt)</title>
+<meta name="description" content="Bản dịch tiếng Việt của tài liệu Spring Boot 3.5.14 - Auto-configuration">
+<link rel="stylesheet" href="../../styles.css">
+<script src="../../nav.js" defer></script>
+<script src="../../app.js" defer></script>
+</head>
+<body data-page="reference/developing-with-spring-boot/auto-configuration.html">
+
+<header id="site-header" class="site-header"></header>
+
+<div class="layout">
+  <aside id="sidebar" class="sidebar" aria-label="Mục lục"></aside>
+
+  <main class="main">
+    <h1>Auto-configuration</h1>
+
+    <p>
+      Cơ chế auto-configuration của Spring Boot cố gắng cấu hình tự động ứng dụng Spring của bạn dựa trên các jar dependency mà bạn đã thêm vào. Ví dụ, nếu <code>HSQLDB</code> nằm trên classpath và bạn chưa cấu hình thủ công bất kỳ bean kết nối database nào, thì Spring Boot sẽ tự động cấu hình một in-memory database.
+    </p>
+
+    <p>
+      Bạn cần chủ động bật (opt-in) auto-configuration bằng cách thêm annotation <a href="https://docs.spring.io/spring-boot/3.5.14/api/java/org/springframework/boot/autoconfigure/EnableAutoConfiguration.html" target="_blank" rel="noopener"><code>@EnableAutoConfiguration</code></a> hoặc <a href="https://docs.spring.io/spring-boot/3.5.14/api/java/org/springframework/boot/autoconfigure/SpringBootApplication.html" target="_blank" rel="noopener"><code>@SpringBootApplication</code></a> vào một trong các class <a href="https://docs.spring.io/spring-framework/docs/6.2.x/javadoc-api/org/springframework/context/annotation/Configuration.html" target="_blank" rel="noopener"><code>@Configuration</code></a> của bạn.
+    </p>
+
+    <p>
+      Bạn chỉ nên thêm duy nhất một annotation <a href="https://docs.spring.io/spring-boot/3.5.14/api/java/org/springframework/boot/autoconfigure/SpringBootApplication.html" target="_blank" rel="noopener"><code>@SpringBootApplication</code></a> hoặc <a href="https://docs.spring.io/spring-boot/3.5.14/api/java/org/springframework/boot/autoconfigure/EnableAutoConfiguration.html" target="_blank" rel="noopener"><code>@EnableAutoConfiguration</code></a>. Chúng tôi thường khuyến nghị bạn chỉ thêm một trong hai vào class <a href="https://docs.spring.io/spring-framework/docs/6.2.x/javadoc-api/org/springframework/context/annotation/Configuration.html" target="_blank" rel="noopener"><code>@Configuration</code></a> chính của bạn.
+    </p>
+
+    <h2>Thay thế dần Auto-configuration (Gradually Replacing Auto-configuration)</h2>
+
+    <p>
+      Auto-configuration không có tính xâm lấn (non-invasive). Tại bất kỳ thời điểm nào, bạn có thể bắt đầu định nghĩa cấu hình của riêng mình để thay thế các phần cụ thể trong auto-configuration. Ví dụ, nếu bạn thêm bean <a href="https://docs.oracle.com/en/java/javase/17/docs/api/java.sql/javax/sql/DataSource.html" target="_blank" rel="noopener"><code>DataSource</code></a> của riêng mình, phần hỗ trợ embedded database mặc định sẽ tự động lùi lại (back away).
+    </p>
+
+    <p>
+      Nếu bạn cần tìm hiểu auto-configuration nào đang được áp dụng và lý do tại sao, hãy khởi chạy ứng dụng của bạn với tham số <code>--debug</code>. Việc này sẽ bật log debug cho một số logger cốt lõi và in ra một báo cáo điều kiện (conditions report) lên console.
+    </p>
+
+    <h2>Vô hiệu hoá các class Auto-configuration cụ thể (Disabling Specific Auto-configuration Classes)</h2>
+
+    <p>
+      Nếu bạn nhận thấy có các class auto-configuration cụ thể đang được áp dụng mà bạn không muốn, bạn có thể dùng thuộc tính <code>exclude</code> của <a href="https://docs.spring.io/spring-boot/3.5.14/api/java/org/springframework/boot/autoconfigure/SpringBootApplication.html" target="_blank" rel="noopener"><code>@SpringBootApplication</code></a> để vô hiệu hoá chúng, như ví dụ sau:
+    </p>
+
+    <div class="code-tabs">
+      <div class="tab-headers">
+        <button class="tab-header active" data-tab="java">Java</button>
+        <button class="tab-header" data-tab="kotlin">Kotlin</button>
+      </div>
+      <div class="tab-content active" data-tab="java">
+<pre><code class="language-java">import org.springframework.boot.autoconfigure.SpringBootApplication;
+import org.springframework.boot.autoconfigure.jdbc.DataSourceAutoConfiguration;
+
+@SpringBootApplication(exclude = { DataSourceAutoConfiguration.class })
+public class MyApplication {
+
+}
+</code></pre>
+      </div>
+      <div class="tab-content" data-tab="kotlin">
+<pre><code class="language-kotlin">import org.springframework.boot.autoconfigure.SpringBootApplication
+import org.springframework.boot.autoconfigure.jdbc.DataSourceAutoConfiguration
+
+@SpringBootApplication(exclude = [DataSourceAutoConfiguration::class])
+class MyApplication
+</code></pre>
+      </div>
+    </div>
+
+    <p>
+      Nếu class đó không nằm trên classpath, bạn có thể dùng thuộc tính <code>excludeName</code> của annotation và chỉ định tên đầy đủ (fully qualified name) thay vào đó. Nếu bạn thích dùng <a href="https://docs.spring.io/spring-boot/3.5.14/api/java/org/springframework/boot/autoconfigure/EnableAutoConfiguration.html" target="_blank" rel="noopener"><code>@EnableAutoConfiguration</code></a> hơn là <a href="https://docs.spring.io/spring-boot/3.5.14/api/java/org/springframework/boot/autoconfigure/SpringBootApplication.html" target="_blank" rel="noopener"><code>@SpringBootApplication</code></a>, các thuộc tính <code>exclude</code> và <code>excludeName</code> cũng đều có sẵn. Cuối cùng, bạn cũng có thể điều khiển danh sách các class auto-configuration cần loại trừ thông qua property <code>spring.autoconfigure.exclude</code>.
+    </p>
+
+    <p>
+      Bạn có thể định nghĩa các loại trừ (exclusions) cả ở cấp độ annotation lẫn thông qua property.
+    </p>
+
+    <div class="admonition note">
+      <p>
+        Mặc dù các class auto-configuration là <code>public</code>, khía cạnh duy nhất của class được coi là public API là tên class — tên này có thể được dùng để vô hiệu hoá auto-configuration. Nội dung thực sự bên trong các class đó, chẳng hạn các nested configuration class hay các bean method, chỉ dành cho mục đích sử dụng nội bộ và chúng tôi không khuyến khích sử dụng trực tiếp chúng.
+      </p>
+    </div>
+
+    <h2>Auto-configuration Packages</h2>
+
+    <p>
+      Auto-configuration packages là các package mà nhiều tính năng được auto-configure sẽ tìm tới theo mặc định khi scan các thứ như entity hoặc Spring Data repository. Annotation <a href="https://docs.spring.io/spring-boot/3.5.14/api/java/org/springframework/boot/autoconfigure/EnableAutoConfiguration.html" target="_blank" rel="noopener"><code>@EnableAutoConfiguration</code></a> (dùng trực tiếp hoặc thông qua sự hiện diện của nó trong <a href="https://docs.spring.io/spring-boot/3.5.14/api/java/org/springframework/boot/autoconfigure/SpringBootApplication.html" target="_blank" rel="noopener"><code>@SpringBootApplication</code></a>) sẽ quyết định auto-configuration package mặc định. Có thể cấu hình thêm các package bổ sung bằng annotation <a href="https://docs.spring.io/spring-boot/3.5.14/api/java/org/springframework/boot/autoconfigure/AutoConfigurationPackage.html" target="_blank" rel="noopener"><code>@AutoConfigurationPackage</code></a>.
+    </p>
+
+    <nav id="page-nav" class="page-nav" aria-label="Điều hướng trang"></nav>
+  </main>
+</div>
+
+<footer id="site-footer" class="site-footer"></footer>
+
+</body>
+</html>

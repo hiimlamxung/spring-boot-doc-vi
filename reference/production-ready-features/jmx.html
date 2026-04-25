@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Monitoring and Management over JMX - Spring Boot 3.5.14 (Tiếng Việt)</title>
+<meta name="description" content="Bản dịch tiếng Việt của tài liệu Spring Boot 3.5.14 - Monitoring and Management over JMX">
+<link rel="stylesheet" href="../../styles.css">
+<script src="../../nav.js" defer></script>
+<script src="../../app.js" defer></script>
+</head>
+<body data-page="reference/production-ready-features/jmx.html">
+
+<header id="site-header" class="site-header"></header>
+
+<div class="layout">
+  <aside id="sidebar" class="sidebar" aria-label="Mục lục"></aside>
+
+  <main class="main">
+    <h1>Monitoring and Management over JMX</h1>
+
+    <p>Java Management Extensions (JMX) cung cấp một cơ chế chuẩn để theo dõi (monitor) và quản lý (manage) các ứng dụng. Theo mặc định, tính năng này không được bật. Bạn có thể bật nó bằng cách đặt thuộc tính cấu hình <code>spring.jmx.enabled</code> thành <code>true</code>. Spring Boot phơi bày <a href="https://docs.oracle.com/en/java/javase/17/docs/api/java.management/javax/management/MBeanServer.html"><code>MBeanServer</code></a> phù hợp nhất dưới dạng một bean với ID là <code>mbeanServer</code>. Bất kỳ bean nào của bạn được chú thích bằng các annotation JMX của Spring (<code>@org.springframework.jmx.export.annotation.ManagedResource</code>, <a href="https://docs.spring.io/spring-framework/docs/6.2.x/javadoc-api/org/springframework/jmx/export/annotation/ManagedAttribute.html"><code>@ManagedAttribute</code></a>, hoặc <a href="https://docs.spring.io/spring-framework/docs/6.2.x/javadoc-api/org/springframework/jmx/export/annotation/ManagedOperation.html"><code>@ManagedOperation</code></a>) đều được phơi bày tới nó.</p>
+
+    <h2 id="mbeanserver-selection">Lựa chọn MBeanServer</h2>
+
+    <p>Nếu nền tảng của bạn cung cấp một <a href="https://docs.oracle.com/en/java/javase/17/docs/api/java.management/javax/management/MBeanServer.html"><code>MBeanServer</code></a> chuẩn, Spring Boot sẽ sử dụng cái đó và mặc định dùng <a href="https://docs.oracle.com/en/java/javase/17/docs/api/java.management/javax/management/MBeanServer.html"><code>MBeanServer</code></a> của VM nếu cần thiết. Nếu tất cả đều thất bại, một <a href="https://docs.oracle.com/en/java/javase/17/docs/api/java.management/javax/management/MBeanServer.html"><code>MBeanServer</code></a> mới sẽ được tạo.</p>
+
+    <p><code>spring.jmx.enabled</code> chỉ ảnh hưởng đến các management bean được Spring cung cấp. Việc bật các management bean được cung cấp bởi các thư viện khác (ví dụ <a href="https://logging.apache.org/log4j/2.x/manual/jmx.html">Log4j2</a> hoặc <a href="https://javadoc.io/doc/org.quartz-scheduler/quartz/2.5.2/constant-values.html#org.quartz.impl.StdSchedulerFactory.PROP_SCHED_JMX_EXPORT">Quartz</a>) là độc lập.</p>
+
+    <p>Xem class <a href="https://github.com/spring-projects/spring-boot/tree/v3.5.14/spring-boot-project/spring-boot-autoconfigure/src/main/java/org/springframework/boot/autoconfigure/jmx/JmxAutoConfiguration.java"><code>JmxAutoConfiguration</code></a> để biết thêm chi tiết.</p>
+
+    <p>Theo mặc định, Spring Boot cũng phơi bày các management endpoint dưới dạng JMX MBean trong domain <code>org.springframework.boot</code>. Để toàn quyền kiểm soát việc đăng ký endpoint trong JMX domain, hãy cân nhắc đăng ký triển khai <a href="https://docs.spring.io/spring-boot/3.5.14/api/java/org/springframework/boot/actuate/endpoint/jmx/EndpointObjectNameFactory.html"><code>EndpointObjectNameFactory</code></a> của riêng bạn.</p>
+
+    <h2 id="customizing-mbean-names">Tùy chỉnh tên MBean</h2>
+
+    <p>Tên của MBean thường được tạo ra từ <code>id</code> của endpoint. Ví dụ, endpoint <code>health</code> được phơi bày dưới dạng <code>org.springframework.boot:type=Endpoint,name=Health</code>.</p>
+
+    <p>Nếu ứng dụng của bạn chứa nhiều hơn một <a href="https://docs.spring.io/spring-framework/docs/6.2.x/javadoc-api/org/springframework/context/ApplicationContext.html"><code>ApplicationContext</code></a> của Spring, bạn có thể gặp tình huống tên bị xung đột. Để giải quyết vấn đề này, bạn có thể đặt thuộc tính <code>spring.jmx.unique-names</code> thành <code>true</code> để tên MBean luôn luôn duy nhất.</p>
+
+    <p>Bạn cũng có thể tùy chỉnh JMX domain mà các endpoint được phơi bày. Các thiết lập sau cho thấy một ví dụ thực hiện điều này trong <code>application.properties</code>:</p>
+
+    <div class="code-tabs">
+      <div class="tab-buttons">
+        <button class="tab-button active" data-tab="props-1">Properties</button>
+        <button class="tab-button" data-tab="yaml-1">YAML</button>
+      </div>
+      <div class="tab-content active" id="props-1">
+<pre><code class="language-properties">spring.jmx.unique-names=true
+management.endpoints.jmx.domain=com.example.myapp
+</code></pre>
+      </div>
+      <div class="tab-content" id="yaml-1">
+<pre><code class="language-yaml">spring:
+  jmx:
+    unique-names: true
+management:
+  endpoints:
+    jmx:
+      domain: "com.example.myapp"
+</code></pre>
+      </div>
+    </div>
+
+    <h2 id="disabling-jmx-endpoints">Vô hiệu hóa các JMX Endpoint</h2>
+
+    <p>Nếu bạn không muốn phơi bày các endpoint qua JMX, bạn có thể đặt thuộc tính <code>management.endpoints.jmx.exposure.exclude</code> thành <code>*</code>, như ví dụ sau cho thấy:</p>
+
+    <div class="code-tabs">
+      <div class="tab-buttons">
+        <button class="tab-button active" data-tab="props-2">Properties</button>
+        <button class="tab-button" data-tab="yaml-2">YAML</button>
+      </div>
+      <div class="tab-content active" id="props-2">
+<pre><code class="language-properties">management.endpoints.jmx.exposure.exclude=*
+</code></pre>
+      </div>
+      <div class="tab-content" id="yaml-2">
+<pre><code class="language-yaml">management:
+  endpoints:
+    jmx:
+      exposure:
+        exclude: "*"
+</code></pre>
+      </div>
+    </div>
+
+    <nav id="page-nav" class="page-nav" aria-label="Điều hướng trang"></nav>
+  </main>
+</div>
+
+<footer id="site-footer" class="site-footer"></footer>
+
+</body>
+</html>

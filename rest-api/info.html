@@ -1,0 +1,547 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Info (info) - Actuator REST APIs - Spring Boot 3.5.14 (Tiếng Việt)</title>
+<meta name="description" content="Bản dịch tiếng Việt của tài liệu Spring Boot 3.5.14 - Actuator endpoint: Info">
+<link rel="stylesheet" href="../styles.css">
+<script src="../nav.js" defer></script>
+<script src="../app.js" defer></script>
+</head>
+<body data-page="rest-api/info.html">
+
+<header id="site-header" class="site-header"></header>
+
+<div class="layout">
+  <aside id="sidebar" class="sidebar" aria-label="Mục lục"></aside>
+
+  <main class="main">
+    <h1>Info (info)</h1>
+
+    <p>Endpoint <code>info</code> cung cấp thông tin chung về ứng dụng. Thông tin này được hiển thị bởi nhiều hiện thực <code>InfoContributor</code> được đăng ký với application context.</p>
+
+    <p>Spring Boot đăng ký các info contributor sau theo mặc định:</p>
+
+    <ul>
+      <li><code>build</code> hiển thị thông tin build.</li>
+      <li><code>git</code> hiển thị thông tin git commit.</li>
+      <li><code>java</code> hiển thị thông tin Java runtime.</li>
+      <li><code>os</code> hiển thị thông tin về hệ điều hành (OS).</li>
+      <li><code>process</code> hiển thị thông tin process.</li>
+      <li><code>ssl</code> hiển thị thông tin SSL.</li>
+    </ul>
+
+    <section id="retrieving-info">
+      <h2>Truy xuất Info của ứng dụng (Retrieving the Application Info)</h2>
+
+      <p>Để truy xuất thông tin về ứng dụng, hãy gửi một yêu cầu <code>GET</code> tới <code>/actuator/info</code>, như được minh họa trong ví dụ dùng curl sau đây:</p>
+
+      <pre><code>$ curl 'http://localhost:8080/actuator/info' -i -X GET</code></pre>
+
+      <p>Phản hồi nhận được sẽ tương tự như sau:</p>
+
+      <pre><code>HTTP/1.1 200 OK
+Content-Type: application/vnd.spring-boot.actuator.v3+json
+Content-Length: 2626
+
+{
+  "git" : {
+    "branch" : "main",
+    "commit" : {
+      "id" : "df027cf",
+      "time" : "2026-04-23T13:48:10Z"
+    }
+  },
+  "build" : {
+    "artifact" : "application",
+    "version" : "1.0.3",
+    "group" : "com.example"
+  },
+  "os" : {
+    "name" : "Linux",
+    "version" : "6.17.0-1011-azure",
+    "arch" : "amd64"
+  },
+  "process" : {
+    "pid" : 92872,
+    "parentPid" : 91300,
+    "owner" : "runner",
+    "memory" : {
+      "heap" : {
+        "max" : 1610612736,
+        "committed" : 167772160,
+        "used" : 74698784,
+        "init" : 262144000
+      },
+      "nonHeap" : {
+        "max" : -1,
+        "committed" : 95485952,
+        "used" : 92794328,
+        "init" : 7667712
+      },
+      "garbageCollectors" : [ {
+        "name" : "G1 Young Generation",
+        "collectionCount" : 14
+      }, {
+        "name" : "G1 Old Generation",
+        "collectionCount" : 0
+      } ]
+    },
+    "cpus" : 4
+  },
+  "java" : {
+    "version" : "17.0.19",
+    "vendor" : {
+      "name" : "BellSoft"
+    },
+    "runtime" : {
+      "name" : "OpenJDK Runtime Environment",
+      "version" : "17.0.19+11-LTS"
+    },
+    "jvm" : {
+      "name" : "OpenJDK 64-Bit Server VM",
+      "vendor" : "BellSoft",
+      "version" : "17.0.19+11-LTS"
+    }
+  }
+}</code></pre>
+
+      <div class="admonition">
+        <p>Thông tin được hiển thị phụ thuộc vào các <code>InfoContributor</code> đã được đăng ký và cấu hình của ứng dụng. Các trường được mô tả trong tài liệu này chỉ được hiển thị khi có dữ liệu tương ứng.</p>
+      </div>
+    </section>
+
+    <section id="build-information">
+      <h2>Build Information</h2>
+
+      <p>Thông tin build được công bố khi có file <code>META-INF/build-info.properties</code> trên classpath. File này được tạo tự động bởi các plugin Spring Boot Maven và Gradle.</p>
+
+      <p>Bảng sau mô tả cấu trúc của thông tin:</p>
+
+      <table>
+        <thead>
+          <tr>
+            <th>Path</th>
+            <th>Type</th>
+            <th>Description</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><code>build.artifact</code></td>
+            <td>String</td>
+            <td>Artifact ID của ứng dụng, nếu có.</td>
+          </tr>
+          <tr>
+            <td><code>build.group</code></td>
+            <td>String</td>
+            <td>Group ID của ứng dụng, nếu có.</td>
+          </tr>
+          <tr>
+            <td><code>build.name</code></td>
+            <td>String</td>
+            <td>Tên (name) của ứng dụng, nếu có.</td>
+          </tr>
+          <tr>
+            <td><code>build.version</code></td>
+            <td>String</td>
+            <td>Phiên bản (version) của ứng dụng, nếu có.</td>
+          </tr>
+          <tr>
+            <td><code>build.time</code></td>
+            <td>Varies</td>
+            <td>Thời điểm (timestamp) khi ứng dụng được build, nếu có.</td>
+          </tr>
+        </tbody>
+      </table>
+    </section>
+
+    <section id="git-commit-information">
+      <h2>Git Commit Information</h2>
+
+      <p>Thông tin git commit được công bố khi có file <code>git.properties</code> trên classpath. File này thường được tạo bởi plugin như <code>io.spring.javaformat</code> hoặc <code>git-commit-id-plugin</code>.</p>
+
+      <p>Bảng sau mô tả cấu trúc của thông tin:</p>
+
+      <table>
+        <thead>
+          <tr>
+            <th>Path</th>
+            <th>Type</th>
+            <th>Description</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><code>git.branch</code></td>
+            <td>String</td>
+            <td>Tên của Git branch, nếu có.</td>
+          </tr>
+          <tr>
+            <td><code>git.commit</code></td>
+            <td>Object</td>
+            <td>Chi tiết của Git commit, nếu có.</td>
+          </tr>
+          <tr>
+            <td><code>git.commit.time</code></td>
+            <td>Varies</td>
+            <td>Thời điểm (timestamp) của commit, nếu có.</td>
+          </tr>
+          <tr>
+            <td><code>git.commit.id</code></td>
+            <td>String</td>
+            <td>ID của commit (kết quả ở dạng "simple"), nếu có.</td>
+          </tr>
+        </tbody>
+      </table>
+
+      <div class="admonition">
+        <p>Git contributor có thể được cấu hình để hiển thị toàn bộ dữ liệu commit có sẵn thay vì kết quả "simple" mặc định.</p>
+      </div>
+    </section>
+
+    <section id="java-information">
+      <h2>Java Information</h2>
+
+      <p>Thông tin Java runtime được công bố. Bảng sau mô tả cấu trúc của thông tin:</p>
+
+      <table>
+        <thead>
+          <tr>
+            <th>Path</th>
+            <th>Type</th>
+            <th>Description</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><code>java.version</code></td>
+            <td>String</td>
+            <td>Phiên bản Java, nếu có.</td>
+          </tr>
+          <tr>
+            <td><code>java.vendor.name</code></td>
+            <td>String</td>
+            <td>Tên của vendor, nếu có.</td>
+          </tr>
+          <tr>
+            <td><code>java.vendor.version</code></td>
+            <td>String</td>
+            <td>Phiên bản của vendor, nếu có.</td>
+          </tr>
+          <tr>
+            <td><code>java.runtime.name</code></td>
+            <td>String</td>
+            <td>Tên của runtime, nếu có.</td>
+          </tr>
+          <tr>
+            <td><code>java.runtime.version</code></td>
+            <td>String</td>
+            <td>Phiên bản của runtime, nếu có.</td>
+          </tr>
+          <tr>
+            <td><code>java.jvm.name</code></td>
+            <td>String</td>
+            <td>Tên của JVM, nếu có.</td>
+          </tr>
+          <tr>
+            <td><code>java.jvm.vendor</code></td>
+            <td>String</td>
+            <td>Vendor của JVM, nếu có.</td>
+          </tr>
+          <tr>
+            <td><code>java.jvm.version</code></td>
+            <td>String</td>
+            <td>Phiên bản của JVM, nếu có.</td>
+          </tr>
+        </tbody>
+      </table>
+    </section>
+
+    <section id="os-information">
+      <h2>OS Information</h2>
+
+      <p>Thông tin về hệ điều hành (operating system) được công bố. Bảng sau mô tả cấu trúc của thông tin:</p>
+
+      <table>
+        <thead>
+          <tr>
+            <th>Path</th>
+            <th>Type</th>
+            <th>Description</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><code>os.name</code></td>
+            <td>String</td>
+            <td>Tên của hệ điều hành (lấy từ system property <code>os.name</code>).</td>
+          </tr>
+          <tr>
+            <td><code>os.version</code></td>
+            <td>String</td>
+            <td>Phiên bản của hệ điều hành (lấy từ system property <code>os.version</code>).</td>
+          </tr>
+          <tr>
+            <td><code>os.arch</code></td>
+            <td>String</td>
+            <td>Kiến trúc của hệ điều hành (lấy từ system property <code>os.arch</code>).</td>
+          </tr>
+        </tbody>
+      </table>
+    </section>
+
+    <section id="process-information">
+      <h2>Process Information</h2>
+
+      <p>Thông tin về process đang chạy được công bố. Bảng sau mô tả cấu trúc của thông tin:</p>
+
+      <table>
+        <thead>
+          <tr>
+            <th>Path</th>
+            <th>Type</th>
+            <th>Description</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><code>process.pid</code></td>
+            <td>Number</td>
+            <td>Process ID.</td>
+          </tr>
+          <tr>
+            <td><code>process.parentPid</code></td>
+            <td>Number</td>
+            <td>Parent Process ID hoặc <code>-1</code>.</td>
+          </tr>
+          <tr>
+            <td><code>process.owner</code></td>
+            <td>String</td>
+            <td>Chủ sở hữu (owner) của process.</td>
+          </tr>
+          <tr>
+            <td><code>process.cpus</code></td>
+            <td>Number</td>
+            <td>Số lượng CPU mà process có thể sử dụng.</td>
+          </tr>
+          <tr>
+            <td><code>process.memory</code></td>
+            <td>Object</td>
+            <td>Thông tin về bộ nhớ (memory) được sử dụng bởi process. Kể từ Java 17, các giá trị bộ nhớ chính xác hơn khi process chạy bên trong container.</td>
+          </tr>
+          <tr>
+            <td><code>process.memory.heap</code></td>
+            <td>Object</td>
+            <td>Thông tin về heap memory được sử dụng bởi process.</td>
+          </tr>
+          <tr>
+            <td><code>process.memory.heap.init</code></td>
+            <td>Number</td>
+            <td>Số byte mà JVM yêu cầu ban đầu từ hệ điều hành cho việc quản lý bộ nhớ.</td>
+          </tr>
+          <tr>
+            <td><code>process.memory.heap.used</code></td>
+            <td>Number</td>
+            <td>Số byte hiện đang được sử dụng.</td>
+          </tr>
+          <tr>
+            <td><code>process.memory.heap.committed</code></td>
+            <td>Number</td>
+            <td>Số byte được đảm bảo có sẵn để JVM sử dụng.</td>
+          </tr>
+          <tr>
+            <td><code>process.memory.heap.max</code></td>
+            <td>Number</td>
+            <td>Số byte tối đa có thể được sử dụng cho việc quản lý bộ nhớ bởi JVM hoặc <code>-1</code>.</td>
+          </tr>
+          <tr>
+            <td><code>process.memory.nonHeap</code></td>
+            <td>Object</td>
+            <td>Thông tin về non-heap memory được sử dụng bởi process.</td>
+          </tr>
+          <tr>
+            <td><code>process.memory.nonHeap.init</code></td>
+            <td>Number</td>
+            <td>Số byte mà JVM yêu cầu ban đầu từ hệ điều hành cho việc quản lý bộ nhớ.</td>
+          </tr>
+          <tr>
+            <td><code>process.memory.nonHeap.used</code></td>
+            <td>Number</td>
+            <td>Số byte hiện đang được sử dụng.</td>
+          </tr>
+          <tr>
+            <td><code>process.memory.nonHeap.committed</code></td>
+            <td>Number</td>
+            <td>Số byte được đảm bảo có sẵn để JVM sử dụng.</td>
+          </tr>
+          <tr>
+            <td><code>process.memory.nonHeap.max</code></td>
+            <td>Number</td>
+            <td>Số byte tối đa có thể được sử dụng cho việc quản lý bộ nhớ bởi JVM hoặc <code>-1</code>.</td>
+          </tr>
+          <tr>
+            <td><code>process.memory.garbageCollectors</code></td>
+            <td>Array</td>
+            <td>Chi tiết về các garbage collector.</td>
+          </tr>
+          <tr>
+            <td><code>process.memory.garbageCollectors[].name</code></td>
+            <td>String</td>
+            <td>Tên của garbage collector.</td>
+          </tr>
+          <tr>
+            <td><code>process.memory.garbageCollectors[].collectionCount</code></td>
+            <td>Number</td>
+            <td>Tổng số lần thu gom (collection) đã xảy ra.</td>
+          </tr>
+          <tr>
+            <td><code>process.virtualThreads</code></td>
+            <td>Object</td>
+            <td>Thông tin về virtual thread, nếu có.</td>
+          </tr>
+          <tr>
+            <td><code>process.virtualThreads.mounted</code></td>
+            <td>Number</td>
+            <td>Số lượng virtual thread hiện đang được mount.</td>
+          </tr>
+          <tr>
+            <td><code>process.virtualThreads.queued</code></td>
+            <td>Number</td>
+            <td>Số lượng virtual thread đang chờ được scheduler thực thi.</td>
+          </tr>
+          <tr>
+            <td><code>process.virtualThreads.parallelism</code></td>
+            <td>Number</td>
+            <td>Mức độ song song (parallelism) mục tiêu của scheduler.</td>
+          </tr>
+          <tr>
+            <td><code>process.virtualThreads.poolSize</code></td>
+            <td>Number</td>
+            <td>Số lượng platform thread hiện đã được scheduler khởi động.</td>
+          </tr>
+        </tbody>
+      </table>
+
+      <div class="admonition">
+        <p>Thông tin về virtual thread chỉ có sẵn nếu <code>VirtualThreadSchedulerMXBean</code> có sẵn trên JVM.</p>
+      </div>
+    </section>
+
+    <section id="ssl-information">
+      <h2>SSL Information</h2>
+
+      <p>Thông tin về SSL bundle được công bố. Bảng sau mô tả cấu trúc của thông tin:</p>
+
+      <table>
+        <thead>
+          <tr>
+            <th>Path</th>
+            <th>Type</th>
+            <th>Description</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><code>ssl.bundles</code></td>
+            <td>Array</td>
+            <td>Thông tin về các SSL bundle.</td>
+          </tr>
+          <tr>
+            <td><code>ssl.bundles[].name</code></td>
+            <td>String</td>
+            <td>Tên của SSL bundle.</td>
+          </tr>
+          <tr>
+            <td><code>ssl.bundles[].certificateChains</code></td>
+            <td>Array</td>
+            <td>Các certificate chain trong bundle.</td>
+          </tr>
+          <tr>
+            <td><code>ssl.bundles[].certificateChains[].alias</code></td>
+            <td>String</td>
+            <td>Alias của certificate chain.</td>
+          </tr>
+          <tr>
+            <td><code>ssl.bundles[].certificateChains[].certificates</code></td>
+            <td>Array</td>
+            <td>Các certificate trong chain.</td>
+          </tr>
+          <tr>
+            <td><code>ssl.bundles[].certificateChains[].certificates[].subject</code></td>
+            <td>String</td>
+            <td>Subject của certificate.</td>
+          </tr>
+          <tr>
+            <td><code>ssl.bundles[].certificateChains[].certificates[].version</code></td>
+            <td>String</td>
+            <td>Phiên bản (version) của certificate.</td>
+          </tr>
+          <tr>
+            <td><code>ssl.bundles[].certificateChains[].certificates[].issuer</code></td>
+            <td>String</td>
+            <td>Issuer (đơn vị phát hành) của certificate.</td>
+          </tr>
+          <tr>
+            <td><code>ssl.bundles[].certificateChains[].certificates[].validityStarts</code></td>
+            <td>String</td>
+            <td>Ngày bắt đầu hiệu lực của certificate.</td>
+          </tr>
+          <tr>
+            <td><code>ssl.bundles[].certificateChains[].certificates[].validityEnds</code></td>
+            <td>String</td>
+            <td>Ngày kết thúc hiệu lực của certificate.</td>
+          </tr>
+          <tr>
+            <td><code>ssl.bundles[].certificateChains[].certificates[].serialNumber</code></td>
+            <td>String</td>
+            <td>Serial number của certificate.</td>
+          </tr>
+          <tr>
+            <td><code>ssl.bundles[].certificateChains[].certificates[].validity.status</code></td>
+            <td>String</td>
+            <td>Trạng thái hiệu lực (validity status) của certificate.</td>
+          </tr>
+          <tr>
+            <td><code>ssl.bundles[].certificateChains[].certificates[].signatureAlgorithmName</code></td>
+            <td>String</td>
+            <td>Tên thuật toán chữ ký (signature algorithm) của certificate.</td>
+          </tr>
+        </tbody>
+      </table>
+
+      <p>Ví dụ phản hồi cho SSL Information:</p>
+
+      <pre><code>{
+  "ssl" : {
+    "bundles" : [ {
+      "name" : "test-0",
+      "certificateChains" : [ {
+        "alias" : "spring-boot",
+        "certificates" : [ {
+          "version" : "V3",
+          "issuer" : "CN=localhost,OU=Spring,O=VMware,L=Palo Alto,ST=California,C=US",
+          "validity" : {
+            "status" : "VALID"
+          },
+          "validityStarts" : "2023-05-05T11:26:57Z",
+          "validityEnds" : "2123-04-11T11:26:57Z",
+          "subject" : "CN=localhost,OU=Spring,O=VMware,L=Palo Alto,ST=California,C=US",
+          "serialNumber" : "eb6114a6ae39ce6c",
+          "signatureAlgorithmName" : "SHA256withRSA"
+        } ]
+      } ]
+    } ]
+  }
+}</code></pre>
+    </section>
+
+    <nav id="page-nav" class="page-nav" aria-label="Điều hướng trang"></nav>
+  </main>
+</div>
+
+<footer id="site-footer" class="site-footer"></footer>
+
+</body>
+</html>

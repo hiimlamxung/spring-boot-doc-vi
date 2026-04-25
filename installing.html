@@ -1,0 +1,261 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Cài đặt Spring Boot (Installing) - Spring Boot 3.5.x (Tiếng Việt)</title>
+<meta name="description" content="Bản dịch tiếng Việt của tài liệu Spring Boot 3.5.x - Cài đặt Spring Boot">
+<link rel="stylesheet" href="styles.css">
+<script src="nav.js" defer></script>
+<script src="app.js" defer></script>
+</head>
+<body data-page="installing.html">
+
+<header id="site-header" class="site-header"></header>
+
+<div class="layout">
+  <aside id="sidebar" class="sidebar" aria-label="Mục lục"></aside>
+
+  <main class="main">
+    <h1>Cài đặt Spring Boot</h1>
+
+    <p>
+      Spring Boot có thể được dùng cùng với các công cụ phát triển Java "cổ điển" hoặc cài đặt
+      như một command line tool. Dù theo cách nào, bạn vẫn cần
+      <a href="https://www.java.com" target="_blank" rel="noopener">Java SDK v17</a> hoặc cao hơn.
+      Trước khi bắt đầu, bạn nên kiểm tra phiên bản Java hiện tại bằng lệnh sau:
+    </p>
+
+    <pre><code>$ java -version</code></pre>
+
+    <p>
+      Nếu bạn mới làm quen với phát triển Java hoặc muốn thử nghiệm với Spring Boot, có lẽ bạn
+      sẽ muốn thử <a href="#getting-started.installing.cli">Spring Boot CLI</a> (Command Line Interface) trước.
+      Ngược lại, hãy đọc tiếp phần hướng dẫn cài đặt "cổ điển".
+    </p>
+
+    <h2>Installation Instructions for the Java Developer</h2>
+
+    <p>
+      Bạn có thể sử dụng Spring Boot giống như bất kỳ thư viện Java tiêu chuẩn nào. Để làm điều đó, hãy
+      đưa các file <code>spring-boot-*.jar</code> phù hợp vào classpath của bạn. Spring Boot không yêu cầu
+      tích hợp công cụ đặc biệt nào, vì vậy bạn có thể dùng bất kỳ IDE hay trình soạn thảo văn bản nào.
+      Ngoài ra, không có gì đặc biệt ở một ứng dụng Spring Boot, do đó bạn có thể chạy và debug ứng dụng
+      Spring Boot giống như bất kỳ chương trình Java nào khác.
+    </p>
+
+    <p>
+      Mặc dù bạn <em>có thể</em> sao chép các file JAR của Spring Boot, nhưng chúng tôi thường khuyến nghị
+      sử dụng một build tool có hỗ trợ dependency management (chẳng hạn như Maven hoặc Gradle).
+    </p>
+
+    <h3>Maven Installation</h3>
+
+    <p>
+      Spring Boot tương thích với Apache Maven 3.6.3 hoặc cao hơn. Nếu bạn chưa cài Maven, bạn có thể
+      làm theo hướng dẫn tại <a href="https://maven.apache.org" target="_blank" rel="noopener">maven.apache.org</a>.
+    </p>
+
+    <p>
+      Trên nhiều hệ điều hành, Maven có thể được cài qua package manager. Nếu bạn dùng OSX Homebrew,
+      hãy thử <code>brew install maven</code>. Người dùng Ubuntu có thể chạy <code>sudo apt-get install maven</code>.
+      Người dùng Windows có <a href="https://chocolatey.org/" target="_blank" rel="noopener">Chocolatey</a> có thể
+      chạy <code>choco install maven</code> từ một cửa sổ lệnh được nâng quyền (administrator).
+    </p>
+
+    <p>
+      Các dependencies của Spring Boot sử dụng group id là <code>org.springframework.boot</code>. Thông thường,
+      file Maven POM của bạn sẽ kế thừa từ project <code>spring-boot-starter-parent</code> và khai báo các
+      dependency tới một hoặc nhiều
+      <a href="reference/using/build-systems.html#using.build-systems.starters">starters</a>.
+      Spring Boot cũng cung cấp một <a href="maven-plugin/index.html">Maven plugin</a> tùy chọn để tạo executable jars.
+    </p>
+
+    <p>
+      Thông tin chi tiết hơn về cách bắt đầu với Spring Boot và Maven có thể được tìm thấy trong phần
+      <a href="maven-plugin/getting-started.html">Getting Started</a> của reference guide cho Maven plugin.
+    </p>
+
+    <h3>Gradle Installation</h3>
+
+    <p>
+      Spring Boot tương thích với Gradle 7.x (7.6.4 trở lên) hoặc 8.x (8.4 trở lên). Nếu bạn chưa cài Gradle, bạn có thể
+      làm theo hướng dẫn tại <a href="https://gradle.org" target="_blank" rel="noopener">gradle.org</a>.
+    </p>
+
+    <p>
+      Các dependencies của Spring Boot có thể được khai báo bằng cách sử dụng <code>group</code>
+      <code>org.springframework.boot</code>. Thông thường, project của bạn sẽ khai báo các dependency tới
+      một hoặc nhiều <a href="reference/using/build-systems.html#using.build-systems.starters">starters</a>.
+      Spring Boot cung cấp một <a href="gradle-plugin/index.html">Gradle plugin</a> hữu ích, giúp đơn giản hóa
+      việc khai báo dependencies và tạo executable jars.
+    </p>
+
+    <h4>Gradle Wrapper</h4>
+
+    <p>
+      Gradle Wrapper cung cấp một cách hay để "lấy về" Gradle khi bạn cần build một project. Nó là một script
+      nhỏ và một thư viện mà bạn commit cùng với code để khởi tạo (bootstrap) quá trình build. Xem
+      <a href="https://docs.gradle.org/current/userguide/gradle_wrapper.html" target="_blank" rel="noopener">docs.gradle.org/current/userguide/gradle_wrapper.html</a>
+      để biết chi tiết.
+    </p>
+
+    <p>
+      Thông tin chi tiết hơn về cách bắt đầu với Spring Boot và Gradle có thể được tìm thấy trong phần
+      <a href="gradle-plugin/getting-started.html">Getting Started</a> của reference guide cho Gradle plugin.
+    </p>
+
+    <h2 id="getting-started.installing.cli">Installing the Spring Boot CLI</h2>
+
+    <p>
+      Spring Boot CLI (Command Line Interface) là một command line tool mà bạn có thể sử dụng để
+      nhanh chóng tạo prototype với Spring.
+    </p>
+
+    <p>
+      Bạn không bắt buộc phải dùng CLI để làm việc với Spring Boot, nhưng đây là một cách nhanh chóng để
+      khởi động một ứng dụng Spring mà không cần IDE.
+    </p>
+
+    <h3>Manual Installation</h3>
+
+    <p>
+      Bạn có thể tải bản phân phối Spring CLI từ một trong các vị trí sau:
+    </p>
+
+    <ul>
+      <li><a href="https://repo.maven.apache.org/maven2/org/springframework/boot/spring-boot-cli/3.5.14/spring-boot-cli-3.5.14-bin.zip" target="_blank" rel="noopener">spring-boot-cli-3.5.14-bin.zip</a></li>
+      <li><a href="https://repo.maven.apache.org/maven2/org/springframework/boot/spring-boot-cli/3.5.14/spring-boot-cli-3.5.14-bin.tar.gz" target="_blank" rel="noopener">spring-boot-cli-3.5.14-bin.tar.gz</a></li>
+    </ul>
+
+    <p>
+      Sau khi tải về, làm theo hướng dẫn trong
+      <a href="https://raw.githubusercontent.com/spring-projects/spring-boot/v3.5.14/spring-boot-project/spring-boot-tools/spring-boot-cli/src/main/content/INSTALL.txt" target="_blank" rel="noopener">INSTALL.txt</a>
+      từ archive đã được giải nén. Tóm lại, có một script <code>spring</code> (<code>spring.bat</code> cho Windows)
+      trong thư mục <code>bin/</code> của file <code>.zip</code>. Cách khác, bạn có thể dùng <code>java -jar</code>
+      với file <code>.jar</code> (script giúp đảm bảo classpath được thiết lập đúng).
+    </p>
+
+    <h3>Installation with SDKMAN!</h3>
+
+    <p>
+      SDKMAN! (The Software Development Kit Manager) có thể được dùng để quản lý nhiều phiên bản của
+      các binary SDK khác nhau, bao gồm Groovy và Spring Boot CLI. Hãy lấy SDKMAN! tại
+      <a href="https://sdkman.io" target="_blank" rel="noopener">sdkman.io</a> và cài Spring Boot bằng
+      các lệnh sau:
+    </p>
+
+    <pre><code>$ sdk install springboot
+$ spring --version
+Spring CLI v3.5.14</code></pre>
+
+    <p>
+      Nếu bạn đang phát triển các tính năng cho CLI và muốn dùng phiên bản bạn đã build, hãy sử dụng các lệnh sau:
+    </p>
+
+    <pre><code>$ sdk install springboot dev /path/to/spring-boot/spring-boot-cli/target/spring-boot-cli-3.5.14-bin/spring-3.5.14/
+$ sdk default springboot dev
+$ spring --version
+Spring CLI v3.5.14</code></pre>
+
+    <p>
+      Các hướng dẫn ở trên cài đặt một instance cục bộ của <code>spring</code> được gọi là instance <code>dev</code>.
+      Nó trỏ tới vị trí build target của bạn, vì vậy mỗi lần bạn rebuild Spring Boot thì <code>spring</code>
+      đều được cập nhật.
+    </p>
+
+    <p>
+      Bạn có thể xem nó bằng cách chạy lệnh sau:
+    </p>
+
+    <pre><code>$ sdk ls springboot
+
+================================================================================
+Available Springboot Versions
+================================================================================
+&gt; + dev
+* 3.5.14
+
+================================================================================
++ - local version
+* - installed
+&gt; - currently in use
+================================================================================</code></pre>
+
+    <h3>OSX Homebrew Installation</h3>
+
+    <p>
+      Nếu bạn đang dùng Mac và sử dụng <a href="https://brew.sh/" target="_blank" rel="noopener">Homebrew</a>,
+      bạn có thể cài Spring Boot CLI bằng các lệnh sau:
+    </p>
+
+    <pre><code>$ brew tap spring-io/tap
+$ brew install spring-boot</code></pre>
+
+    <p>
+      Homebrew sẽ cài <code>spring</code> vào <code>/usr/local/bin</code>.
+    </p>
+
+    <p>
+      Nếu bạn không thấy formula, có thể bản cài đặt brew của bạn đã cũ. Trong trường hợp đó, hãy chạy
+      <code>brew update</code> rồi thử lại.
+    </p>
+
+    <h3>MacPorts Installation</h3>
+
+    <p>
+      Nếu bạn đang dùng Mac và sử dụng <a href="https://www.macports.org/" target="_blank" rel="noopener">MacPorts</a>,
+      bạn có thể cài Spring Boot CLI bằng lệnh sau:
+    </p>
+
+    <pre><code>$ sudo port install spring-boot-cli</code></pre>
+
+    <h3>Command-line Completion</h3>
+
+    <p>
+      Spring Boot CLI bao gồm các script cung cấp tính năng command completion cho các shell
+      <a href="https://en.wikipedia.org/wiki/Bash_%28Unix_shell%29" target="_blank" rel="noopener">BASH</a>
+      và <a href="https://en.wikipedia.org/wiki/Z_shell" target="_blank" rel="noopener">zsh</a>.
+      Bạn có thể <code>source</code> script tên là <code>spring</code> (<code>_spring</code> cho zsh) hoặc đặt
+      nó vào tệp khởi tạo bash completion cá nhân hoặc toàn hệ thống. Trên hệ thống Debian, các script
+      toàn hệ thống nằm trong <code>&lt;installation location&gt;/shell-completion/&lt;bash|zsh&gt;</code> và tất cả
+      script trong thư mục đó đều được thực thi khi một shell mới khởi động. Ví dụ, để chạy script thủ công
+      nếu bạn đã cài bằng SDKMAN!, hãy dùng các lệnh sau:
+    </p>
+
+    <pre><code>$ . ~/.sdkman/candidates/springboot/current/shell-completion/bash/spring
+$ spring &lt;HIT TAB HERE&gt;
+  encodepassword  help  init  shell  version</code></pre>
+
+    <p>
+      Nếu bạn cài Spring Boot CLI bằng Homebrew hoặc MacPorts, các script command-line completion sẽ
+      được tự động đăng ký với shell của bạn.
+    </p>
+
+    <h3>Windows Scoop Installation</h3>
+
+    <p>
+      Nếu bạn đang dùng Windows và sử dụng <a href="https://scoop.sh/" target="_blank" rel="noopener">Scoop</a>,
+      bạn có thể cài Spring Boot CLI bằng các lệnh sau:
+    </p>
+
+    <pre><code>$ scoop bucket add extras
+$ scoop install springboot</code></pre>
+
+    <p>
+      Scoop sẽ cài <code>spring</code> vào <code>~/scoop/apps/springboot/current/bin</code>.
+    </p>
+
+    <p>
+      Nếu bạn không thấy app manifest, có thể bản cài đặt scoop của bạn đã cũ. Trong trường hợp đó, hãy chạy
+      <code>scoop update</code> rồi thử lại.
+    </p>
+
+    <nav id="page-nav" class="page-nav" aria-label="Điều hướng trang"></nav>
+  </main>
+</div>
+
+<footer id="site-footer" class="site-footer"></footer>
+
+</body>
+</html>

@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Loggers - Spring Boot 3.5.14 (Tiếng Việt)</title>
+<meta name="description" content="Bản dịch tiếng Việt của tài liệu Spring Boot 3.5.14 - Loggers">
+<link rel="stylesheet" href="../../styles.css">
+<script src="../../nav.js" defer></script>
+<script src="../../app.js" defer></script>
+</head>
+<body data-page="reference/production-ready-features/loggers.html">
+
+<header id="site-header" class="site-header"></header>
+
+<div class="layout">
+  <aside id="sidebar" class="sidebar" aria-label="Mục lục"></aside>
+
+  <main class="main">
+    <h1>Loggers</h1>
+
+    <p>Spring Boot Actuator có khả năng xem và cấu hình log level của ứng dụng tại runtime. Bạn có thể xem toàn bộ danh sách hoặc cấu hình của một logger cụ thể, bao gồm cả log level được cấu hình rõ ràng (configured level) lẫn log level hiệu lực (effective level) được logging framework gán cho nó. Các level này có thể là một trong những giá trị sau:</p>
+
+    <ul>
+      <li><code>TRACE</code></li>
+      <li><code>DEBUG</code></li>
+      <li><code>INFO</code></li>
+      <li><code>WARN</code></li>
+      <li><code>ERROR</code></li>
+      <li><code>FATAL</code></li>
+      <li><code>OFF</code></li>
+      <li><code>null</code></li>
+    </ul>
+
+    <p><code>null</code> cho biết không có cấu hình rõ ràng nào.</p>
+
+    <h2 id="actuator.loggers.configure">Cấu hình một Logger</h2>
+
+    <p>Để cấu hình một logger nhất định, hãy gửi <code>POST</code> một entity một phần (partial entity) tới URI của tài nguyên đó, như ví dụ sau:</p>
+
+    <pre><code class="language-json">{
+    "configuredLevel": "DEBUG"
+}</code></pre>
+
+    <div class="admonition tip">
+      <p><strong>Tip:</strong> Để "reset" lại level cụ thể của một logger (và sử dụng cấu hình mặc định thay thế), bạn có thể truyền giá trị <code>null</code> cho <code>configuredLevel</code>.</p>
+    </div>
+
+    <h2 id="actuator.loggers.opentelemetry">OpenTelemetry</h2>
+
+    <p>Mặc định, việc ghi log thông qua OpenTelemetry không được cấu hình. Bạn cần cung cấp địa chỉ của OpenTelemetry logs endpoint để cấu hình:</p>
+
+    <p><strong>Properties</strong></p>
+    <pre><code class="language-properties">management.otlp.logging.endpoint=https://otlp.example.com:4318/v1/logs</code></pre>
+
+    <p><strong>YAML</strong></p>
+    <pre><code class="language-yaml">management:
+  otlp:
+    logging:
+      endpoint: "https://otlp.example.com:4318/v1/logs"</code></pre>
+
+    <div class="admonition note">
+      <p><strong>Note:</strong> OpenTelemetry Logback appender và Log4j appender không phải là một phần của Spring Boot. Để biết thêm chi tiết, xem <a href="https://github.com/open-telemetry/opentelemetry-java-instrumentation/tree/main/instrumentation/logback/logback-appender-1.0/library">OpenTelemetry Logback appender</a> hoặc <a href="https://github.com/open-telemetry/opentelemetry-java-instrumentation/tree/main/instrumentation/log4j/log4j-appender-2.17/library">OpenTelemetry Log4j2 appender</a> trong <a href="https://github.com/open-telemetry/opentelemetry-java-instrumentation">OpenTelemetry Java instrumentation GitHub repository</a>.</p>
+    </div>
+
+    <div class="admonition tip">
+      <p><strong>Tip:</strong> Bạn cần cấu hình appender trong file cấu hình <code>logback-spring.xml</code> hoặc <code>log4j2-spring.xml</code> để OpenTelemetry logging hoạt động.</p>
+    </div>
+
+    <p><code>OpenTelemetryAppender</code> cho cả Logback và Log4j đều yêu cầu quyền truy cập tới một instance <a href="https://javadoc.io/doc/io.opentelemetry/opentelemetry-api/1.49.0/io/opentelemetry/api/OpenTelemetry.html"><code>OpenTelemetry</code></a> để hoạt động đúng cách. Instance này phải được thiết lập theo cách lập trình (programmatically) trong quá trình khởi động ứng dụng, có thể thực hiện như sau:</p>
+
+    <p><strong>Java</strong></p>
+    <pre><code class="language-java">import io.opentelemetry.api.OpenTelemetry;
+import io.opentelemetry.instrumentation.logback.appender.v1_0.OpenTelemetryAppender;
+
+import org.springframework.beans.factory.InitializingBean;
+import org.springframework.stereotype.Component;
+
+@Component
+class OpenTelemetryAppenderInitializer implements InitializingBean {
+
+    private final OpenTelemetry openTelemetry;
+
+    OpenTelemetryAppenderInitializer(OpenTelemetry openTelemetry) {
+        this.openTelemetry = openTelemetry;
+    }
+
+    @Override
+    public void afterPropertiesSet() {
+        OpenTelemetryAppender.install(this.openTelemetry);
+    }
+
+}</code></pre>
+
+    <p><strong>Kotlin</strong></p>
+    <pre><code class="language-kotlin">import io.opentelemetry.api.OpenTelemetry
+import io.opentelemetry.instrumentation.logback.appender.v1_0.OpenTelemetryAppender
+import org.springframework.beans.factory.InitializingBean
+import org.springframework.stereotype.Component
+
+@Component
+class OpenTelemetryAppenderInitializer(
+    private val openTelemetry: OpenTelemetry
+) : InitializingBean {
+
+    override fun afterPropertiesSet() = OpenTelemetryAppender.install(openTelemetry)
+
+}</code></pre>
+
+    <nav id="page-nav" class="page-nav" aria-label="Điều hướng trang"></nav>
+  </main>
+</div>
+
+<footer id="site-footer" class="site-footer"></footer>
+
+</body>
+</html>

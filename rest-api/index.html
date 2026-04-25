@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Actuator REST APIs - Spring Boot 3.5.14 (Tiếng Việt)</title>
+<meta name="description" content="Bản dịch tiếng Việt của tài liệu Spring Boot 3.5.14 - Actuator REST APIs">
+<link rel="stylesheet" href="../styles.css">
+<script src="../nav.js" defer></script>
+<script src="../app.js" defer></script>
+</head>
+<body data-page="rest-api/index.html">
+
+<header id="site-header" class="site-header"></header>
+
+<div class="layout">
+  <aside id="sidebar" class="sidebar" aria-label="Mục lục"></aside>
+
+  <main class="main">
+    <h1>Actuator REST APIs</h1>
+
+    <p>Spring Boot Actuator cung cấp các web endpoint cho phép bạn giám sát và tương tác với ứng dụng đang chạy. Tài liệu này mô tả chi tiết các REST API mà Actuator phơi bày, bao gồm định dạng yêu cầu (request) và phản hồi (response) cho từng endpoint.</p>
+
+    <div class="admonition note">
+      <p><strong>Lưu ý:</strong> Để nhận được phản hồi JSON đúng như tài liệu mô tả, <strong>Jackson</strong> phải có sẵn trên classpath.</p>
+    </div>
+
+    <h2 id="urls">URLs</h2>
+
+    <p>Mặc định, tất cả các web endpoint đều có sẵn dưới <code>/actuator</code> với các URL có dạng <code>/actuator/{id}</code>. <code>/actuator</code> base path có thể được cấu hình bằng cách sử dụng property <code>management.endpoints.web.base-path</code>, như được minh họa trong ví dụ sau:</p>
+
+    <p><strong>Properties</strong></p>
+<pre><code>management.endpoints.web.base-path=/manage
+</code></pre>
+
+    <p>Cấu hình property như trên sẽ thay đổi URL của endpoint từ <code>/actuator/{id}</code> thành <code>/manage/{id}</code>. Ví dụ, URL của endpoint <code>info</code> sẽ trở thành <code>/manage/info</code>.</p>
+
+    <div class="admonition tip">
+      <p><strong>Mẹo:</strong> Trừ khi một endpoint đã được cấu hình một path tùy chỉnh khác, base path mặc định <code>/actuator</code> sẽ được sử dụng cho tất cả các endpoint của Actuator.</p>
+    </div>
+
+    <h2 id="timestamps">Timestamps</h2>
+
+    <p>Tất cả các timestamp được tiêu thụ bởi các endpoint, dù dưới dạng tham số truy vấn (query parameter) hay trong nội dung yêu cầu (request body), đều phải được định dạng theo chuẩn <strong>ISO 8601</strong> offset date and time (định dạng ngày giờ kèm offset múi giờ).</p>
+
+    <h2 id="endpoints">Danh sách Endpoint</h2>
+
+    <p>Các REST API endpoint sau đây có sẵn trong Spring Boot Actuator. Nhấp vào tên từng endpoint để xem tài liệu chi tiết.</p>
+
+    <ul>
+      <li><a href="auditevents.html">Audit Events (<code>auditevents</code>)</a> - Thông tin về các sự kiện kiểm toán (audit trail) của ứng dụng.</li>
+      <li><a href="beans.html">Beans (<code>beans</code>)</a> - Thông tin về các Spring bean trong ứng dụng.</li>
+      <li><a href="caches.html">Caches (<code>caches</code>)</a> - Số liệu (metrics) và các thao tác trên cache.</li>
+      <li><a href="conditions.html">Conditions Evaluation Report (<code>conditions</code>)</a> - Báo cáo các điều kiện auto-configuration được đánh giá.</li>
+      <li><a href="configprops.html">Configuration Properties (<code>configprops</code>)</a> - Giá trị các configuration property của ứng dụng.</li>
+      <li><a href="env.html">Environment (<code>env</code>)</a> - Các property của Spring Environment.</li>
+      <li><a href="flyway.html">Flyway (<code>flyway</code>)</a> - Trạng thái các migration của Flyway.</li>
+      <li><a href="health.html">Health (<code>health</code>)</a> - Trạng thái sức khỏe (health status) của ứng dụng.</li>
+      <li><a href="heapdump.html">Heap Dump (<code>heapdump</code>)</a> - Heap dump của JVM.</li>
+      <li><a href="httpexchanges.html">HTTP Exchanges (<code>httpexchanges</code>)</a> - Bản ghi các trao đổi HTTP (request/response) gần đây.</li>
+      <li><a href="info.html">Info (<code>info</code>)</a> - Thông tin chung về ứng dụng.</li>
+      <li><a href="integrationgraph.html">Spring Integration Graph (<code>integrationgraph</code>)</a> - Đồ thị (graph) của Spring Integration.</li>
+      <li><a href="liquibase.html">Liquibase (<code>liquibase</code>)</a> - Trạng thái các migration của Liquibase.</li>
+      <li><a href="logfile.html">Log File (<code>logfile</code>)</a> - Nội dung file log của ứng dụng.</li>
+      <li><a href="loggers.html">Loggers (<code>loggers</code>)</a> - Cấu hình của các logger.</li>
+      <li><a href="mappings.html">Mappings (<code>mappings</code>)</a> - Thông tin về các request mapping.</li>
+      <li><a href="metrics.html">Metrics (<code>metrics</code>)</a> - Các số liệu (metrics) của ứng dụng.</li>
+      <li><a href="prometheus.html">Prometheus (<code>prometheus</code>)</a> - Các số liệu (metrics) ở định dạng Prometheus.</li>
+      <li><a href="quartz.html">Quartz (<code>quartz</code>)</a> - Thông tin về Quartz scheduler.</li>
+      <li><a href="sbom.html">Software Bill of Materials (<code>sbom</code>)</a> - Thông tin về SBOM (danh sách phần mềm thành phần).</li>
+      <li><a href="scheduledtasks.html">Scheduled Tasks (<code>scheduledtasks</code>)</a> - Thông tin về các tác vụ được lên lịch.</li>
+      <li><a href="sessions.html">Sessions (<code>sessions</code>)</a> - Thông tin về các session.</li>
+      <li><a href="shutdown.html">Shutdown (<code>shutdown</code>)</a> - Endpoint dùng để tắt (shutdown) ứng dụng một cách an toàn.</li>
+      <li><a href="startup.html">Application Startup (<code>startup</code>)</a> - Số liệu về quá trình khởi động (startup) của ứng dụng.</li>
+      <li><a href="threaddump.html">Thread Dump (<code>threaddump</code>)</a> - Thread dump của JVM.</li>
+    </ul>
+
+    <nav id="page-nav" class="page-nav" aria-label="Điều hướng trang"></nav>
+  </main>
+</div>
+
+<footer id="site-footer" class="site-footer"></footer>
+
+</body>
+</html>

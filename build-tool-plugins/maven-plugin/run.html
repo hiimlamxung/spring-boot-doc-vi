@@ -1,0 +1,334 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Running your Application with Maven - Spring Boot 3.5.14 (Tiếng Việt)</title>
+<meta name="description" content="Bản dịch tiếng Việt của tài liệu Spring Boot 3.5.14 - Maven Plugin: Run">
+<link rel="stylesheet" href="../../styles.css">
+<script src="../../nav.js" defer></script>
+<script src="../../app.js" defer></script>
+</head>
+<body data-page="build-tool-plugins/maven-plugin/run.html">
+
+<header id="site-header" class="site-header"></header>
+
+<div class="layout">
+  <aside id="sidebar" class="sidebar" aria-label="Mục lục"></aside>
+
+  <main class="main">
+    <h1>Running your Application with Maven</h1>
+
+    <p>Spring Boot Maven Plugin cung cấp goal <code>spring-boot:run</code> cho phép bạn khởi chạy ứng dụng trực tiếp từ dòng lệnh mà không cần đóng gói trước.</p>
+
+    <pre><code class="language-bash">$ mvn spring-boot:run</code></pre>
+
+    <p>Ứng dụng được chạy trong một tiến trình con (forked process) tách biệt. Vì vậy, các thiết lập property truyền qua dòng lệnh không tác động trực tiếp đến ứng dụng đang chạy; thay vào đó hãy sử dụng các tham số chuyên dụng của plugin.</p>
+
+    <h2 id="goals">Các goal chính</h2>
+
+    <h3 id="run-goal"><code>spring-boot:run</code></h3>
+    <p>Chạy ứng dụng tại chỗ (in place).</p>
+
+    <h4>Tham số bắt buộc</h4>
+    <table>
+      <thead>
+        <tr><th>Tên</th><th>Kiểu</th><th>Mặc định</th></tr>
+      </thead>
+      <tbody>
+        <tr><td><code>classesDirectory</code></td><td><code>File</code></td><td><code>${project.build.outputDirectory}</code></td></tr>
+      </tbody>
+    </table>
+
+    <h4>Tham số tùy chọn (các tham số tiêu biểu)</h4>
+    <table>
+      <thead>
+        <tr><th>Tên</th><th>Kiểu</th><th>Mặc định</th><th>User Property</th></tr>
+      </thead>
+      <tbody>
+        <tr><td><code>addResources</code></td><td><code>boolean</code></td><td><code>false</code></td><td><code>spring-boot.run.addResources</code></td></tr>
+        <tr><td><code>agents</code></td><td><code>File[]</code></td><td>-</td><td><code>spring-boot.run.agents</code></td></tr>
+        <tr><td><code>arguments</code></td><td><code>String[]</code></td><td>-</td><td>-</td></tr>
+        <tr><td><code>commandlineArguments</code></td><td><code>String</code></td><td>-</td><td><code>spring-boot.run.arguments</code></td></tr>
+        <tr><td><code>environmentVariables</code></td><td><code>Map</code></td><td>-</td><td>-</td></tr>
+        <tr><td><code>jvmArguments</code></td><td><code>String</code></td><td>-</td><td><code>spring-boot.run.jvmArguments</code></td></tr>
+        <tr><td><code>mainClass</code></td><td><code>String</code></td><td>-</td><td><code>spring-boot.run.main-class</code></td></tr>
+        <tr><td><code>optimizedLaunch</code></td><td><code>boolean</code></td><td><code>true</code></td><td><code>spring-boot.run.optimizedLaunch</code></td></tr>
+        <tr><td><code>profiles</code></td><td><code>String[]</code></td><td>-</td><td><code>spring-boot.run.profiles</code></td></tr>
+        <tr><td><code>skip</code></td><td><code>boolean</code></td><td><code>false</code></td><td><code>spring-boot.run.skip</code></td></tr>
+        <tr><td><code>systemPropertyVariables</code></td><td><code>Map</code></td><td>-</td><td>-</td></tr>
+        <tr><td><code>useTestClasspath</code></td><td><code>Boolean</code></td><td><code>false</code></td><td><code>spring-boot.run.useTestClasspath</code></td></tr>
+        <tr><td><code>workingDirectory</code></td><td><code>File</code></td><td>-</td><td><code>spring-boot.run.workingDirectory</code></td></tr>
+      </tbody>
+    </table>
+
+    <h3 id="test-run-goal"><code>spring-boot:test-run</code></h3>
+    <p>Chạy ứng dụng sử dụng test runtime classpath. Goal này hữu ích khi bạn muốn chạy một biến thể của ứng dụng có sử dụng các phụ thuộc test, ví dụ:</p>
+    <ul>
+      <li><strong>Testcontainers</strong> tại thời điểm phát triển (development time).</li>
+      <li>Các <strong>test stub</strong> và <strong>mock</strong>.</li>
+    </ul>
+
+    <p>Thứ tự xác định main class:</p>
+    <ol>
+      <li>Main class được cấu hình rõ ràng (nếu có).</li>
+      <li>Main class tìm thấy trong thư mục test classes.</li>
+      <li>Main class tìm thấy trong thư mục classes.</li>
+    </ol>
+
+    <h4>Tham số bắt buộc bổ sung</h4>
+    <table>
+      <thead>
+        <tr><th>Tên</th><th>Kiểu</th><th>Mặc định</th></tr>
+      </thead>
+      <tbody>
+        <tr><td><code>testClassesDirectory</code></td><td><code>File</code></td><td><code>${project.build.testOutputDirectory}</code></td></tr>
+      </tbody>
+    </table>
+
+    <p><code>spring-boot:test-run</code> chia sẻ phần lớn các tùy chọn cấu hình với <code>spring-boot:run</code>.</p>
+
+    <h2 id="devtools">Tích hợp Spring Boot DevTools</h2>
+
+    <p>Spring Boot DevTools cải thiện trải nghiệm phát triển bằng cơ chế tự động làm mới (refresh) ứng dụng. Để sử dụng, hãy thêm phụ thuộc sau vào <code>pom.xml</code>:</p>
+
+    <pre><code class="language-xml">&lt;dependencies&gt;
+    &lt;dependency&gt;
+        &lt;groupId&gt;org.springframework.boot&lt;/groupId&gt;
+        &lt;artifactId&gt;spring-boot-devtools&lt;/artifactId&gt;
+        &lt;optional&gt;true&lt;/optional&gt;
+    &lt;/dependency&gt;
+&lt;/dependencies&gt;</code></pre>
+
+    <p>Khi DevTools đang hoạt động, mỗi lần code hoặc resource thay đổi và được biên dịch lại, ứng dụng sẽ tự động làm mới. Tính năng này hoạt động với cả thay đổi code lẫn resource. DevTools cũng cung cấp một LiveReload server cho phép trình duyệt tự refresh.</p>
+
+    <p>Nếu bạn chỉ muốn refresh resource (không refresh code), có thể tắt cơ chế restart code bằng cách thêm thuộc tính sau:</p>
+
+    <pre><code class="language-properties">spring.devtools.remote.restart.enabled=false</code></pre>
+
+    <h3 id="add-resources">Cấu hình <code>addResources</code> (legacy)</h3>
+
+    <p>Đối với các ứng dụng <em>không</em> dùng DevTools, bạn vẫn có thể bật tính năng làm mới resource (hot resource refresh) như sau:</p>
+
+    <pre><code class="language-xml">&lt;build&gt;
+    &lt;plugins&gt;
+        &lt;plugin&gt;
+            &lt;groupId&gt;org.springframework.boot&lt;/groupId&gt;
+            &lt;artifactId&gt;spring-boot-maven-plugin&lt;/artifactId&gt;
+            &lt;configuration&gt;
+                &lt;addResources&gt;true&lt;/addResources&gt;
+            &lt;/configuration&gt;
+        &lt;/plugin&gt;
+    &lt;/plugins&gt;
+&lt;/build&gt;</code></pre>
+
+    <p>Khi <code>addResources</code> được bật, thư mục <code>src/main/resources</code> sẽ được thêm trực tiếp vào classpath của ứng dụng; đồng thời các bản sao trong <code>target/classes</code> bị loại bỏ để tránh trường hợp <code>ClassLoader.getResources()</code> đọc cùng một resource hai lần.</p>
+
+    <div class="admonition note">
+      <p><strong>Lưu ý:</strong> Khi sử dụng tính năng này, resource filtering tại thời điểm build sẽ bị vô hiệu hóa.</p>
+    </div>
+
+    <h2 id="dependency-exclusion">Loại trừ phụ thuộc (Dependency Exclusion)</h2>
+
+    <p>Goal <code>run</code> xây dựng classpath nhất quán với goal <code>repackage</code>: các phụ thuộc bị loại trừ ở giai đoạn đóng gói cũng sẽ bị loại trừ khỏi runtime classpath.</p>
+
+    <h2 id="examples">Ví dụ</h2>
+
+    <h3 id="debug-the-application">Debug ứng dụng</h3>
+
+    <p>Goal <code>spring-boot:run</code> khởi chạy ứng dụng trong một forked process. Nếu cần debug, bạn nên thêm các JVM arguments cần thiết để bật chế độ debug. Cấu hình dưới đây tạm dừng tiến trình cho đến khi một debugger kết nối tới cổng 5005:</p>
+
+    <pre><code class="language-xml">&lt;project&gt;
+    &lt;build&gt;
+        &lt;plugins&gt;
+            &lt;plugin&gt;
+                &lt;groupId&gt;org.springframework.boot&lt;/groupId&gt;
+                &lt;artifactId&gt;spring-boot-maven-plugin&lt;/artifactId&gt;
+                &lt;configuration&gt;
+                    &lt;jvmArguments&gt;
+                        -agentlib:jdwp=transport=dt_socket,server=y,suspend=y,address=*:5005
+                    &lt;/jvmArguments&gt;
+                &lt;/configuration&gt;
+            &lt;/plugin&gt;
+        &lt;/plugins&gt;
+    &lt;/build&gt;
+&lt;/project&gt;</code></pre>
+
+    <p>Các JVM arguments này có thể được chỉ định qua user property nếu bạn không muốn thay đổi cấu hình của plugin:</p>
+
+    <pre><code class="language-bash">$ mvn spring-boot:run -Dspring-boot.run.jvmArguments=-agentlib:jdwp=transport=dt_socket,server=y,suspend=y,address=*:5005</code></pre>
+
+    <h3 id="system-properties">Sử dụng System Properties</h3>
+
+    <p>Có thể truyền JVM system properties cho ứng dụng thông qua tham số <code>systemPropertyVariables</code>. Ví dụ về cấu hình thêm hai system properties <code>property1</code> và <code>property2</code> với giá trị tương ứng:</p>
+
+    <pre><code class="language-xml">&lt;project&gt;
+    &lt;build&gt;
+        &lt;properties&gt;
+            &lt;my.value&gt;42&lt;/my.value&gt;
+        &lt;/properties&gt;
+        &lt;plugins&gt;
+            &lt;plugin&gt;
+                &lt;groupId&gt;org.springframework.boot&lt;/groupId&gt;
+                &lt;artifactId&gt;spring-boot-maven-plugin&lt;/artifactId&gt;
+                &lt;configuration&gt;
+                    &lt;systemPropertyVariables&gt;
+                        &lt;property1&gt;test&lt;/property1&gt;
+                        &lt;property2&gt;${my.value}&lt;/property2&gt;
+                    &lt;/systemPropertyVariables&gt;
+                &lt;/configuration&gt;
+            &lt;/plugin&gt;
+        &lt;/plugins&gt;
+    &lt;/build&gt;
+&lt;/project&gt;</code></pre>
+
+    <div class="admonition note">
+      <p><strong>Lưu ý:</strong></p>
+      <ul>
+        <li>Maven sẽ trim (cắt khoảng trắng) các giá trị, do đó không thể sử dụng dấu cách ở đầu hoặc cuối qua cơ chế này; nếu cần, hãy sử dụng <code>jvmArguments</code> thay thế.</li>
+        <li>Chỉ các Maven variables kiểu String mới được hỗ trợ.</li>
+        <li>Tham số <code>jvmArguments</code> có độ ưu tiên cao hơn system properties.</li>
+      </ul>
+    </div>
+
+    <p>Ghi đè giá trị qua dòng lệnh:</p>
+
+    <pre><code class="language-bash">$ mvn spring-boot:run -Dspring-boot.run.jvmArguments="-Dproperty1=overridden"</code></pre>
+
+    <h3 id="environment-variables">Sử dụng Environment Variables</h3>
+
+    <p>Có thể truyền environment variables cho ứng dụng thông qua tham số <code>environmentVariables</code>. Ví dụ:</p>
+
+    <pre><code class="language-xml">&lt;project&gt;
+    &lt;build&gt;
+        &lt;plugins&gt;
+            &lt;plugin&gt;
+                &lt;groupId&gt;org.springframework.boot&lt;/groupId&gt;
+                &lt;artifactId&gt;spring-boot-maven-plugin&lt;/artifactId&gt;
+                &lt;configuration&gt;
+                    &lt;environmentVariables&gt;
+                        &lt;ENV1&gt;5000&lt;/ENV1&gt;
+                        &lt;ENV2&gt;Some Text&lt;/ENV2&gt;
+                        &lt;ENV3/&gt;
+                        &lt;ENV4&gt;&lt;/ENV4&gt;
+                    &lt;/environmentVariables&gt;
+                &lt;/configuration&gt;
+            &lt;/plugin&gt;
+        &lt;/plugins&gt;
+    &lt;/build&gt;
+&lt;/project&gt;</code></pre>
+
+    <div class="admonition note">
+      <p><strong>Lưu ý:</strong></p>
+      <ul>
+        <li>Các thẻ rỗng sẽ tạo ra giá trị String rỗng.</li>
+        <li>Maven sẽ trim các giá trị nên không thể chỉ định khoảng trắng đầu/cuối; sử dụng <code>jvmArguments</code> nếu cần.</li>
+        <li>Chỉ các Maven variables kiểu String mới được hỗ trợ.</li>
+        <li>Environment variables được khai báo theo cách này sẽ ghi đè các giá trị đã tồn tại.</li>
+      </ul>
+    </div>
+
+    <h3 id="application-arguments">Sử dụng Application Arguments</h3>
+
+    <p>Có thể truyền application arguments tới ứng dụng thông qua tham số <code>arguments</code>:</p>
+
+    <pre><code class="language-xml">&lt;project&gt;
+    &lt;build&gt;
+        &lt;plugins&gt;
+            &lt;plugin&gt;
+                &lt;groupId&gt;org.springframework.boot&lt;/groupId&gt;
+                &lt;artifactId&gt;spring-boot-maven-plugin&lt;/artifactId&gt;
+                &lt;configuration&gt;
+                    &lt;arguments&gt;
+                        &lt;argument&gt;property1&lt;/argument&gt;
+                        &lt;argument&gt;property2=${my.value}&lt;/argument&gt;
+                    &lt;/arguments&gt;
+                &lt;/configuration&gt;
+            &lt;/plugin&gt;
+        &lt;/plugins&gt;
+    &lt;/build&gt;
+&lt;/project&gt;</code></pre>
+
+    <p>Trên dòng lệnh, các argument được phân tách bởi dấu cách. Argument có chứa khoảng trắng phải được đặt trong dấu nháy:</p>
+
+    <pre><code class="language-bash">$ mvn spring-boot:run -Dspring-boot.run.arguments="property1 'property2=Hello World'"</code></pre>
+
+    <p>Lệnh trên sẽ truyền hai application arguments: <code>property1</code> và <code>property2=Hello World</code>.</p>
+
+    <h3 id="active-profiles">Chỉ định Active Profiles</h3>
+
+    <p>Tham số <code>profiles</code> là cách viết tắt (shortcut) để thiết lập <code>spring.profiles.active</code> cho ứng dụng. Ví dụ kích hoạt hai profile <code>local</code> và <code>dev</code>:</p>
+
+    <pre><code class="language-xml">&lt;project&gt;
+    &lt;build&gt;
+        &lt;plugins&gt;
+            &lt;plugin&gt;
+                &lt;groupId&gt;org.springframework.boot&lt;/groupId&gt;
+                &lt;artifactId&gt;spring-boot-maven-plugin&lt;/artifactId&gt;
+                &lt;configuration&gt;
+                    &lt;profiles&gt;
+                        &lt;profile&gt;local&lt;/profile&gt;
+                        &lt;profile&gt;dev&lt;/profile&gt;
+                    &lt;/profiles&gt;
+                &lt;/configuration&gt;
+            &lt;/plugin&gt;
+        &lt;/plugins&gt;
+    &lt;/build&gt;
+&lt;/project&gt;</code></pre>
+
+    <p>Trên dòng lệnh, các profile được phân tách bằng dấu phẩy:</p>
+
+    <pre><code class="language-bash">$ mvn spring-boot:run -Dspring-boot.run.profiles=local,dev</code></pre>
+
+    <div class="admonition tip">
+      <p><strong>Mẹo:</strong> Cấu hình <code>profiles</code> ở trên tương đương với việc chạy:</p>
+      <pre><code class="language-bash">$ mvn spring-boot:run -Dspring-boot.run.jvmArguments="-Dspring.profiles.active=dev"</code></pre>
+    </div>
+
+    <h2 id="parameters-summary">Tổng hợp các tham số</h2>
+
+    <table>
+      <thead>
+        <tr><th>Tham số</th><th>Mô tả</th><th>Kiểu</th><th>Mặc định</th></tr>
+      </thead>
+      <tbody>
+        <tr><td><code>addResources</code></td><td>Thêm Maven resources vào classpath để cho phép chỉnh sửa trực tiếp (live editing). Khuyến nghị dùng devtools thay thế.</td><td><code>boolean</code></td><td><code>false</code></td></tr>
+        <tr><td><code>additionalClasspathElements</code></td><td>Thư mục hoặc JAR file bổ sung cho classpath.</td><td><code>String[]</code></td><td>-</td></tr>
+        <tr><td><code>agents</code></td><td>Đường dẫn tới các agent JAR.</td><td><code>File[]</code></td><td>-</td></tr>
+        <tr><td><code>arguments</code></td><td>Application arguments truyền vào ứng dụng.</td><td><code>String[]</code></td><td>-</td></tr>
+        <tr><td><code>classesDirectory</code></td><td>Thư mục chứa classes/resources.</td><td><code>File</code></td><td><code>${project.build.outputDirectory}</code></td></tr>
+        <tr><td><code>commandlineArguments</code></td><td>Application arguments dạng dòng lệnh (có độ ưu tiên cao hơn <code>arguments</code>).</td><td><code>String</code></td><td>-</td></tr>
+        <tr><td><code>environmentVariables</code></td><td>Environment variables cho forked process.</td><td><code>Map</code></td><td>-</td></tr>
+        <tr><td><code>excludeGroupIds</code></td><td>Danh sách groupId (phân tách bởi dấu phẩy) cần loại trừ.</td><td><code>String</code></td><td>-</td></tr>
+        <tr><td><code>excludes</code></td><td>Khai báo các artifact cần loại trừ.</td><td><code>List</code></td><td>-</td></tr>
+        <tr><td><code>includes</code></td><td>Khai báo các artifact cần bao gồm.</td><td><code>List</code></td><td>-</td></tr>
+        <tr><td><code>jvmArguments</code></td><td>JVM arguments cho forked process.</td><td><code>String</code></td><td>-</td></tr>
+        <tr><td><code>mainClass</code></td><td>Tên main class (tự động dò nếu không chỉ định).</td><td><code>String</code></td><td>-</td></tr>
+        <tr><td><code>noverify</code></td><td>Cờ thêm <code>-noverify</code> cho agent.</td><td><code>boolean</code></td><td>-</td></tr>
+        <tr><td><code>optimizedLaunch</code></td><td>Tối ưu việc khởi chạy JVM.</td><td><code>boolean</code></td><td><code>true</code></td></tr>
+        <tr><td><code>profiles</code></td><td>Spring profiles cần kích hoạt.</td><td><code>String[]</code></td><td>-</td></tr>
+        <tr><td><code>skip</code></td><td>Bỏ qua việc thực thi goal.</td><td><code>boolean</code></td><td><code>false</code></td></tr>
+        <tr><td><code>systemPropertyVariables</code></td><td>JVM system properties.</td><td><code>Map</code></td><td>-</td></tr>
+        <tr><td><code>useTestClasspath</code></td><td>Bao gồm test classpath khi chạy.</td><td><code>Boolean</code></td><td><code>false</code></td></tr>
+        <tr><td><code>workingDirectory</code></td><td>Thư mục làm việc hiện tại (mặc định là basedir).</td><td><code>File</code></td><td>-</td></tr>
+      </tbody>
+    </table>
+
+    <h2 id="key-takeaways">Tóm tắt các điểm chính</h2>
+    <ol>
+      <li><strong>Chạy cơ bản</strong>: <code>mvn spring-boot:run</code>.</li>
+      <li><strong>Khuyến nghị dùng DevTools</strong>: thêm <code>spring-boot-devtools</code> để có cơ chế tự động reload.</li>
+      <li><strong>Thứ tự ưu tiên tham số</strong>: <code>commandlineArguments</code> &gt; <code>arguments</code>; <code>jvmArguments</code> ghi đè system properties.</li>
+      <li><strong>Forked process</strong>: ứng dụng chạy ở tiến trình tách biệt; sử dụng các tham số chuyên dụng để cấu hình.</li>
+      <li><strong>Shortcut profiles</strong>: dùng tham số <code>profiles</code> thay vì tự thiết lập <code>spring.profiles.active</code>.</li>
+      <li><strong>Chạy với test classpath</strong>: dùng goal <code>spring-boot:test-run</code> khi cần biến thể test classpath (Testcontainers, mock, ...).</li>
+    </ol>
+
+    <nav id="page-nav" class="page-nav" aria-label="Điều hướng trang"></nav>
+  </main>
+</div>
+
+<footer id="site-footer" class="site-footer"></footer>
+
+</body>
+</html>

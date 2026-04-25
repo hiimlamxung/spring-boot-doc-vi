@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Hazelcast - Spring Boot 3.5.14 (Tiếng Việt)</title>
+<meta name="description" content="Bản dịch tiếng Việt của tài liệu Spring Boot 3.5.14 - Hazelcast">
+<link rel="stylesheet" href="../../styles.css">
+<script src="../../nav.js" defer></script>
+<script src="../../app.js" defer></script>
+</head>
+<body data-page="reference/io/hazelcast.html">
+
+<header id="site-header" class="site-header"></header>
+
+<div class="layout">
+  <aside id="sidebar" class="sidebar" aria-label="Mục lục"></aside>
+
+  <main class="main">
+    <h1>Hazelcast</h1>
+
+    <p>Nếu <a href="https://hazelcast.com/">Hazelcast</a> có trên classpath và tìm thấy một cấu hình phù hợp, Spring Boot sẽ tự động cấu hình một <code>HazelcastInstance</code> mà bạn có thể inject vào ứng dụng của mình.</p>
+
+    <p>Spring Boot trước tiên cố gắng tạo một client bằng cách kiểm tra các tùy chọn cấu hình sau:</p>
+
+    <ul>
+      <li>Sự hiện diện của một bean <code>ClientConfig</code>.</li>
+      <li>Một file cấu hình được định nghĩa bởi thuộc tính <code>spring.hazelcast.config</code>.</li>
+      <li>Sự hiện diện của thuộc tính hệ thống <code>hazelcast.client.config</code>.</li>
+      <li>Một file <code>hazelcast-client.xml</code> trong thư mục làm việc hoặc tại gốc của classpath.</li>
+      <li>Một file <code>hazelcast-client.yaml</code> (hoặc <code>hazelcast-client.yml</code>) trong thư mục làm việc hoặc tại gốc của classpath.</li>
+    </ul>
+
+    <p>Nếu không thể tạo client, Spring Boot cố gắng cấu hình một server embedded.
+    Nếu bạn định nghĩa một bean <code>Config</code>, Spring Boot sẽ sử dụng nó như hiện trạng.
+    Nếu cấu hình của bạn định nghĩa một tên instance, Spring Boot cố gắng tìm một instance đã tồn tại thay vì tạo mới.</p>
+
+    <p>Bạn cũng có thể chỉ định file cấu hình Hazelcast cần dùng thông qua cấu hình, như được minh họa trong ví dụ sau:</p>
+
+    <h3>Properties</h3>
+    <pre><code class="language-properties">spring.hazelcast.config=classpath:config/my-hazelcast.xml</code></pre>
+
+    <h3>YAML</h3>
+    <pre><code class="language-yaml">spring:
+  hazelcast:
+    config: "classpath:config/my-hazelcast.xml"</code></pre>
+
+    <p>Ngược lại, Spring Boot cố gắng tìm cấu hình Hazelcast từ các vị trí mặc định: <code>hazelcast.xml</code> trong thư mục làm việc hoặc tại gốc của classpath, hoặc một file YAML tương ứng tại các vị trí đó.
+    Chúng tôi cũng kiểm tra xem thuộc tính hệ thống <code>hazelcast.config</code> có được thiết lập hay không.
+    Xem <a href="https://docs.hazelcast.org/docs/latest/manual/html-single/">tài liệu Hazelcast</a> để biết thêm chi tiết.</p>
+
+    <div class="admonition tip">
+      <p>Theo mặc định, <code>@SpringAware</code> trên các thành phần Hazelcast được hỗ trợ.
+      <code>ManagedContext</code> có thể được ghi đè bằng cách khai báo một bean <code>HazelcastConfigCustomizer</code> với <code>@Order</code> lớn hơn không.</p>
+    </div>
+
+    <div class="admonition note">
+      <p>Spring Boot cũng có <a href="https://docs.spring.io/spring-boot/3.5/reference/io/caching.html#io.caching.provider.hazelcast">hỗ trợ caching tường minh cho Hazelcast</a>.
+      Nếu caching được bật, <code>HazelcastInstance</code> sẽ tự động được bao bọc trong một implementation <code>CacheManager</code>.</p>
+    </div>
+
+    <nav id="page-nav" class="page-nav" aria-label="Điều hướng trang"></nav>
+  </main>
+</div>
+
+<footer id="site-footer" class="site-footer"></footer>
+
+</body>
+</html>

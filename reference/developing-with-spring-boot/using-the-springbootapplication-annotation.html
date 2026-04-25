@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Using the @SpringBootApplication Annotation - Spring Boot 3.5.14 (Tiếng Việt)</title>
+<meta name="description" content="Bản dịch tiếng Việt của tài liệu Spring Boot 3.5.14 - Sử dụng annotation @SpringBootApplication">
+<link rel="stylesheet" href="../../styles.css">
+<script src="../../nav.js" defer></script>
+<script src="../../app.js" defer></script>
+</head>
+<body data-page="reference/developing-with-spring-boot/using-the-springbootapplication-annotation.html">
+
+<header id="site-header" class="site-header"></header>
+
+<div class="layout">
+  <aside id="sidebar" class="sidebar" aria-label="Mục lục"></aside>
+
+  <main class="main">
+    <h1>Sử dụng annotation @SpringBootApplication</h1>
+
+    <p>
+      Nhiều nhà phát triển Spring Boot thích các ứng dụng của mình sử dụng auto-configuration,
+      component scan và có khả năng định nghĩa thêm cấu hình bổ sung trên "application class".
+      Một annotation duy nhất là
+      <a href="https://docs.spring.io/spring-boot/3.5.14/api/java/org/springframework/boot/autoconfigure/SpringBootApplication.html" target="_blank" rel="noopener"><code>@SpringBootApplication</code></a>
+      có thể được dùng để bật cả ba tính năng đó, cụ thể là:
+    </p>
+
+    <ul>
+      <li>
+        <a href="https://docs.spring.io/spring-boot/3.5.14/api/java/org/springframework/boot/autoconfigure/EnableAutoConfiguration.html" target="_blank" rel="noopener"><code>@EnableAutoConfiguration</code></a>:
+        bật <a href="auto-configuration.html">cơ chế auto-configuration của Spring Boot</a>.
+      </li>
+      <li>
+        <a href="https://docs.spring.io/spring-framework/docs/6.2.x/javadoc-api/org/springframework/context/annotation/ComponentScan.html" target="_blank" rel="noopener"><code>@ComponentScan</code></a>:
+        bật quét
+        <a href="https://docs.spring.io/spring-framework/docs/6.2.x/javadoc-api/org/springframework/stereotype/Component.html" target="_blank" rel="noopener"><code>@Component</code></a>
+        trên package nơi ứng dụng được đặt (xem <a href="structuring-your-code.html">các best practice</a>).
+      </li>
+      <li>
+        <a href="https://docs.spring.io/spring-boot/3.5.14/api/java/org/springframework/boot/SpringBootConfiguration.html" target="_blank" rel="noopener"><code>@SpringBootConfiguration</code></a>:
+        bật khả năng đăng ký thêm bean trong context hoặc import các configuration class bổ sung.
+        Đây là một lựa chọn thay thế cho
+        <a href="https://docs.spring.io/spring-framework/docs/6.2.x/javadoc-api/org/springframework/context/annotation/Configuration.html" target="_blank" rel="noopener"><code>@Configuration</code></a>
+        chuẩn của Spring, hỗ trợ
+        <a href="https://docs.spring.io/spring-boot/3.5/reference/testing/spring-boot-applications.html#testing.spring-boot-applications.detecting-configuration" target="_blank" rel="noopener">phát hiện configuration</a>
+        trong các integration test của bạn.
+      </li>
+    </ul>
+
+    <h2>Ví dụ sử dụng cơ bản</h2>
+
+    <div class="code-tabs">
+      <h4>Java</h4>
+      <pre><code class="language-java">import org.springframework.boot.SpringApplication;
+import org.springframework.boot.autoconfigure.SpringBootApplication;
+
+// Tương đương với @SpringBootConfiguration @EnableAutoConfiguration @ComponentScan
+@SpringBootApplication
+public class MyApplication {
+
+	public static void main(String[] args) {
+		SpringApplication.run(MyApplication.class, args);
+	}
+
+}
+</code></pre>
+
+      <h4>Kotlin</h4>
+      <pre><code class="language-kotlin">import org.springframework.boot.autoconfigure.SpringBootApplication
+import org.springframework.boot.runApplication
+
+// Tương đương với @SpringBootConfiguration @EnableAutoConfiguration @ComponentScan
+@SpringBootApplication
+class MyApplication
+
+fun main(args: Array&lt;String&gt;) {
+	runApplication&lt;MyApplication&gt;(*args)
+}
+</code></pre>
+    </div>
+
+    <div class="admonition note">
+      <p>
+        <strong>Lưu ý:</strong>
+        <a href="https://docs.spring.io/spring-boot/3.5.14/api/java/org/springframework/boot/autoconfigure/SpringBootApplication.html" target="_blank" rel="noopener"><code>@SpringBootApplication</code></a>
+        cũng cung cấp các <em>alias</em> để tùy chỉnh các attribute của
+        <a href="https://docs.spring.io/spring-boot/3.5.14/api/java/org/springframework/boot/autoconfigure/EnableAutoConfiguration.html" target="_blank" rel="noopener"><code>@EnableAutoConfiguration</code></a>
+        và
+        <a href="https://docs.spring.io/spring-framework/docs/6.2.x/javadoc-api/org/springframework/context/annotation/ComponentScan.html" target="_blank" rel="noopener"><code>@ComponentScan</code></a>.
+      </p>
+    </div>
+
+    <p>
+      Không có tính năng nào trong số này là bắt buộc và bạn có thể chọn thay thế annotation
+      duy nhất này bằng bất kỳ tính năng nào mà nó bật. Ví dụ, bạn có thể không muốn dùng
+      component scan hoặc configuration properties scan trong ứng dụng của mình:
+    </p>
+
+    <div class="code-tabs">
+      <h4>Java</h4>
+      <pre><code class="language-java">import org.springframework.boot.SpringApplication;
+import org.springframework.boot.SpringBootConfiguration;
+import org.springframework.boot.autoconfigure.EnableAutoConfiguration;
+import org.springframework.context.annotation.Import;
+
+@SpringBootConfiguration(proxyBeanMethods = false)
+@EnableAutoConfiguration
+@Import({ SomeConfiguration.class, AnotherConfiguration.class })
+public class MyApplication {
+
+	public static void main(String[] args) {
+		SpringApplication.run(MyApplication.class, args);
+	}
+
+}
+</code></pre>
+
+      <h4>Kotlin</h4>
+      <pre><code class="language-kotlin">import org.springframework.boot.SpringBootConfiguration
+import org.springframework.boot.autoconfigure.EnableAutoConfiguration
+import org.springframework.boot.docs.using.structuringyourcode.locatingthemainclass.MyApplication
+import org.springframework.boot.runApplication
+import org.springframework.context.annotation.Import
+
+@SpringBootConfiguration(proxyBeanMethods = false)
+@EnableAutoConfiguration
+@Import(SomeConfiguration::class, AnotherConfiguration::class)
+class MyApplication
+
+fun main(args: Array&lt;String&gt;) {
+	runApplication&lt;MyApplication&gt;(*args)
+}
+</code></pre>
+    </div>
+
+    <p>
+      Trong ví dụ này, <code>MyApplication</code> giống như bất kỳ ứng dụng Spring Boot nào khác,
+      ngoại trừ việc các class được đánh dấu
+      <a href="https://docs.spring.io/spring-framework/docs/6.2.x/javadoc-api/org/springframework/stereotype/Component.html" target="_blank" rel="noopener"><code>@Component</code></a>
+      và các class được đánh dấu
+      <a href="https://docs.spring.io/spring-boot/3.5.14/api/java/org/springframework/boot/context/properties/ConfigurationProperties.html" target="_blank" rel="noopener"><code>@ConfigurationProperties</code></a>
+      sẽ không được phát hiện tự động, và các bean do người dùng định nghĩa được import một
+      cách tường minh (xem
+      <a href="https://docs.spring.io/spring-framework/docs/6.2.x/javadoc-api/org/springframework/context/annotation/Import.html" target="_blank" rel="noopener"><code>@Import</code></a>).
+    </p>
+
+    <nav id="page-nav" class="page-nav" aria-label="Điều hướng trang"></nav>
+  </main>
+</div>
+
+<footer id="site-footer" class="site-footer"></footer>
+
+</body>
+</html>

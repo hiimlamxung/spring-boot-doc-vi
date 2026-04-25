@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Auto-configuration Classes - Spring Boot 3.5.14 (Tiếng Việt)</title>
+<meta name="description" content="Bản dịch tiếng Việt của tài liệu Spring Boot 3.5.14 - Auto-configuration Classes">
+<link rel="stylesheet" href="../../styles.css">
+<script src="../../nav.js" defer></script>
+<script src="../../app.js" defer></script>
+</head>
+<body data-page="appendix/auto-configuration-classes/index.html">
+<header id="site-header" class="site-header"></header>
+<div class="layout">
+  <aside id="sidebar" class="sidebar" aria-label="Mục lục"></aside>
+  <main class="main">
+    <h1>Auto-configuration Classes</h1>
+
+    <p>Phụ lục này chứa thông tin chi tiết về tất cả các auto-configuration class mà Spring Boot cung cấp, kèm theo liên kết tới tài liệu và mã nguồn. Tất cả các module được liệt kê dưới đây đều cung cấp một số mức độ auto-configuration nào đó.</p>
+
+    <p>Để kiểm tra những tính năng nào đang được bật trong ứng dụng của bạn, hãy khởi động ứng dụng với cờ <code>--debug</code> hoặc <code>-Ddebug</code>, hoặc — trong các ứng dụng có Actuator — sử dụng endpoint <code>conditions</code>.</p>
+
+    <h2 id="related-modules">Các module Auto-configuration liên quan</h2>
+    <p>Phụ lục này liệt kê các auto-configuration class theo từng module. Hãy chọn một module bên dưới để xem chi tiết các class auto-configuration mà nó cung cấp:</p>
+    <ul>
+      <li><a href="./spring-boot-actuator-autoconfigure.html">spring-boot-actuator-autoconfigure</a></li>
+      <li><a href="./spring-boot-autoconfigure.html">spring-boot-autoconfigure</a></li>
+      <li><a href="./spring-boot-devtools.html">spring-boot-devtools</a></li>
+      <li><a href="./spring-boot-testcontainers.html">spring-boot-testcontainers</a></li>
+    </ul>
+
+    <h2 id="how-to-inspect">Cách kiểm tra Auto-configuration</h2>
+    <p>Có hai cách phổ biến để xem những auto-configuration nào đang được áp dụng cho ứng dụng của bạn:</p>
+    <ul>
+      <li>Khởi động ứng dụng với tham số <code>--debug</code> trên dòng lệnh, hoặc đặt thuộc tính hệ thống <code>-Ddebug</code>. Khi đó, Spring Boot sẽ in ra báo cáo điều kiện (conditions report) cho biết auto-configuration nào được bật (positive matches) và auto-configuration nào bị loại trừ (negative matches).</li>
+      <li>Trong các ứng dụng đã thêm Spring Boot Actuator, bạn có thể sử dụng endpoint <code>conditions</code> để xem cùng thông tin đó qua HTTP hoặc JMX.</li>
+    </ul>
+
+    <h2 id="navigation">Điều hướng phụ lục</h2>
+    <p>Bạn có thể tiếp tục đọc các phần khác của phụ lục:</p>
+    <ul>
+      <li><a href="../application-properties/index.html">Common Application Properties</a></li>
+      <li><a href="../configuration-metadata/index.html">Configuration Metadata</a></li>
+      <li><a href="../test-auto-configuration/index.html">Test Auto-configuration Annotations</a></li>
+      <li><a href="../executable-jar/index.html">Executable Jar Format</a></li>
+      <li><a href="../dependency-versions/index.html">Dependency Versions</a></li>
+    </ul>
+
+    <nav id="page-nav" class="page-nav" aria-label="Điều hướng trang"></nav>
+  </main>
+</div>
+<footer id="site-footer" class="site-footer"></footer>
+</body>
+</html>

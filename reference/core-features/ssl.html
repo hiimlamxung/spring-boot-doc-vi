@@ -1,0 +1,382 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SSL - Spring Boot 3.5.14 (Tiếng Việt)</title>
+<meta name="description" content="Bản dịch tiếng Việt của tài liệu Spring Boot 3.5.14 - SSL (Core Features)">
+<link rel="stylesheet" href="../../styles.css">
+<script src="../../nav.js" defer></script>
+<script src="../../app.js" defer></script>
+</head>
+<body data-page="reference/core-features/ssl.html">
+
+<header id="site-header" class="site-header"></header>
+
+<div class="layout">
+  <aside id="sidebar" class="sidebar" aria-label="Mục lục"></aside>
+
+  <main class="main">
+    <h1>SSL</h1>
+
+    <p>
+      Spring Boot cung cấp khả năng cấu hình <em>trust material</em> (vật liệu tin cậy — chứng chỉ, khóa, keystore/truststore) cho SSL,
+      có thể được áp dụng cho nhiều loại kết nối khác nhau nhằm hỗ trợ giao tiếp an toàn.
+      Các thuộc tính cấu hình với tiền tố <code>spring.ssl.bundle</code> được dùng để khai báo
+      các tập (<em>bundle</em>) trust material có tên cùng với những thông tin liên quan.
+    </p>
+
+    <hr>
+
+    <h2 id="configuring-ssl-with-java-keystore-files">Cấu hình SSL với file Java KeyStore</h2>
+
+    <p>
+      Các thuộc tính cấu hình với tiền tố <code>spring.ssl.bundle.jks</code> có thể được dùng
+      để cấu hình các bundle trust material được tạo bằng tiện ích Java <code>keytool</code>
+      và lưu trong các file Java KeyStore ở định dạng JKS hoặc PKCS12.
+      Mỗi bundle có một tên do người dùng đặt và có thể được dùng để tham chiếu tới bundle đó.
+    </p>
+
+    <h3>Cấu hình phía server (keystore)</h3>
+
+    <p>
+      Khi được dùng để bảo vệ một <em>embedded web server</em>, <code>keystore</code>
+      thường được cấu hình với một Java KeyStore chứa <em>certificate</em> và <em>private key</em>:
+    </p>
+
+    <p><strong>Định dạng Properties:</strong></p>
+<pre><code>spring.ssl.bundle.jks.mybundle.key.alias=application
+spring.ssl.bundle.jks.mybundle.keystore.location=classpath:application.p12
+spring.ssl.bundle.jks.mybundle.keystore.password=secret
+spring.ssl.bundle.jks.mybundle.keystore.type=PKCS12
+</code></pre>
+
+    <p><strong>Định dạng YAML:</strong></p>
+<pre><code>spring:
+  ssl:
+    bundle:
+      jks:
+        mybundle:
+          key:
+            alias: "application"
+          keystore:
+            location: "classpath:application.p12"
+            password: "secret"
+            type: "PKCS12"
+</code></pre>
+
+    <h3>Cấu hình phía client (truststore)</h3>
+
+    <p>
+      Khi được dùng để bảo vệ một kết nối phía client, <code>truststore</code>
+      thường được cấu hình với một Java KeyStore chứa certificate của server:
+    </p>
+
+    <p><strong>Định dạng Properties:</strong></p>
+<pre><code>spring.ssl.bundle.jks.mybundle.truststore.location=classpath:server.p12
+spring.ssl.bundle.jks.mybundle.truststore.password=secret
+</code></pre>
+
+    <p><strong>Định dạng YAML:</strong></p>
+<pre><code>spring:
+  ssl:
+    bundle:
+      jks:
+        mybundle:
+          truststore:
+            location: "classpath:server.p12"
+            password: "secret"
+</code></pre>
+
+    <div class="admonition tip">
+      <p>
+        <strong>Mẹo:</strong> Thay vì chỉ ra đường dẫn tới một file, bạn cũng có thể cung cấp
+        nội dung của file dưới dạng đã mã hóa Base64.
+        Nếu chọn cách này, giá trị thuộc tính phải bắt đầu bằng tiền tố <code>base64:</code>.
+      </p>
+    </div>
+
+    <p>
+      Xem <a href="https://docs.spring.io/spring-boot/3.5.14/api/java/org/springframework/boot/autoconfigure/ssl/JksSslBundleProperties.html" target="_blank" rel="noopener"><code>JksSslBundleProperties</code></a>
+      để biết toàn bộ tập thuộc tính được hỗ trợ.
+    </p>
+
+    <div class="admonition note">
+      <p>
+        <strong>Lưu ý:</strong> Nếu bạn dùng biến môi trường (<em>environment variables</em>) để cấu hình bundle,
+        tên của bundle sẽ luôn được chuyển về chữ thường (lowercase).
+      </p>
+    </div>
+
+    <hr>
+
+    <h2 id="configuring-ssl-with-pem-encoded-certificates">Cấu hình SSL với chứng chỉ mã hóa PEM</h2>
+
+    <p>
+      Các thuộc tính cấu hình với tiền tố <code>spring.ssl.bundle.pem</code> có thể được dùng
+      để cấu hình các bundle trust material ở dạng văn bản PEM-encoded (PEM).
+      Mỗi bundle có một tên do người dùng đặt và có thể được dùng để tham chiếu tới bundle đó.
+    </p>
+
+    <h3>Cấu hình phía server (keystore)</h3>
+
+    <p>
+      Khi được dùng để bảo vệ một embedded web server, <code>keystore</code>
+      thường được cấu hình với một certificate và một private key:
+    </p>
+
+    <p><strong>Định dạng Properties:</strong></p>
+<pre><code>spring.ssl.bundle.pem.mybundle.keystore.certificate=classpath:application.crt
+spring.ssl.bundle.pem.mybundle.keystore.private-key=classpath:application.key
+</code></pre>
+
+    <p><strong>Định dạng YAML:</strong></p>
+<pre><code>spring:
+  ssl:
+    bundle:
+      pem:
+        mybundle:
+          keystore:
+            certificate: "classpath:application.crt"
+            private-key: "classpath:application.key"
+</code></pre>
+
+    <h3>Cấu hình phía client (truststore)</h3>
+
+    <p>
+      Khi được dùng để bảo vệ một kết nối phía client, <code>truststore</code>
+      thường được cấu hình với certificate của server:
+    </p>
+
+    <p><strong>Định dạng Properties:</strong></p>
+<pre><code>spring.ssl.bundle.pem.mybundle.truststore.certificate=classpath:server.crt
+</code></pre>
+
+    <p><strong>Định dạng YAML:</strong></p>
+<pre><code>spring:
+  ssl:
+    bundle:
+      pem:
+        mybundle:
+          truststore:
+            certificate: "classpath:server.crt"
+</code></pre>
+
+    <div class="admonition tip">
+      <p>
+        <strong>Mẹo:</strong> Thay vì chỉ ra đường dẫn tới một file, bạn cũng có thể cung cấp
+        nội dung của file dưới dạng đã mã hóa Base64.
+        Nếu chọn cách này, giá trị thuộc tính phải bắt đầu bằng tiền tố <code>base64:</code>.
+      </p>
+    </div>
+
+    <h3>Nội dung PEM nội tuyến (inline)</h3>
+
+    <p>
+      Nội dung PEM cũng có thể được sử dụng trực tiếp cho cả thuộc tính <code>certificate</code>
+      và <code>private-key</code>. Nếu giá trị thuộc tính chứa các marker
+      <code>BEGIN</code> và <code>END</code> thì nội dung sẽ được coi là PEM
+      thay vì là một đường dẫn tài nguyên (resource location).
+    </p>
+
+    <p>Ví dụ sau đây mô tả cách cấu hình certificate cho truststore:</p>
+
+    <p><strong>Định dạng Properties:</strong></p>
+<pre><code>spring.ssl.bundle.pem.mybundle.truststore.certificate=\
+-----BEGIN CERTIFICATE-----\n\
+MIID1zCCAr+gAwIBAgIUNM5QQv8IzVQsgSmmdPQNaqyzWs4wDQYJKoZIhvcNAQEL\n\
+BQAwezELMAkGA1UEBhMCWFgxEjAQBgNVBAgMCVN0YXRlTmFtZTERMA8GA1UEBwwI\n\
+...\n\
+V0IJjcmYjEZbTvpjFKznvaFiOUv+8L7jHQ1/Yf+9c3C8gSjdUfv88m17pqYXd+Ds\n\
+HEmfmNNjht130UyjNCITmLVXyy5p35vWmdf95U3uEbJSnNVtXH8qRmN9oK9mUpDb\n\
+ngX6JBJI7fw7tXoqWSLHNiBODM88fUlQSho8\n\
+-----END CERTIFICATE-----
+</code></pre>
+
+    <p><strong>Định dạng YAML:</strong></p>
+<pre><code>spring:
+  ssl:
+    bundle:
+      pem:
+        mybundle:
+          truststore:
+            certificate: |
+              -----BEGIN CERTIFICATE-----
+              MIID1zCCAr+gAwIBAgIUNM5QQv8IzVQsgSmmdPQNaqyzWs4wDQYJKoZIhvcNAQEL
+              BQAwezELMAkGA1UEBhMCWFgxEjAQBgNVBAgMCVN0YXRlTmFtZTERMA8GA1UEBwwI
+              ...
+              V0IJjcmYjEZbTvpjFKznvaFiOUv+8L7jHQ1/Yf+9c3C8gSjdUfv88m17pqYXd+Ds
+              HEmfmNNjht130UyjNCITmLVXyy5p35vWmdf95U3uEbJSnNVtXH8qRmN9oK9mUpDb
+              ngX6JBJI7fw7tXoqWSLHNiBODM88fUlQSho8
+              -----END CERTIFICATE-----
+</code></pre>
+
+    <p>
+      Xem <a href="https://docs.spring.io/spring-boot/3.5.14/api/java/org/springframework/boot/autoconfigure/ssl/PemSslBundleProperties.html" target="_blank" rel="noopener"><code>PemSslBundleProperties</code></a>
+      để biết toàn bộ tập thuộc tính được hỗ trợ.
+    </p>
+
+    <div class="admonition note">
+      <p>
+        <strong>Lưu ý:</strong> Nếu bạn dùng biến môi trường (<em>environment variables</em>) để cấu hình bundle,
+        tên của bundle sẽ luôn được chuyển về chữ thường (lowercase).
+      </p>
+    </div>
+
+    <hr>
+
+    <h2 id="applying-ssl-bundles">Áp dụng SSL Bundles</h2>
+
+    <p>
+      Sau khi đã được cấu hình thông qua các property, các SSL bundle có thể được tham chiếu
+      bằng tên trong các thuộc tính cấu hình của nhiều loại kết nối khác nhau
+      được Spring Boot tự động cấu hình (<em>auto-configured</em>). Xem các phần:
+    </p>
+
+    <ul>
+      <li><a href="https://docs.spring.io/spring-boot/3.5/how-to/webserver.html#howto.webserver.configure-ssl" target="_blank" rel="noopener">Embedded web server</a></li>
+      <li><a href="https://docs.spring.io/spring-boot/3.5/reference/data/index.html" target="_blank" rel="noopener">Data technologies</a></li>
+      <li><a href="https://docs.spring.io/spring-boot/3.5/reference/io/rest-client.html" target="_blank" rel="noopener">REST clients</a></li>
+    </ul>
+
+    <p>để biết thêm thông tin chi tiết.</p>
+
+    <hr>
+
+    <h2 id="using-ssl-bundles">Sử dụng SSL Bundles</h2>
+
+    <p>
+      Spring Boot tự động cấu hình một bean kiểu
+      <a href="https://docs.spring.io/spring-boot/3.5.14/api/java/org/springframework/boot/ssl/SslBundles.html" target="_blank" rel="noopener"><code>SslBundles</code></a>
+      cung cấp khả năng truy cập tới từng bundle có tên đã được cấu hình
+      thông qua các thuộc tính <code>spring.ssl.bundle</code>.
+    </p>
+
+    <p>
+      Một <a href="https://docs.spring.io/spring-boot/3.5.14/api/java/org/springframework/boot/ssl/SslBundle.html" target="_blank" rel="noopener"><code>SslBundle</code></a>
+      có thể được lấy ra từ bean <code>SslBundles</code> được auto-configure
+      và dùng để tạo các đối tượng phục vụ cấu hình kết nối SSL trong các thư viện client.
+      <code>SslBundle</code> cung cấp một cách tiếp cận theo lớp (<em>layered</em>) để lấy các đối tượng SSL này:
+    </p>
+
+    <ul>
+      <li>
+        <code>getStores()</code> — Cho phép truy cập các instance
+        <a href="https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/security/KeyStore.html" target="_blank" rel="noopener"><code>KeyStore</code></a>
+        của key store và trust store, cùng với mật khẩu key store cần thiết (nếu có).
+      </li>
+      <li>
+        <code>getManagers()</code> — Cho phép truy cập các instance
+        <a href="https://docs.oracle.com/en/java/javase/17/docs/api/java.base/javax/net/ssl/KeyManagerFactory.html" target="_blank" rel="noopener"><code>KeyManagerFactory</code></a>
+        và <a href="https://docs.oracle.com/en/java/javase/17/docs/api/java.base/javax/net/ssl/TrustManagerFactory.html" target="_blank" rel="noopener"><code>TrustManagerFactory</code></a>,
+        cũng như các mảng <a href="https://docs.oracle.com/en/java/javase/17/docs/api/java.base/javax/net/ssl/KeyManager.html" target="_blank" rel="noopener"><code>KeyManager</code></a>
+        và <a href="https://docs.oracle.com/en/java/javase/17/docs/api/java.base/javax/net/ssl/TrustManager.html" target="_blank" rel="noopener"><code>TrustManager</code></a>
+        do chúng tạo ra.
+      </li>
+      <li>
+        <code>createSslContext()</code> — Cung cấp cách thuận tiện để lấy một instance
+        <a href="https://docs.oracle.com/en/java/javase/17/docs/api/java.base/javax/net/ssl/SSLContext.html" target="_blank" rel="noopener"><code>SSLContext</code></a> mới.
+      </li>
+    </ul>
+
+    <p>Ngoài ra, <code>SslBundle</code> còn cung cấp các thông tin chi tiết về:</p>
+    <ul>
+      <li>Khóa (<em>key</em>) đang được sử dụng.</li>
+      <li>Giao thức (<em>protocol</em>) sẽ dùng.</li>
+      <li>Bất kỳ tùy chọn nào nên được áp dụng cho SSL engine.</li>
+    </ul>
+
+    <p>Ví dụ sau đây minh họa việc lấy một <code>SslBundle</code> và sử dụng nó để tạo một <code>SSLContext</code>:</p>
+
+    <p><strong>Java:</strong></p>
+<pre><code>import javax.net.ssl.SSLContext;
+
+import org.springframework.boot.ssl.SslBundle;
+import org.springframework.boot.ssl.SslBundles;
+import org.springframework.stereotype.Component;
+
+@Component
+public class MyComponent {
+
+    public MyComponent(SslBundles sslBundles) {
+        SslBundle sslBundle = sslBundles.getBundle("mybundle");
+        SSLContext sslContext = sslBundle.createSslContext();
+        // làm gì đó với sslContext vừa tạo
+    }
+
+}
+</code></pre>
+
+    <p><strong>Kotlin:</strong></p>
+<pre><code>import org.springframework.boot.ssl.SslBundles
+import org.springframework.stereotype.Component
+
+@Component
+class MyComponent(sslBundles: SslBundles) {
+
+    init {
+        val sslBundle = sslBundles.getBundle("mybundle")
+        val sslContext = sslBundle.createSslContext()
+        // làm gì đó với sslContext vừa tạo
+    }
+
+}
+</code></pre>
+
+    <hr>
+
+    <h2 id="reloading-ssl-bundles">Tải lại (reload) SSL Bundles</h2>
+
+    <p>
+      Các SSL bundle có thể được <em>tải lại</em> khi key material thay đổi.
+      Thành phần (component) sử dụng bundle đó cần phải tương thích với cơ chế reload.
+    </p>
+
+    <p>Hiện tại, các thành phần sau tương thích với việc reload SSL bundle:</p>
+
+    <ul>
+      <li>Tomcat web server</li>
+      <li>Netty web server</li>
+    </ul>
+
+    <p>Để bật tính năng reload, bạn cần kích hoạt thông qua một thuộc tính cấu hình:</p>
+
+    <p><strong>Định dạng Properties:</strong></p>
+<pre><code>spring.ssl.bundle.pem.mybundle.reload-on-update=true
+spring.ssl.bundle.pem.mybundle.keystore.certificate=file:/some/directory/application.crt
+spring.ssl.bundle.pem.mybundle.keystore.private-key=file:/some/directory/application.key
+</code></pre>
+
+    <p><strong>Định dạng YAML:</strong></p>
+<pre><code>spring:
+  ssl:
+    bundle:
+      pem:
+        mybundle:
+          reload-on-update: true
+          keystore:
+            certificate: "file:/some/directory/application.crt"
+            private-key: "file:/some/directory/application.key"
+</code></pre>
+
+    <p>
+      Khi đó, một <em>file watcher</em> sẽ giám sát các file này; nếu chúng thay đổi,
+      SSL bundle sẽ được tải lại. Điều này lần lượt kích hoạt việc reload trong thành phần
+      đang sử dụng bundle, ví dụ Tomcat sẽ xoay vòng (rotate) các certificate
+      trong các <em>connector</em> đã bật SSL.
+    </p>
+
+    <p>
+      Bạn có thể cấu hình <em>quiet period</em> (khoảng thời gian "im lặng" để chắc chắn rằng
+      không còn thay đổi nào nữa) của file watcher thông qua thuộc tính
+      <code>spring.ssl.bundle.watch.file.quiet-period</code>.
+    </p>
+
+    <nav id="page-nav" class="page-nav" aria-label="Điều hướng trang"></nav>
+  </main>
+</div>
+
+<footer id="site-footer" class="site-footer"></footer>
+
+</body>
+</html>

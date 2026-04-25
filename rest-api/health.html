@@ -1,0 +1,232 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Health (health) - Actuator REST APIs - Spring Boot 3.5.14 (Tiếng Việt)</title>
+<meta name="description" content="Bản dịch tiếng Việt của tài liệu Spring Boot 3.5.14 - Actuator endpoint: Health">
+<link rel="stylesheet" href="../styles.css">
+<script src="../nav.js" defer></script>
+<script src="../app.js" defer></script>
+</head>
+<body data-page="rest-api/health.html">
+
+<header id="site-header" class="site-header"></header>
+
+<div class="layout">
+  <aside id="sidebar" class="sidebar" aria-label="Mục lục"></aside>
+
+  <main class="main">
+    <h1>Health (health)</h1>
+
+    <p>Endpoint <code>health</code> cung cấp thông tin về tình trạng (health) của ứng dụng.</p>
+
+    <section id="retrieving-health">
+      <h2>Truy xuất Health của ứng dụng (Retrieving Health)</h2>
+
+      <p>Để truy xuất health của ứng dụng, hãy gửi một yêu cầu <code>GET</code> tới <code>/actuator/health</code>, như được minh họa trong ví dụ dùng curl sau đây:</p>
+
+      <pre><code>$ curl 'http://localhost:8080/actuator/health' -i -X GET \
+    -H 'Accept: application/json'</code></pre>
+
+      <p>Phản hồi nhận được sẽ tương tự như sau:</p>
+
+      <pre><code>HTTP/1.1 200 OK
+Content-Type: application/json
+Content-Length: 823
+
+{
+  "status" : "UP",
+  "components" : {
+    "broker" : {
+      "status" : "UP",
+      "components" : {
+        "us1" : {
+          "status" : "UP",
+          "details" : {
+            "version" : "1.0.2"
+          }
+        },
+        "us2" : {
+          "status" : "UP",
+          "details" : {
+            "version" : "1.0.4"
+          }
+        }
+      }
+    },
+    "db" : {
+      "status" : "UP",
+      "details" : {
+        "database" : "H2",
+        "validationQuery" : "isValid()"
+      }
+    },
+    "diskSpace" : {
+      "status" : "UP",
+      "details" : {
+        "total" : 154894188544,
+        "free" : 120331546624,
+        "threshold" : 10485760,
+        "path" : "/home/runner/work/spring-boot/spring-boot/spring-boot-project/spring-boot-actuator-autoconfigure/.",
+        "exists" : true
+      }
+    }
+  }
+}</code></pre>
+
+      <h3>Cấu trúc phản hồi (Response Structure)</h3>
+
+      <table>
+        <thead>
+          <tr>
+            <th>Path</th>
+            <th>Type</th>
+            <th>Mô tả</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><code>status</code></td>
+            <td><code>String</code></td>
+            <td>Trạng thái (status) tổng thể của ứng dụng.</td>
+          </tr>
+          <tr>
+            <td><code>components</code></td>
+            <td><code>Object</code></td>
+            <td>Các thành phần (components) tạo nên health.</td>
+          </tr>
+          <tr>
+            <td><code>components.*.status</code></td>
+            <td><code>String</code></td>
+            <td>Trạng thái (status) của một phần cụ thể của ứng dụng.</td>
+          </tr>
+          <tr>
+            <td><code>components.*.components</code></td>
+            <td><code>Object</code></td>
+            <td>Các thành phần con (nested components) tạo nên health.</td>
+          </tr>
+          <tr>
+            <td><code>components.*.details</code></td>
+            <td><code>Object</code></td>
+            <td>Chi tiết về health của một phần cụ thể của ứng dụng. Sự hiển thị được điều khiển bởi <code>management.endpoint.health.show-details</code>.</td>
+          </tr>
+        </tbody>
+      </table>
+
+      <div class="admonition">
+        <p><strong>Lưu ý:</strong> Các trường phản hồi ở trên dành cho V3 API. Nếu bạn cần trả về JSON theo V2, bạn nên sử dụng accept header hoặc <code>application/vnd.spring-boot.actuator.v2+json</code>.</p>
+      </div>
+    </section>
+
+    <section id="retrieving-health-component">
+      <h2>Truy xuất Health của một Component (Retrieving Health of a Component)</h2>
+
+      <p>Để truy xuất health của một component cụ thể trong tổng thể health của ứng dụng, hãy gửi một yêu cầu <code>GET</code> tới <code>/actuator/health/{component}</code>, như được minh họa trong ví dụ dùng curl sau đây:</p>
+
+      <pre><code>$ curl 'http://localhost:8080/actuator/health/db' -i -X GET \
+    -H 'Accept: application/json'</code></pre>
+
+      <p>Phản hồi nhận được sẽ tương tự như sau:</p>
+
+      <pre><code>HTTP/1.1 200 OK
+Content-Type: application/json
+Content-Length: 101
+
+{
+  "status" : "UP",
+  "details" : {
+    "database" : "H2",
+    "validationQuery" : "isValid()"
+  }
+}</code></pre>
+
+      <h3>Cấu trúc phản hồi (Response Structure)</h3>
+
+      <table>
+        <thead>
+          <tr>
+            <th>Path</th>
+            <th>Type</th>
+            <th>Mô tả</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><code>status</code></td>
+            <td><code>String</code></td>
+            <td>Trạng thái (status) của một phần cụ thể của ứng dụng.</td>
+          </tr>
+          <tr>
+            <td><code>details</code></td>
+            <td><code>Object</code></td>
+            <td>Chi tiết về health của một phần cụ thể của ứng dụng.</td>
+          </tr>
+        </tbody>
+      </table>
+    </section>
+
+    <section id="retrieving-health-nested-component">
+      <h2>Truy xuất Health của một Nested Component (Retrieving Health of a Nested Component)</h2>
+
+      <p>Nếu một component cụ thể chứa các component con khác (như chỉ báo <code>broker</code> trong ví dụ phía trên), health của một nested component như vậy có thể được truy xuất bằng cách gửi một yêu cầu <code>GET</code> tới <code>/actuator/health/{component}/{subcomponent}</code>, như được minh họa trong ví dụ dùng curl sau đây:</p>
+
+      <pre><code>$ curl 'http://localhost:8080/actuator/health/broker/us1' -i -X GET \
+    -H 'Accept: application/json'</code></pre>
+
+      <p>Phản hồi nhận được sẽ tương tự như sau:</p>
+
+      <pre><code>HTTP/1.1 200 OK
+Content-Type: application/json
+Content-Length: 66
+
+{
+  "status" : "UP",
+  "details" : {
+    "version" : "1.0.2"
+  }
+}</code></pre>
+
+      <p>Các component trong health của ứng dụng có thể được lồng (nested) sâu tùy ý tùy thuộc vào các health indicator của ứng dụng và cách chúng được nhóm lại (grouped). Endpoint health hỗ trợ số lượng định danh <code>/{component}</code> bất kỳ trong URL để cho phép truy xuất health của một component ở bất kỳ độ sâu nào.</p>
+
+      <h3>Cấu trúc phản hồi (Response Structure)</h3>
+
+      <table>
+        <thead>
+          <tr>
+            <th>Path</th>
+            <th>Type</th>
+            <th>Mô tả</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><code>status</code></td>
+            <td><code>String</code></td>
+            <td>Trạng thái (status) của một phần cụ thể của ứng dụng.</td>
+          </tr>
+          <tr>
+            <td><code>details</code></td>
+            <td><code>Object</code></td>
+            <td>Chi tiết về health của một phần cụ thể của ứng dụng.</td>
+          </tr>
+        </tbody>
+      </table>
+    </section>
+
+    <section id="receiving-health-indicator-group">
+      <h2>Receiving Health Indicator Group</h2>
+
+      <div class="admonition">
+        <p><strong>Lưu ý:</strong> Trang tài liệu gốc của Spring Boot 3.5.x (<code>https://docs.spring.io/spring-boot/3.5/api/rest/actuator/health.html</code>) tại thời điểm dịch không bao gồm phần "Receiving Health Indicator Group". Tài liệu chính thức chỉ chứa ba phần: Retrieving Health, Retrieving Health of a Component, và Retrieving Health of a Nested Component. Khi nội dung này được bổ sung vào tài liệu gốc, bản dịch sẽ được cập nhật tương ứng.</p>
+      </div>
+    </section>
+
+    <nav id="page-nav" class="page-nav" aria-label="Điều hướng trang"></nav>
+  </main>
+</div>
+
+<footer id="site-footer" class="site-footer"></footer>
+
+</body>
+</html>

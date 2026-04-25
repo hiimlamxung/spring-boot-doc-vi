@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Packaging Your Application for Production - Spring Boot 3.5.14 (Tiếng Việt)</title>
+<meta name="description" content="Bản dịch tiếng Việt của tài liệu Spring Boot 3.5.14 - Đóng gói ứng dụng cho môi trường Production">
+<link rel="stylesheet" href="../../styles.css">
+<script src="../../nav.js" defer></script>
+<script src="../../app.js" defer></script>
+</head>
+<body data-page="reference/developing-with-spring-boot/packaging-your-application-for-production.html">
+
+<header id="site-header" class="site-header"></header>
+
+<div class="layout">
+  <aside id="sidebar" class="sidebar" aria-label="Mục lục"></aside>
+
+  <main class="main">
+    <h1>Đóng gói ứng dụng cho Production (Packaging Your Application for Production)</h1>
+
+    <p>
+      Khi ứng dụng Spring Boot của bạn đã sẵn sàng để triển khai (deploy) lên môi trường
+      <em>production</em>, có rất nhiều tùy chọn để <em>đóng gói</em> (packaging) và
+      tối ưu hóa ứng dụng. Hãy xem mục
+      <a href="https://docs.spring.io/spring-boot/3.5/reference/packaging/index.html" target="_blank" rel="noopener">Packaging Spring Boot Applications</a>
+      của tài liệu để tìm hiểu về các tính năng này.
+    </p>
+
+    <p>
+      Để có thêm các tính năng <em>production-ready</em> (sẵn sàng cho production) — chẳng hạn
+      như các <em>end-point</em> dạng REST hoặc JMX cung cấp thông tin về <em>health</em>
+      (tình trạng hoạt động), <em>auditing</em> (kiểm toán) và <em>metric</em> (số liệu đo lường) —
+      bạn nên xem xét bổ sung <code>spring-boot-actuator</code>. Xem
+      <a href="https://docs.spring.io/spring-boot/3.5/how-to/actuator.html" target="_blank" rel="noopener">Actuator</a>
+      để biết chi tiết.
+    </p>
+
+    <div class="admonition tip">
+      <p>
+        <strong>Mẹo:</strong> Mục <em>Packaging Spring Boot Applications</em> bao gồm các chủ đề
+        nâng cao thường gặp khi chuẩn bị triển khai ứng dụng lên production, ví dụ:
+      </p>
+      <ul>
+        <li><a href="https://docs.spring.io/spring-boot/3.5/reference/packaging/efficient.html" target="_blank" rel="noopener">Efficient Deployments</a> — Triển khai hiệu quả (gồm <em>layered jar</em>, <em>build-info</em>, ...).</li>
+        <li><a href="https://docs.spring.io/spring-boot/3.5/reference/packaging/class-data-sharing.html" target="_blank" rel="noopener">Class Data Sharing</a> — Chia sẻ dữ liệu lớp (CDS) để giảm thời gian khởi động.</li>
+        <li><a href="https://docs.spring.io/spring-boot/3.5/reference/packaging/aot.html" target="_blank" rel="noopener">Ahead-of-Time Processing With the JVM</a> — Xử lý AOT khi chạy trên JVM.</li>
+        <li><a href="https://docs.spring.io/spring-boot/3.5/reference/packaging/native-image/index.html" target="_blank" rel="noopener">GraalVM Native Images</a> — Đóng gói thành <em>native image</em> với GraalVM.</li>
+        <li><a href="https://docs.spring.io/spring-boot/3.5/reference/packaging/checkpoint-restore.html" target="_blank" rel="noopener">Checkpoint and Restore With the JVM</a> — Checkpoint &amp; Restore (CRaC) trên JVM.</li>
+        <li><a href="https://docs.spring.io/spring-boot/3.5/reference/packaging/container-images/index.html" target="_blank" rel="noopener">Container Images</a> — Tạo <em>container image</em> (Docker/OCI).</li>
+      </ul>
+    </div>
+
+    <div class="admonition note">
+      <p>
+        <strong>Lưu ý:</strong> Spring Boot hỗ trợ tạo cả <em>executable jar</em> (jar có thể chạy
+        trực tiếp bằng <code>java -jar</code>) và <em>executable war</em> thông qua các plugin
+        build chính thức. Với Maven, sử dụng <code>spring-boot-maven-plugin</code> với mục tiêu
+        <code>repackage</code>; với Gradle, sử dụng <code>org.springframework.boot</code> plugin và
+        tác vụ <code>bootJar</code>. Phụ thuộc phiên bản được quản lý nhất quán nhờ <em>BOM</em>
+        <code>spring-boot-dependencies</code>.
+      </p>
+    </div>
+
+    <nav id="page-nav" class="page-nav" aria-label="Điều hướng trang"></nav>
+  </main>
+</div>
+
+<footer id="site-footer" class="site-footer"></footer>
+
+</body>
+</html>

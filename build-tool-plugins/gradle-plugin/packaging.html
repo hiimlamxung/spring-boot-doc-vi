@@ -1,0 +1,459 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Packaging Executable Archives - Gradle Plugin - Spring Boot 3.5.14 (Tiếng Việt)</title>
+<meta name="description" content="Bản dịch tiếng Việt của tài liệu Spring Boot 3.5.14 - Gradle Plugin: Packaging">
+<link rel="stylesheet" href="../../styles.css">
+<script src="../../nav.js" defer></script>
+<script src="../../app.js" defer></script>
+</head>
+<body data-page="build-tool-plugins/gradle-plugin/packaging.html">
+
+<header id="site-header" class="site-header"></header>
+
+<div class="layout">
+  <aside id="sidebar" class="sidebar" aria-label="Mục lục"></aside>
+
+  <main class="main">
+    <h1>Packaging Executable Archives</h1>
+
+    <p>Spring Boot Gradle Plugin có thể tạo ra các <em>executable archive</em> (file JAR và WAR) chứa toàn bộ dependency của ứng dụng, có thể chạy trực tiếp bằng lệnh <code>java -jar</code>.</p>
+
+    <h2 id="packaging-executable-jars">Packaging Executable JARs (Đóng gói JAR có thể thực thi)</h2>
+
+    <p>Plugin định nghĩa task <code>bootJar</code> dùng để đóng gói executable JAR.</p>
+
+    <ul>
+      <li>Task này được tạo tự động khi plugin <code>java</code> được áp dụng.</li>
+      <li>Là một instance của <a href="api/java/org/springframework/boot/gradle/tasks/bundling/BootJar.html"><code>BootJar</code></a>.</li>
+      <li>Task <code>assemble</code> tự động phụ thuộc vào <code>bootJar</code>, vì vậy chạy <code>assemble</code> hoặc <code>build</code> cũng sẽ chạy <code>bootJar</code>.</li>
+    </ul>
+
+    <h2 id="packaging-executable-wars">Packaging Executable WARs (Đóng gói WAR có thể thực thi)</h2>
+
+    <p>Plugin định nghĩa task <code>bootWar</code> dùng để đóng gói executable WAR.</p>
+
+    <ul>
+      <li>Task này được tạo tự động khi plugin <code>war</code> được áp dụng.</li>
+      <li>Là một instance của <a href="api/java/org/springframework/boot/gradle/tasks/bundling/BootWar.html"><code>BootWar</code></a>.</li>
+      <li>Task <code>assemble</code> tự động phụ thuộc vào <code>bootWar</code>.</li>
+    </ul>
+
+    <h3 id="packaging-executable-and-deployable-wars">Packaging Executable and Deployable WARs (WAR vừa thực thi vừa deploy được)</h3>
+
+    <p>Để đóng gói WAR vừa có thể thực thi (<code>java -jar</code>) vừa có thể deploy lên servlet container bên ngoài, các dependency của embedded servlet container nên được thêm vào configuration <code>providedRuntime</code>:</p>
+
+    <p><strong>Groovy:</strong></p>
+<pre><code>dependencies {
+    implementation('org.springframework.boot:spring-boot-starter-web')
+    providedRuntime('org.springframework.boot:spring-boot-starter-tomcat')
+}
+</code></pre>
+
+    <p><strong>Kotlin:</strong></p>
+<pre><code>dependencies {
+    implementation("org.springframework.boot:spring-boot-starter-web")
+    providedRuntime("org.springframework.boot:spring-boot-starter-tomcat")
+}
+</code></pre>
+
+    <p>Cách này đảm bảo các dependency được đóng gói vào <code>WEB-INF/lib-provided</code>, không xung đột với servlet container bên ngoài. Nên dùng <code>providedRuntime</code> thay vì <code>compileOnly</code> của Gradle, vì <code>compileOnly</code> không nằm trong test classpath, dẫn đến các integration test web bị thất bại.</p>
+
+    <h2 id="packaging-executable-and-plain-archives">Packaging Executable and Plain Archives (Đóng gói cả executable và plain archive)</h2>
+
+    <p>Mặc định, khi đã cấu hình các task <code>bootJar</code> hoặc <code>bootWar</code>, các task <code>jar</code> hoặc <code>war</code> sẽ dùng <code>plain</code> làm classifier mặc định cho archive. Điều này cho phép cả executable archive và plain archive được build cùng lúc.</p>
+
+    <h3 id="option-1-configure-classifiers">Cách 1: Cấu hình classifier</h3>
+
+    <p>Nếu muốn dùng classifier khác, có thể cấu hình như sau:</p>
+
+    <p><strong>Groovy:</strong></p>
+<pre><code>tasks.named("bootJar") {
+    archiveClassifier = 'boot'
+}
+
+tasks.named("jar") {
+    archiveClassifier = ''
+}
+</code></pre>
+
+    <p><strong>Kotlin:</strong></p>
+<pre><code>tasks.named&lt;BootJar&gt;("bootJar") {
+    archiveClassifier.set("boot")
+}
+
+tasks.named&lt;Jar&gt;("jar") {
+    archiveClassifier.set("")
+}
+</code></pre>
+
+    <h3 id="option-2-disable-plain-archive">Cách 2: Tắt plain archive</h3>
+
+    <p>Nếu chỉ muốn tạo executable archive, có thể tắt task <code>jar</code> hoặc <code>war</code>:</p>
+
+    <p><strong>Groovy:</strong></p>
+<pre><code>tasks.named("jar") {
+    enabled = false
+}
+</code></pre>
+
+    <p><strong>Kotlin:</strong></p>
+<pre><code>tasks.named&lt;Jar&gt;("jar") {
+    enabled = false
+}
+</code></pre>
+
+    <div class="admonition warn">
+      <p><strong>Lưu ý:</strong> Không nên tắt task <code>jar</code> khi tạo native image. Xem thêm <a href="https://github.com/spring-projects/spring-boot/issues/33238">spring-projects/spring-boot#33238</a>.</p>
+    </div>
+
+    <h2 id="configuring-executable-archive-packaging">Configuring Executable Archive Packaging (Cấu hình đóng gói executable archive)</h2>
+
+    <p><code>BootJar</code> và <code>BootWar</code> là các subclass của task <code>Jar</code> và <code>War</code> tiêu chuẩn trong Gradle, nên hỗ trợ tất cả các tuỳ chọn cấu hình tiêu chuẩn cộng thêm các tuỳ chọn dành riêng cho executable archive.</p>
+
+    <h3 id="configuring-the-main-class">Configuring the Main Class (Cấu hình main class)</h3>
+
+    <p>Mặc định, executable archive's main class được tự động xác định bằng cách tìm class có method <code>public static void main(String[])</code> trong main source set's output.</p>
+
+    <p>Main class cũng có thể được cấu hình tường minh bằng nhiều cách:</p>
+
+    <p><strong>Cách 1: Dùng property <code>mainClass</code> của task</strong></p>
+
+    <p><strong>Groovy:</strong></p>
+<pre><code>tasks.named("bootJar") {
+    mainClass = 'com.example.ExampleApplication'
+}
+</code></pre>
+
+    <p><strong>Kotlin:</strong></p>
+<pre><code>tasks.named&lt;BootJar&gt;("bootJar") {
+    mainClass.set("com.example.ExampleApplication")
+}
+</code></pre>
+
+    <p><strong>Cách 2: Dùng property <code>mainClass</code> của Spring Boot DSL</strong></p>
+
+    <p><strong>Groovy:</strong></p>
+<pre><code>springBoot {
+    mainClass = 'com.example.ExampleApplication'
+}
+</code></pre>
+
+    <p><strong>Kotlin:</strong></p>
+<pre><code>springBoot {
+    mainClass.set("com.example.ExampleApplication")
+}
+</code></pre>
+
+    <p><strong>Cách 3: Dùng property <code>mainClass</code> của application plugin (nếu được áp dụng)</strong></p>
+
+    <p><strong>Groovy:</strong></p>
+<pre><code>application {
+    mainClass = 'com.example.ExampleApplication'
+}
+</code></pre>
+
+    <p><strong>Kotlin:</strong></p>
+<pre><code>application {
+    mainClass.set("com.example.ExampleApplication")
+}
+</code></pre>
+
+    <p><strong>Cách 4: Dùng manifest attribute <code>Start-Class</code></strong></p>
+
+    <p><strong>Groovy:</strong></p>
+<pre><code>tasks.named("bootJar") {
+    manifest {
+        attributes 'Start-Class': 'com.example.ExampleApplication'
+    }
+}
+</code></pre>
+
+    <p><strong>Kotlin:</strong></p>
+<pre><code>tasks.named&lt;BootJar&gt;("bootJar") {
+    manifest {
+        attributes("Start-Class" to "com.example.ExampleApplication")
+    }
+}
+</code></pre>
+
+    <div class="admonition note">
+      <p><strong>Lưu ý về main class viết bằng Kotlin:</strong> Nếu main class được viết bằng Kotlin, cần dùng tên class Java được sinh ra. Mặc định tên này là tên class Kotlin với hậu tố <code>Kt</code>. Ví dụ, <code>ExampleApplication</code> sẽ trở thành <code>ExampleApplicationKt</code>. Nếu dùng annotation <code>@JvmName</code> để đặt tên khác, hãy dùng tên đó.</p>
+    </div>
+
+    <h3 id="including-development-only-dependencies">Including Development-only Dependencies (Bao gồm dependency chỉ dành cho development)</h3>
+
+    <p>Mặc định, tất cả dependency được khai báo trong configuration <code>developmentOnly</code> sẽ bị loại trừ khỏi executable archive.</p>
+
+    <p>Nếu muốn bao gồm chúng trong archive, hãy cấu hình classpath của task <code>BootJar</code> hoặc <code>BootWar</code> để thêm configuration đó vào, ví dụ với <code>BootWar</code>:</p>
+
+    <p><strong>Groovy:</strong></p>
+<pre><code>tasks.named("bootWar") {
+    classpath configurations.developmentOnly
+}
+</code></pre>
+
+    <p><strong>Kotlin:</strong></p>
+<pre><code>tasks.named&lt;BootWar&gt;("bootWar") {
+    classpath(configurations["developmentOnly"])
+}
+</code></pre>
+
+    <h3 id="configuring-libraries-that-require-unpacking">Configuring Libraries that Require Unpacking (Cấu hình thư viện cần unpack)</h3>
+
+    <p>Hầu hết các thư viện có thể được dùng trực tiếp khi nested (lồng) bên trong một executable archive, tuy nhiên với một số thư viện thì có thể có vấn đề. Ví dụ, JRuby bao gồm jar lồng nhau bên trong nó, mong muốn rằng <code>jruby-complete.jar</code> luôn có thể truy cập được trực tiếp trên hệ thống file.</p>
+
+    <p>Để xử lý các thư viện có vấn đề như vậy, có thể cấu hình executable archive để unpack (giải nén) các nested jar nhất định ra một thư mục tạm khi executable archive được chạy. Có thể chỉ định các thư viện cần unpack bằng Ant-style pattern khớp với tên file của dependency:</p>
+
+    <p><strong>Groovy:</strong></p>
+<pre><code>tasks.named("bootJar") {
+    requiresUnpack '**/jruby-complete-*.jar'
+}
+</code></pre>
+
+    <p><strong>Kotlin:</strong></p>
+<pre><code>tasks.named&lt;BootJar&gt;("bootJar") {
+    requiresUnpack("**/jruby-complete-*.jar")
+}
+</code></pre>
+
+    <p>Để kiểm soát chi tiết hơn, có thể dùng closure nhận một <code>FileTreeElement</code> và trả về <code>boolean</code> chỉ ra có cần unpack hay không:</p>
+
+    <p><strong>Groovy:</strong></p>
+<pre><code>tasks.named("bootJar") {
+    requiresUnpack { FileTreeElement element -&gt;
+        element.path.endsWith('.jar')
+    }
+}
+</code></pre>
+
+    <h3 id="making-an-archive-fully-executable">Making an Archive Fully Executable (Tạo archive thực thi hoàn toàn)</h3>
+
+    <p>Spring Boot cung cấp hỗ trợ cho fully executable archive. Một fully executable archive có thể được chạy như bất kỳ shell script nào trên các hệ thống Unix-like. Một shell script được prepend (gắn) trước nội dung file. Hiện tại, một số tool không chấp nhận format này nên bạn có thể không phải lúc nào cũng dùng được kỹ thuật này. Ví dụ, <code>jar -xf</code> có thể không trích xuất được fully executable jar hoặc war.</p>
+
+    <p>Khuyến nghị là chỉ tạo archive fully executable nếu bạn dự định thực thi nó trực tiếp, thay vì chạy bằng <code>java -jar</code> hoặc deploy lên servlet container.</p>
+
+    <p>Để tạo archive fully executable, hãy bật property <code>launchScript</code>:</p>
+
+    <p><strong>Groovy:</strong></p>
+<pre><code>tasks.named("bootJar") {
+    launchScript()
+}
+</code></pre>
+
+    <p><strong>Kotlin:</strong></p>
+<pre><code>tasks.named&lt;BootJar&gt;("bootJar") {
+    launchScript()
+}
+</code></pre>
+
+    <p>Cách này sẽ thêm Spring Boot's default launch script vào archive. Default launch script bao gồm một số property với các giá trị mặc định hợp lý. Các giá trị này có thể được tuỳ biến bằng property <code>properties</code>:</p>
+
+    <p><strong>Groovy:</strong></p>
+<pre><code>tasks.named("bootJar") {
+    launchScript {
+        properties 'logFilename': 'example-app.log'
+    }
+}
+</code></pre>
+
+    <p><strong>Kotlin:</strong></p>
+<pre><code>tasks.named&lt;BootJar&gt;("bootJar") {
+    launchScript {
+        properties(mapOf("logFilename" to "example-app.log"))
+    }
+}
+</code></pre>
+
+    <p>Nếu default launch script không đáp ứng nhu cầu, có thể dùng property <code>script</code> để cung cấp custom launch script:</p>
+
+    <p><strong>Groovy:</strong></p>
+<pre><code>tasks.named("bootJar") {
+    launchScript {
+        script = file('src/custom.script')
+    }
+}
+</code></pre>
+
+    <p><strong>Kotlin:</strong></p>
+<pre><code>tasks.named&lt;BootJar&gt;("bootJar") {
+    launchScript {
+        script = file("src/custom.script")
+    }
+}
+</code></pre>
+
+    <h3 id="using-the-propertieslauncher">Using the PropertiesLauncher (Sử dụng PropertiesLauncher)</h3>
+
+    <p>Để dùng <code>PropertiesLauncher</code> để chạy executable archive, hãy cấu hình manifest của task để thiết lập attribute <code>Main-Class</code>:</p>
+
+    <p><strong>Groovy:</strong></p>
+<pre><code>tasks.named("bootWar") {
+    manifest {
+        attributes 'Main-Class': 'org.springframework.boot.loader.launch.PropertiesLauncher'
+    }
+}
+</code></pre>
+
+    <p><strong>Kotlin:</strong></p>
+<pre><code>tasks.named&lt;BootWar&gt;("bootWar") {
+    manifest {
+        attributes("Main-Class" to "org.springframework.boot.loader.launch.PropertiesLauncher")
+    }
+}
+</code></pre>
+
+    <h3 id="packaging-layered-jar-or-war">Packaging Layered JAR or WAR (Đóng gói layered JAR hoặc WAR)</h3>
+
+    <p>Mặc định, plugin <code>bootJar</code> tạo ra một archive bao gồm các class của ứng dụng và tất cả dependency của nó trong <code>BOOT-INF/classes</code> và <code>BOOT-INF/lib</code> tương ứng. Tương tự với plugin <code>bootWar</code>, archive sẽ có các class của ứng dụng trong <code>WEB-INF/classes</code> và dependency trong <code>WEB-INF/lib</code> và <code>WEB-INF/lib-provided</code>. Trong các trường hợp cần tách nội dung đó ra để có thể đặt vào các layer khác nhau (ví dụ khi build Docker image), Spring Boot plugin hỗ trợ thêm <em>layer index</em> vào archive. Mặc định, các layer được hỗ trợ là:</p>
+
+    <ul>
+      <li><code>dependencies</code>: cho mọi dependency thông thường mà version không chứa <code>SNAPSHOT</code>.</li>
+      <li><code>spring-boot-loader</code>: cho các class JAR loader.</li>
+      <li><code>snapshot-dependencies</code>: cho mọi dependency thông thường mà version chứa <code>SNAPSHOT</code>.</li>
+      <li><code>application</code>: cho project dependencies, application classes và resource.</li>
+    </ul>
+
+    <p>Layer được sắp xếp theo thứ tự chúng nên được thêm vào Docker/OCI image. Trật tự này quan trọng vì nó quyết định khả năng cache giữa các phần khác nhau của ứng dụng khi có thay đổi. Ví dụ, application code có khả năng thay đổi cao hơn các dependency của nó, do đó nó được đặt trong một layer riêng và là layer cuối cùng. Ngược lại, các dependency thông thường ít thay đổi hơn nên được đặt trong layer đầu tiên.</p>
+
+    <h4 id="disable-layering">Tắt layering</h4>
+
+    <p>Để tắt layering, có thể cấu hình như sau:</p>
+
+    <p><strong>Groovy:</strong></p>
+<pre><code>tasks.named("bootJar") {
+    layered {
+        enabled = false
+    }
+}
+</code></pre>
+
+    <p><strong>Kotlin:</strong></p>
+<pre><code>tasks.named&lt;BootJar&gt;("bootJar") {
+    layered {
+        enabled.set(false)
+    }
+}
+</code></pre>
+
+    <h4 id="exclude-jarmode-tools">Loại trừ <code>spring-boot-jarmode-tools</code></h4>
+
+    <p>Khi layered archive được tạo, dependency <code>spring-boot-jarmode-tools</code> sẽ được thêm vào archive làm dependency. Với dependency này nằm trên classpath, có thể chạy ứng dụng ở chế độ đặc biệt cho phép quy trình bootstrap (khởi tạo) thực hiện một việc khác với ứng dụng của bạn (ví dụ trích xuất các layer). Nếu muốn loại trừ dependency này, có thể làm như sau:</p>
+
+    <p><strong>Groovy:</strong></p>
+<pre><code>tasks.named("bootJar") {
+    includeTools = false
+}
+</code></pre>
+
+    <p><strong>Kotlin:</strong></p>
+<pre><code>tasks.named&lt;BootJar&gt;("bootJar") {
+    includeTools.set(false)
+}
+</code></pre>
+
+    <h4 id="custom-layers-configuration">Custom Layers Configuration (Cấu hình layer tuỳ chỉnh)</h4>
+
+    <p>Tuỳ thuộc vào ứng dụng của bạn, có thể bạn muốn chia tách thêm các layer. Ví dụ, có thể bạn muốn các custom company-specific dependency nằm trong một layer riêng. Cấu trúc layer mới có thể được định nghĩa trong build configuration với một custom layered configuration:</p>
+
+    <p><strong>Groovy:</strong></p>
+<pre><code>tasks.named("bootJar") {
+    layered {
+        application {
+            intoLayer("spring-boot-loader") {
+                include "org/springframework/boot/loader/**"
+            }
+            intoLayer("application")
+        }
+        dependencies {
+            intoLayer("application") {
+                includeProjectDependencies()
+            }
+            intoLayer("snapshot-dependencies") {
+                include "*:*:*SNAPSHOT"
+            }
+            intoLayer("dependencies")
+        }
+        layerOrder = ["dependencies", "spring-boot-loader", "snapshot-dependencies", "application"]
+    }
+}
+</code></pre>
+
+    <p><strong>Kotlin:</strong></p>
+<pre><code>tasks.named&lt;BootJar&gt;("bootJar") {
+    layered {
+        application {
+            intoLayer("spring-boot-loader") {
+                include("org/springframework/boot/loader/**")
+            }
+            intoLayer("application")
+        }
+        dependencies {
+            intoLayer("application") {
+                includeProjectDependencies()
+            }
+            intoLayer("snapshot-dependencies") {
+                include("*:*:*SNAPSHOT")
+            }
+            intoLayer("dependencies")
+        }
+        layerOrder.set(listOf("dependencies", "spring-boot-loader", "snapshot-dependencies", "application"))
+    }
+}
+</code></pre>
+
+    <p>Cấu hình DSL trên gồm 3 phần:</p>
+
+    <ul>
+      <li>Closure <code>application</code> định nghĩa cách application classes và resource sẽ được layer như thế nào.</li>
+      <li>Closure <code>dependencies</code> định nghĩa cách dependencies sẽ được layer như thế nào.</li>
+      <li>Method <code>layerOrder</code> định nghĩa thứ tự ghi các layer.</li>
+    </ul>
+
+    <p>Các call lồng <code>intoLayer</code> được dùng bên trong <code>application</code> và <code>dependencies</code> để gán nội dung cho một layer. Các call này được đánh giá theo thứ tự, từ trên xuống dưới. Bất kỳ nội dung nào không được claim (yêu cầu) bởi <code>intoLayer</code> trước đó vẫn sẽ có sẵn cho các <code>intoLayer</code> sau xem xét.</p>
+
+    <p><code>intoLayer</code> claim nội dung bằng <code>include</code> và <code>exclude</code> call. Closure <code>application</code> dùng Ant-style path matching cho biểu thức include/exclude. Section <code>dependencies</code> dùng pattern <code>group:artifact[:version]</code>. Nó cũng cung cấp các method <code>includeProjectDependencies()</code> và <code>excludeProjectDependencies()</code> có thể được dùng để bao gồm hoặc loại trừ project dependency.</p>
+
+    <p>Nếu không có call <code>include</code>, tất cả nội dung (chưa được claim bởi <code>intoLayer</code> trước đó) sẽ được xem xét. Nếu không có call <code>exclude</code>, sẽ không có exclusion nào áp dụng.</p>
+
+    <p>Quan sát ví dụ về closure <code>dependencies</code>, có thể thấy <code>intoLayer</code> đầu tiên sẽ claim tất cả project dependency cho layer <code>application</code>, <code>intoLayer</code> tiếp theo sẽ claim tất cả SNAPSHOT dependency cho layer <code>snapshot-dependencies</code>. <code>intoLayer</code> cuối cùng sẽ claim mọi thứ còn lại (dependency không phải project và không có version chứa SNAPSHOT) cho layer <code>dependencies</code>.</p>
+
+    <p><code>layerOrder</code> dùng để chỉ định thứ tự các layer được ghi. Thứ tự thường khác với thứ tự định nghĩa <code>intoLayer</code> nhưng phải bao phủ tất cả layer được tham chiếu trong các call <code>intoLayer</code>.</p>
+
+    <h2 id="reproducible-builds">Reproducible Builds (Build có thể tái tạo)</h2>
+
+    <p>Các task <code>bootJar</code> và <code>bootWar</code> được cấu hình mặc định để tạo ra reproducible archive. Điều này có nghĩa là một build cùng source và cùng dependency sẽ luôn tạo ra cùng một archive byte-for-byte. Hành vi này được kiểm soát bằng cách thiết lập property <code>preserveFileTimestamps</code> thành <code>false</code> và <code>reproducibleFileOrder</code> thành <code>true</code>. Nếu cần, có thể tắt hành vi này bằng cách cấu hình các property một cách tường minh:</p>
+
+    <p><strong>Groovy:</strong></p>
+<pre><code>tasks.named("bootJar") {
+    preserveFileTimestamps = true
+    reproducibleFileOrder = false
+}
+</code></pre>
+
+    <p><strong>Kotlin:</strong></p>
+<pre><code>tasks.named&lt;BootJar&gt;("bootJar") {
+    preserveFileTimestamps = true
+    reproducibleFileOrder = false
+}
+</code></pre>
+
+    <h2 id="related-documentation">Tài liệu liên quan</h2>
+
+    <ul>
+      <li><a href="managing-dependencies.html">Managing Dependencies</a></li>
+      <li><a href="packaging-oci-image.html">Packaging OCI Images</a></li>
+      <li><a href="../../reference/using/packaging-for-production.html">Spring Boot Reference: Packaging Your Application for Production</a></li>
+      <li><a href="../../specification/executable-jar/index.html">Spring Boot Reference: The Executable JAR Format</a></li>
+    </ul>
+
+    <nav id="page-nav" class="page-nav" aria-label="Điều hướng trang"></nav>
+  </main>
+</div>
+
+<footer id="site-footer" class="site-footer"></footer>
+
+</body>
+</html>

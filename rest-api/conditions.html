@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Conditions Evaluation Report (conditions) - Actuator REST APIs - Spring Boot 3.5.14 (Tiếng Việt)</title>
+<meta name="description" content="Bản dịch tiếng Việt của tài liệu Spring Boot 3.5.14 - Actuator endpoint: Conditions">
+<link rel="stylesheet" href="../styles.css">
+<script src="../nav.js" defer></script>
+<script src="../app.js" defer></script>
+</head>
+<body data-page="rest-api/conditions.html">
+
+<header id="site-header" class="site-header"></header>
+
+<div class="layout">
+  <aside id="sidebar" class="sidebar" aria-label="Mục lục"></aside>
+
+  <main class="main">
+    <h1>Conditions Evaluation Report (conditions)</h1>
+
+    <!-- NỘI DUNG -->
+
+    <section id="overview">
+      <h2>Tổng quan</h2>
+      <p>
+        <code>conditions</code> endpoint cung cấp thông tin về quá trình đánh giá các <em>conditions</em> (điều kiện) trên các configuration class và auto-configuration class.
+      </p>
+      <div class="admonition admonition-note">
+        <p>
+          Báo cáo bao gồm <strong>positive matches</strong> (các điều kiện đã khớp), <strong>negative matches</strong> (các điều kiện không khớp) và <strong>unconditional classes</strong> (các class auto-configuration không có điều kiện).
+        </p>
+      </div>
+    </section>
+
+    <section id="retrieving-the-report">
+      <h2>Truy xuất Báo cáo (Retrieving the Report)</h2>
+      <p>
+        Để truy xuất báo cáo, hãy thực hiện một <code>GET</code> request tới <code>/actuator/conditions</code>.
+      </p>
+
+      <h3 id="example-request">Ví dụ Request</h3>
+      <pre><code>$ curl 'http://localhost:8080/actuator/conditions' -i -X GET</code></pre>
+
+      <h3 id="example-response">Ví dụ Response</h3>
+      <pre><code>HTTP/1.1 200 OK
+Content-Type: application/vnd.spring-boot.actuator.v3+json
+Content-Length: 3326
+
+{
+  "contexts" : {
+    "application" : {
+      "positiveMatches" : {
+        "EndpointAutoConfiguration#propertiesEndpointAccessResolver" : [ {
+          "condition" : "OnBeanCondition",
+          "message" : "@ConditionalOnMissingBean (types: org.springframework.boot.actuate.endpoint.EndpointAccessResolver; SearchStrategy: all) did not find any beans"
+        } ],
+        "EndpointAutoConfiguration#endpointOperationParameterMapper" : [ {
+          "condition" : "OnBeanCondition",
+          "message" : "@ConditionalOnMissingBean (types: org.springframework.boot.actuate.endpoint.invoke.ParameterValueMapper; SearchStrategy: all) did not find any beans"
+        } ],
+        "EndpointAutoConfiguration#endpointCachingOperationInvokerAdvisor" : [ {
+          "condition" : "OnBeanCondition",
+          "message" : "@ConditionalOnMissingBean (types: org.springframework.boot.actuate.endpoint.invoker.cache.CachingOperationInvokerAdvisor; SearchStrategy: all) did not find any beans"
+        } ]
+      },
+      "negativeMatches" : {
+        "WebFluxEndpointManagementContextConfiguration" : {
+          "notMatched" : [ {
+            "condition" : "OnWebApplicationCondition",
+            "message" : "not a reactive web application"
+          } ],
+          "matched" : [ {
+            "condition" : "OnClassCondition",
+            "message" : "@ConditionalOnClass found required classes 'org.springframework.web.reactive.DispatcherHandler', 'org.springframework.http.server.reactive.HttpHandler'"
+          } ]
+        },
+        "GsonHttpMessageConvertersConfiguration.GsonHttpMessageConverterConfiguration" : {
+          "notMatched" : [ {
+            "condition" : "GsonHttpMessageConvertersConfiguration.PreferGsonOrJacksonAndJsonbUnavailableCondition",
+            "message" : "AnyNestedCondition 0 matched 2 did not; NestedCondition on GsonHttpMessageConvertersConfiguration.PreferGsonOrJacksonAndJsonbUnavailableCondition.JacksonJsonbUnavailable NoneNestedConditions 1 matched 1 did not; NestedCondition on GsonHttpMessageConvertersConfiguration.JacksonAndJsonbUnavailableCondition.JsonbPreferred @ConditionalOnPreferredJsonMapper JSONB no property was configured and Jackson is the default; NestedCondition on GsonHttpMessageConvertersConfiguration.JacksonAndJsonbUnavailableCondition.JacksonAvailable @ConditionalOnBean (types: org.springframework.http.converter.json.MappingJackson2HttpMessageConverter; SearchStrategy: all) found bean 'mappingJackson2HttpMessageConverter'; NestedCondition on GsonHttpMessageConvertersConfiguration.PreferGsonOrJacksonAndJsonbUnavailableCondition.GsonPreferred @ConditionalOnPreferredJsonMapper GSON no property was configured and Jackson is the default"
+          } ],
+          "matched" : [ ]
+        },
+        "WebMvcEndpointManagementContextConfiguration#managementHealthEndpointWebMvcHandlerMapping" : {
+          "notMatched" : [ {
+            "condition" : "OnManagementPortCondition",
+            "message" : "Management Port actual port type (SAME) did not match required type (DIFFERENT)"
+          } ],
+          "matched" : [ ]
+        }
+      },
+      "unconditionalClasses" : [ "org.springframework.boot.autoconfigure.context.PropertyPlaceholderAutoConfiguration", "org.springframework.boot.actuate.autoconfigure.endpoint.EndpointAutoConfiguration" ]
+    }
+  }
+}</code></pre>
+    </section>
+
+    <section id="response-structure">
+      <h2>Cấu trúc Response (Response Structure)</h2>
+      <p>Response chứa chi tiết về kết quả đánh giá <em>conditions</em>. Bảng sau mô tả các trường trong response:</p>
+      <table>
+        <thead>
+          <tr>
+            <th>Path</th>
+            <th>Type</th>
+            <th>Mô tả</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><code>contexts</code></td>
+            <td><code>Object</code></td>
+            <td>Các application context, được khóa theo id.</td>
+          </tr>
+          <tr>
+            <td><code>contexts.*.positiveMatches</code></td>
+            <td><code>Object</code></td>
+            <td>Các class và method có <em>conditions</em> đã khớp (positive matches).</td>
+          </tr>
+          <tr>
+            <td><code>contexts.*.positiveMatches.*.[].condition</code></td>
+            <td><code>String</code></td>
+            <td>Tên của <em>condition</em>.</td>
+          </tr>
+          <tr>
+            <td><code>contexts.*.positiveMatches.*.[].message</code></td>
+            <td><code>String</code></td>
+            <td>Chi tiết về lý do tại sao <em>condition</em> được khớp.</td>
+          </tr>
+          <tr>
+            <td><code>contexts.*.negativeMatches</code></td>
+            <td><code>Object</code></td>
+            <td>Các class và method có <em>conditions</em> không khớp (negative matches).</td>
+          </tr>
+          <tr>
+            <td><code>contexts.*.negativeMatches.*.notMatched</code></td>
+            <td><code>Array</code></td>
+            <td>Các <em>conditions</em> không được khớp.</td>
+          </tr>
+          <tr>
+            <td><code>contexts.*.negativeMatches.*.notMatched.[].condition</code></td>
+            <td><code>String</code></td>
+            <td>Tên của <em>condition</em>.</td>
+          </tr>
+          <tr>
+            <td><code>contexts.*.negativeMatches.*.notMatched.[].message</code></td>
+            <td><code>String</code></td>
+            <td>Chi tiết về lý do tại sao <em>condition</em> không được khớp.</td>
+          </tr>
+          <tr>
+            <td><code>contexts.*.negativeMatches.*.matched</code></td>
+            <td><code>Array</code></td>
+            <td>Các <em>conditions</em> đã được khớp.</td>
+          </tr>
+          <tr>
+            <td><code>contexts.*.negativeMatches.*.matched.[].condition</code></td>
+            <td><code>String</code></td>
+            <td>Tên của <em>condition</em>.</td>
+          </tr>
+          <tr>
+            <td><code>contexts.*.negativeMatches.*.matched.[].message</code></td>
+            <td><code>String</code></td>
+            <td>Chi tiết về lý do tại sao <em>condition</em> được khớp.</td>
+          </tr>
+          <tr>
+            <td><code>contexts.*.unconditionalClasses</code></td>
+            <td><code>Array</code></td>
+            <td>Tên các <em>unconditional</em> auto-configuration class (auto-configuration không có điều kiện), nếu có.</td>
+          </tr>
+          <tr>
+            <td><code>contexts.*.parentId</code></td>
+            <td><code>String</code></td>
+            <td>Id của application context cha (parent), nếu có.</td>
+          </tr>
+        </tbody>
+      </table>
+    </section>
+
+    <nav id="page-nav" class="page-nav" aria-label="Điều hướng trang"></nav>
+  </main>
+</div>
+
+<footer id="site-footer" class="site-footer"></footer>
+
+</body>
+</html>

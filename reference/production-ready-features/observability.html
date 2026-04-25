@@ -1,0 +1,283 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Observability - Spring Boot 3.5.14 (Tiếng Việt)</title>
+<meta name="description" content="Bản dịch tiếng Việt của tài liệu Spring Boot 3.5.14 - Observability">
+<link rel="stylesheet" href="../../styles.css">
+<script src="../../nav.js" defer></script>
+<script src="../../app.js" defer></script>
+</head>
+<body data-page="reference/production-ready-features/observability.html">
+
+<header id="site-header" class="site-header"></header>
+
+<div class="layout">
+  <aside id="sidebar" class="sidebar" aria-label="Mục lục"></aside>
+
+  <main class="main">
+    <h1>Observability</h1>
+
+    <p>Observability (khả năng quan sát) là khả năng quan sát trạng thái nội bộ của một hệ thống đang chạy từ bên ngoài. Nó bao gồm ba trụ cột: <strong>logging</strong> (ghi nhật ký), <strong>metrics</strong> (chỉ số đo lường) và <strong>traces</strong> (dấu vết).</p>
+
+    <p>Đối với metrics và traces, Spring Boot sử dụng <a href="https://docs.micrometer.io/micrometer/reference/1.15/observation" target="_blank" rel="noopener">Micrometer Observation</a>. Để tạo các Observation tùy chỉnh của riêng bạn (cái mà sẽ tạo ra metrics và traces), bạn có thể inject một <code>ObservationRegistry</code>.</p>
+
+    <h2 id="custom-observation">Tạo Observation tùy chỉnh</h2>
+
+    <div class="code-tabs">
+      <div class="code-tab" data-lang="Java">
+<pre><code>import io.micrometer.observation.Observation;
+import io.micrometer.observation.ObservationRegistry;
+
+import org.springframework.stereotype.Component;
+
+@Component
+public class MyCustomObservation {
+
+    private final ObservationRegistry observationRegistry;
+
+    public MyCustomObservation(ObservationRegistry observationRegistry) {
+        this.observationRegistry = observationRegistry;
+    }
+
+    public void doSomething() {
+        Observation.createNotStarted("doSomething", this.observationRegistry)
+            .lowCardinalityKeyValue("locale", "en-US")
+            .highCardinalityKeyValue("userId", "42")
+            .observe(() -> {
+                // Thực thi logic nghiệp vụ ở đây
+            });
+    }
+
+}</code></pre>
+      </div>
+      <div class="code-tab" data-lang="Kotlin">
+<pre><code>import io.micrometer.observation.Observation
+import io.micrometer.observation.ObservationRegistry
+import org.springframework.stereotype.Component
+
+@Component
+class MyCustomObservation(private val observationRegistry: ObservationRegistry) {
+
+    fun doSomething() {
+        Observation.createNotStarted("doSomething", observationRegistry)
+            .lowCardinalityKeyValue("locale", "en-US")
+            .highCardinalityKeyValue("userId", "42")
+            .observe {
+                // Thực thi logic nghiệp vụ ở đây
+            }
+    }
+
+}</code></pre>
+      </div>
+    </div>
+
+    <div class="admonition note">
+      <p><strong>Ghi chú:</strong> Các tag có cardinality thấp (low cardinality) sẽ được thêm vào cả metrics và traces, trong khi các tag có cardinality cao (high cardinality) chỉ được thêm vào traces.</p>
+    </div>
+
+    <p>Các bean thuộc các loại sau đây sẽ được tự động đăng ký vào <code>ObservationRegistry</code>:</p>
+    <ul>
+      <li><code>ObservationPredicate</code></li>
+      <li><code>GlobalObservationConvention</code></li>
+      <li><code>ObservationFilter</code></li>
+      <li><code>ObservationHandler</code></li>
+    </ul>
+
+    <p>Bạn có thể đăng ký thêm các bean kiểu <code>ObservationRegistryCustomizer</code> để tinh chỉnh thêm cho registry.</p>
+
+    <p>Observability cho JDBC có thể được cấu hình thông qua project <a href="https://github.com/jdbc-observations/datasource-micrometer" target="_blank" rel="noopener">Datasource Micrometer</a>, project này cung cấp một Spring Boot starter tự động tạo observation cho các thao tác JDBC.</p>
+
+    <p>Observability cho R2DBC được tích hợp sẵn trong Spring Boot. Để bật nó, hãy thêm dependency <code>io.r2dbc:r2dbc-proxy</code> vào project của bạn.</p>
+
+    <h2 id="context-propagation">Context Propagation (Lan truyền Context)</h2>
+
+    <p>Observability được hỗ trợ bằng thư viện <a href="https://github.com/micrometer-metrics/context-propagation" target="_blank" rel="noopener">Context Propagation</a> để chuyển tiếp các observation qua các luồng (thread) và pipeline phản ứng (reactive).</p>
+
+    <p>Theo mặc định, các giá trị <code>ThreadLocal</code> không được tự động khôi phục trong các reactive operator. Hành vi này được điều khiển bởi thuộc tính <code>spring.reactor.context-propagation</code>, có thể được đặt thành <code>auto</code> để bật tính năng tự động lan truyền.</p>
+
+    <p>Để biết thêm chi tiết, vui lòng xem <a href="https://docs.micrometer.io/context-propagation/reference/index.html" target="_blank" rel="noopener">tài liệu của thư viện Context Propagation</a>.</p>
+
+    <p>Để tránh mất context observability khi chuyển đổi thread khi sử dụng các phương thức <code>@Async</code> và <code>AsyncTaskExecutor</code>, hãy đăng ký <code>ContextPropagatingTaskDecorator</code> trên executor để truyền context, ví dụ như sau:</p>
+
+    <div class="code-tabs">
+      <div class="code-tab" data-lang="Java">
+<pre><code>import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Configuration;
+import org.springframework.core.task.support.ContextPropagatingTaskDecorator;
+
+@Configuration(proxyBeanMethods = false)
+class ContextPropagationConfiguration {
+
+    @Bean
+    ContextPropagatingTaskDecorator contextPropagatingTaskDecorator() {
+        return new ContextPropagatingTaskDecorator();
+    }
+
+}</code></pre>
+      </div>
+      <div class="code-tab" data-lang="Kotlin">
+<pre><code>import org.springframework.context.annotation.Bean
+import org.springframework.context.annotation.Configuration
+import org.springframework.core.task.support.ContextPropagatingTaskDecorator
+
+@Configuration(proxyBeanMethods = false)
+class ContextPropagationConfiguration {
+
+    @Bean
+    fun contextPropagatingTaskDecorator(): ContextPropagatingTaskDecorator {
+        return ContextPropagatingTaskDecorator()
+    }
+
+}</code></pre>
+      </div>
+    </div>
+
+    <h2 id="common-tags">Common Tags (Tag chung)</h2>
+
+    <p>Các common tag thường được dùng để phân tích chi tiết theo chiều (dimensional drill-down) trên môi trường vận hành như host, instance, region, stack, v.v. Common tag được áp dụng cho mọi observation dưới dạng tag có cardinality thấp.</p>
+
+    <div class="code-tabs">
+      <div class="code-tab" data-lang="Properties">
+<pre><code>management.observations.key-values.region=us-east-1
+management.observations.key-values.stack=prod</code></pre>
+      </div>
+      <div class="code-tab" data-lang="YAML">
+<pre><code>management:
+  observations:
+    key-values:
+      region: "us-east-1"
+      stack: "prod"</code></pre>
+      </div>
+    </div>
+
+    <p>Ví dụ trên sẽ thêm tag <code>region</code> và <code>stack</code> vào tất cả observation với các giá trị tương ứng là <code>us-east-1</code> và <code>prod</code>.</p>
+
+    <h2 id="preventing-observations">Ngăn chặn Observation</h2>
+
+    <p>Nếu bạn muốn ngăn chặn việc báo cáo bất kỳ observation nào, bạn có thể sử dụng các thuộc tính <code>management.observations.enable</code>:</p>
+
+    <div class="code-tabs">
+      <div class="code-tab" data-lang="Properties">
+<pre><code>management.observations.enable.denied.prefix=false
+management.observations.enable.another.denied.prefix=false</code></pre>
+      </div>
+      <div class="code-tab" data-lang="YAML">
+<pre><code>management:
+  observations:
+    enable:
+      denied:
+        prefix: false
+      another:
+        denied:
+          prefix: false</code></pre>
+      </div>
+    </div>
+
+    <p>Ví dụ phía trên sẽ ngăn tất cả các observation có tên bắt đầu bằng <code>denied.prefix</code> hoặc <code>another.denied.prefix</code>.</p>
+
+    <div class="admonition tip">
+      <p><strong>Mẹo:</strong> Nếu bạn muốn ngăn Spring Security báo cáo các observation, hãy đặt thuộc tính <code>management.observations.enable.spring.security=false</code>.</p>
+    </div>
+
+    <p>Nếu bạn cần kiểm soát chi tiết hơn, bạn có thể đăng ký các bean kiểu <code>ObservationPredicate</code>. Observation chỉ được báo cáo nếu tất cả các <code>ObservationPredicate</code> trả về <code>true</code> cho observation đó.</p>
+
+    <div class="code-tabs">
+      <div class="code-tab" data-lang="Java">
+<pre><code>import io.micrometer.observation.Observation.Context;
+import io.micrometer.observation.ObservationPredicate;
+
+import org.springframework.stereotype.Component;
+
+@Component
+class MyObservationPredicate implements ObservationPredicate {
+
+    @Override
+    public boolean test(String name, Context context) {
+        return !name.contains("denied");
+    }
+
+}</code></pre>
+      </div>
+      <div class="code-tab" data-lang="Kotlin">
+<pre><code>import io.micrometer.observation.Observation.Context
+import io.micrometer.observation.ObservationPredicate
+import org.springframework.stereotype.Component
+
+@Component
+class MyObservationPredicate : ObservationPredicate {
+
+    override fun test(name: String, context: Context): Boolean {
+        return !name.contains("denied")
+    }
+
+}</code></pre>
+      </div>
+    </div>
+
+    <p><code>MyObservationPredicate</code> ở trên sẽ ngăn tất cả observation có tên chứa chuỗi "denied".</p>
+
+    <h2 id="opentelemetry">Hỗ trợ OpenTelemetry</h2>
+
+    <p>Có nhiều cách để hỗ trợ <a href="https://opentelemetry.io/" target="_blank" rel="noopener">OpenTelemetry</a> trong ứng dụng của bạn:</p>
+    <ul>
+      <li>Sử dụng <a href="https://opentelemetry.io/docs/zero-code/java/agent/" target="_blank" rel="noopener">OpenTelemetry Java Agent</a> hoặc <a href="https://opentelemetry.io/docs/zero-code/java/spring-boot-starter/" target="_blank" rel="noopener">OpenTelemetry Spring Boot Starter</a>, cả hai đều được cộng đồng OTel hỗ trợ.</li>
+      <li>Sử dụng Spring Boot kết hợp với Micrometer và bộ exporter OTLP, được team Spring chính thức hỗ trợ.</li>
+    </ul>
+
+    <p>Module actuator của Spring Boot đi kèm hỗ trợ OpenTelemetry cơ bản. Nó cung cấp một bean kiểu <code>OpenTelemetry</code> và nếu các bean kiểu <code>SdkTracerProvider</code>, <code>ContextPropagators</code>, <code>SdkLoggerProvider</code> hoặc <code>SdkMeterProvider</code> được đăng ký trong application context, chúng sẽ tự động được kết nối với bean <code>OpenTelemetry</code>. Ngoài ra, một bean <code>Resource</code> được tự động cấu hình. Các thuộc tính của <code>Resource</code> tự động cấu hình có thể được cấu hình thông qua thuộc tính <code>management.opentelemetry.resource-attributes</code>.</p>
+
+    <div class="admonition note">
+      <p><strong>Ghi chú:</strong> Nếu bạn đã định nghĩa bean <code>Resource</code> của riêng mình, điều này sẽ không xảy ra.</p>
+    </div>
+
+    <div class="admonition note">
+      <p><strong>Ghi chú:</strong> Spring Boot không cung cấp tự động cấu hình cho metrics hoặc logging của OpenTelemetry. Tự động cấu hình tracing OpenTelemetry chỉ được cung cấp khi sử dụng cùng với <a href="https://docs.spring.io/spring-boot/3.5/reference/actuator/tracing.html" target="_blank" rel="noopener">Micrometer Tracing</a>.</p>
+    </div>
+
+    <p>Một <code>Resource</code> được tự động cấu hình bằng các thuộc tính được cấu hình thông qua property <code>management.opentelemetry.resource-attributes</code>. Các thuộc tính, nếu chưa được đặt, sẽ được mặc định lấy từ biến môi trường <code>OTEL_RESOURCE_ATTRIBUTES</code> và <code>OTEL_SERVICE_NAME</code>, mà OpenTelemetry SDK định nghĩa. Nếu một thuộc tính được đặt thông qua cả thuộc tính cấu hình và biến môi trường, giá trị từ thuộc tính cấu hình sẽ được ưu tiên.</p>
+
+    <div class="code-tabs">
+      <div class="code-tab" data-lang="Properties">
+<pre><code>management.opentelemetry.resource-attributes.service.name=my-service</code></pre>
+      </div>
+      <div class="code-tab" data-lang="YAML">
+<pre><code>management:
+  opentelemetry:
+    resource-attributes:
+      service.name: my-service</code></pre>
+      </div>
+    </div>
+
+    <p>Ví dụ phía trên thêm thuộc tính <code>service.name</code> với giá trị <code>my-service</code> vào <code>Resource</code>.</p>
+
+    <div class="admonition note">
+      <p><strong>Ghi chú:</strong> Biến môi trường <code>OTEL_RESOURCE_ATTRIBUTES</code> nên có định dạng như sau: <code>key1=value1,key2=value2,key3=spring%20boot</code>. Tất cả các giá trị thuộc tính được coi là chuỗi (string). Các ký tự nằm ngoài phạm vi baggage-octet phải được mã hóa percent-encoded.</p>
+    </div>
+
+    <h2 id="annotations">Hỗ trợ Annotation của Micrometer Observation</h2>
+
+    <p>Việc quét các annotation observability có thể được bật bằng cách đặt <code>management.observations.annotations.enabled</code> thành <code>true</code>. Điều này sẽ bật hỗ trợ Micrometer cho annotation <code>@Observed</code>, <code>@Timed</code>, <code>@Counted</code>, <code>@MeterTag</code> và <code>@NewSpan</code>.</p>
+
+    <p>Để biết thêm chi tiết, vui lòng xem:</p>
+    <ul>
+      <li><a href="https://docs.micrometer.io/micrometer/reference/1.15/concepts/timers.html#_the_timed_annotation" target="_blank" rel="noopener">Micrometer (<code>@Timed</code>, <code>@Counted</code>, <code>@MeterTag</code>)</a></li>
+      <li><a href="https://docs.micrometer.io/micrometer/reference/1.15/observation/components.html#micrometer-observation-annotations" target="_blank" rel="noopener">Micrometer Observation (<code>@Observed</code>)</a></li>
+      <li><a href="https://docs.micrometer.io/tracing/reference/1.5/api.html#_aspect_oriented_programming" target="_blank" rel="noopener">Micrometer Tracing (<code>@NewSpan</code>)</a> trong tài liệu Micrometer</li>
+    </ul>
+
+    <p>Spring Boot không cung cấp các dependency cần thiết cho điều này, bạn phải tự mình thêm vào. Cần có <code>org.aspectj:aspectjweaver</code> trên classpath. Bạn có thể thêm thủ công hoặc thông qua starter <code>spring-boot-starter-aop</code>.</p>
+
+    <div class="admonition warn">
+      <p><strong>Cảnh báo:</strong> Nếu bạn chú thích các phương thức/lớp đã được tự động instrumentation, ví dụ <a href="https://docs.spring.io/spring-boot/3.5/reference/actuator/metrics.html#actuator.metrics.supported.spring-data-repository" target="_blank" rel="noopener">Spring Data repository</a> hoặc <a href="https://docs.spring.io/spring-boot/3.5/reference/actuator/metrics.html#actuator.metrics.supported.spring-mvc" target="_blank" rel="noopener">Spring MVC controller</a>, bạn sẽ nhận được các observation trùng lặp. Trong trường hợp đó, hoặc là tắt instrumentation tự động bằng cách sử dụng <a href="#preventing-observations">các thuộc tính</a> hoặc một <code>ObservationPredicate</code> và chỉ dựa vào annotation, hoặc xóa các annotation của bạn.</p>
+    </div>
+
+    <nav id="page-nav" class="page-nav" aria-label="Điều hướng trang"></nav>
+  </main>
+</div>
+
+<footer id="site-footer" class="site-footer"></footer>
+
+</body>
+</html>
